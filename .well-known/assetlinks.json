@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.ademdurmus1987_dotcom.twa",
+        "sha256_cert_fingerprints": ["21:F0:5F:E2:BB:CA:CA:63:4A:9E:CB:E8:90:40:98:DC:DE:3B:A4:A0:8C:37:59:73:73:F5:61:3E:23:ED:37:F0"]
+      }
+    }]
