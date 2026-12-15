@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>PandaLingo</title>
+
+<!-- PWA / iPad "Ana Ekrana Ekle" -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PandaLingo">
+<meta name="application-name" content="PandaLingo">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   1. TEMEL
+   ========================================================= */
+:root{
+  --ink:#2f3a4a; --ink2:#5b6b80;
+  --sky1:#bfe6ff; --sky2:#eef9ff;
+  --green:#46c167; --green-d:#2f9e4f;
+  --blue:#5aaee8; --blue-d:#3a8fd0;
+  --yellow:#ffd23f; --pink:#ff7aa2;
+  --card:#ffffff; --radius:clamp(18px,3vmin,32px);
+  --font:'Fredoka','Nunito','Baloo 2',ui-rounded,'Arial Rounded MT Bold',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{
+  font-family:var(--font);color:var(--ink);
+  height:100vh;height:100dvh;
+  background:
+    radial-gradient(120% 60% at 15% 115%, #8fd98a 0 40%, transparent 41%),
+    radial-gradient(120% 60% at 90% 120%, #7ccf78 0 42%, transparent 43%),
+    linear-gradient(180deg,var(--sky1),var(--sky2) 75%);
+  position:fixed;inset:0;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+img{-webkit-user-drag:none}
+
+/* bulutlar (dekor) */
+.cloud{position:fixed;background:#fff;border-radius:999px;opacity:.85;pointer-events:none;z-index:0;animation:drift 60s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;top:-70%}
+.cloud::after{width:40%;height:130%;left:48%;top:-45%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+.screen{position:absolute;inset:0;display:none;z-index:1;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.screen.on{display:flex}
+
+/* =========================================================
+   2. GİRİŞ EKRANI
+   ========================================================= */
+#start{flex-direction:row;align-items:center;justify-content:center;gap:5vw}
+#start .panda{height:70vh;width:auto;aspect-ratio:.8}
+.logo{font-size:clamp(44px,10vmin,110px);font-weight:700;line-height:1;margin:0 0 .15em;letter-spacing:.01em}
+.logo span{display:inline-block;animation:hop 2.4s ease-in-out infinite}
+.logo span:nth-child(odd){animation-delay:.15s}
+.sub{font-size:clamp(18px,3.2vmin,32px);color:var(--ink2);margin:0 0 1.2em;font-weight:500}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8%)}}
+.big-btn{
+  display:inline-flex;align-items:center;gap:.4em;
+  font-size:clamp(34px,8vmin,80px);font-weight:700;color:#fff;
+  background:var(--green);padding:.35em 1.1em .4em;border-radius:999px;
+  box-shadow:0 .14em 0 var(--green-d),0 .3em .6em rgba(0,0,0,.15);
+  animation:pulse 1.6s ease-in-out infinite;
+}
+.big-btn:active{transform:translateY(.08em);box-shadow:0 .06em 0 var(--green-d)}
+@keyframes pulse{0%,100%{scale:1}50%{scale:1.06}}
+.note{margin-top:1.2em;font-size:clamp(13px,2vmin,18px);color:var(--ink2);max-width:28em}
+
+/* =========================================================
+   3. HARİTA (seviye seçimi)
+   ========================================================= */
+#map{flex-direction:column;align-items:center;justify-content:center;gap:4vh}
+#map h2{margin:0;font-size:clamp(30px,6vmin,60px)}
+#map h2 small{display:block;font-size:.45em;color:var(--ink2);font-weight:500}
+.levels{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center;padding:0 3vw}
+.lvl{
+  background:var(--card);border-radius:var(--radius);padding:2.4vmin 3vmin;width:min(40vw,440px);
+  box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 2vmin 4vmin rgba(40,80,120,.12);text-align:center;
+  transition:transform .15s;
+}
+.lvl:active{transform:scale(.96)}
+.lvl .prev{display:flex;justify-content:center;gap:1vmin;height:13vmin}
+.lvl .prev .art{width:13vmin;height:13vmin}
+.lvl b{display:block;font-size:clamp(22px,4vmin,40px);margin-top:1vmin}
+.lvl i{display:block;font-style:normal;color:var(--ink2);font-size:clamp(14px,2.4vmin,22px)}
+.lvl .best{margin-top:1vmin;font-size:clamp(18px,3vmin,28px);font-weight:600}
+.map-panda{position:fixed;left:2vw;bottom:2vh;height:28vh;aspect-ratio:.8;pointer-events:none}
+
+/* =========================================================
+   4. OYUN EKRANI
+   ========================================================= */
+#game{flex-direction:column}
+#hud{display:flex;align-items:center;justify-content:space-between;gap:2vw;padding:1.6vh 2.4vw 0;height:12vh;min-height:64px;position:relative;z-index:5}
+.round-btn{
+  width:min(9vh,80px);height:min(9vh,80px);border-radius:50%;background:#fff;font-size:min(4.6vh,40px);
+  box-shadow:0 .6vh 0 rgba(0,0,0,.08);display:grid;place-items:center;
+}
+.round-btn:active{transform:scale(.92)}
+#stages{display:flex;gap:1.2vw;align-items:center}
+.pill{
+  display:flex;align-items:center;gap:.35em;background:rgba(255,255,255,.55);border-radius:999px;
+  padding:.3em .8em;font-size:clamp(14px,2.6vh,24px);font-weight:600;color:var(--ink2);transition:all .3s
+}
+.pill .ic{font-size:1.2em}
+.pill.on{background:#fff;color:var(--ink);box-shadow:0 .5vh 0 rgba(0,0,0,.08);transform:scale(1.08)}
+.pill.done{background:#dff6e5;color:var(--green-d)}
+.pill .lbl{display:none}
+.pill.on .lbl{display:inline}
+#starBox{display:flex;align-items:center;gap:.25em;background:#fff;border-radius:999px;padding:.2em .8em;font-size:clamp(22px,4.4vh,40px);font-weight:700;box-shadow:0 .6vh 0 rgba(0,0,0,.08)}
+#starBox.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.3)}}
+
+#play{flex:1;display:grid;grid-template-columns:34% 66%;min-height:0;position:relative}
+#pandaZone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3vh;border-radius:var(--radius);margin:1vh 0 1vh 1.5vw;transition:background .2s, box-shadow .2s}
+#pandaZone.target{background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 4px rgba(255,255,255,.7)}
+#pandaZone.hot{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 6px var(--yellow)}
+#gamePanda{height:52vh;max-width:92%;aspect-ratio:.8;position:relative;z-index:1}
+
+/* konuşma balonu */
+#bubble{
+  position:absolute;top:1vh;left:50%;transform:translateX(-50%) scale(.6);opacity:0;
+  background:#fff;border-radius:3vmin;padding:1.4vmin 2.6vmin;min-width:40%;max-width:96%;
+  font-size:clamp(20px,4.4vmin,44px);font-weight:600;text-align:center;line-height:1.15;
+  box-shadow:0 .8vh 0 rgba(0,0,0,.07),0 1.5vh 3vh rgba(40,80,120,.12);
+  transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;z-index:3;
+}
+#bubble.show{transform:translateX(-50%) scale(1);opacity:1}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-2.2vmin;transform:translateX(-50%);border:2.4vmin solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble.thought{border-radius:50%/45%;padding:2vmin 3vmin}
+#bubble.thought::after{content:none}
+#bubble.thought::before{
+  content:"";position:absolute;left:46%;bottom:-4.2vmin;width:2.6vmin;height:2.6vmin;border-radius:50%;background:#fff;
+  box-shadow:-2.2vmin 3.2vmin 0 -.6vmin #fff;
+}
+#bubble .sil{width:22vmin;height:22vmin;margin:0 auto}
+.replay{display:inline-grid;place-items:center;width:7vmin;height:7vmin;border-radius:50%;background:var(--blue);color:#fff;font-size:3.6vmin;box-shadow:0 .6vmin 0 var(--blue-d);margin-top:.6vmin}
+.replay:active{transform:translateY(.3vmin);box-shadow:0 .2vmin 0 var(--blue-d)}
+
+#area{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1vh 2.4vw 1vh 1vw;min-height:0}
+#rounds{display:flex;gap:1vmin;height:2.4vmin;margin-bottom:1vh}
+#rounds i{width:2.4vmin;height:2.4vmin;border-radius:50%;background:rgba(255,255,255,.7);transition:all .3s}
+#rounds i.done{background:var(--yellow)}
+#rounds i.now{background:#fff;box-shadow:0 0 0 .5vmin var(--blue);transform:scale(1.2)}
+#stage{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;position:relative}
+#hint{min-height:4.4vh;font-size:clamp(15px,2.8vh,26px);color:var(--ink2);font-weight:500;text-align:center;background:rgba(255,255,255,.6);border-radius:999px;padding:.2em 1em;margin-top:1vh}
+#hint:empty{visibility:hidden}
+
+/* ortak: nesne çizimi */
+.art{width:100%;aspect-ratio:1;display:grid;place-items:center;container-type:size;position:relative}
+.art svg{width:100%;height:100%;overflow:visible}
+.art .emoji{font-size:78cqmin;line-height:1}
+.sil svg,.sil .emoji{filter:brightness(0);opacity:.5}
+
+/* --- Aşama 1: Keşif --- */
+.explore{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2.6vmin;max-width:100%}
+.card{
+  width:min(17vw,28vh);background:var(--card);border-radius:var(--radius);padding:1.6vmin 1.6vmin .6vmin;
+  box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);position:relative;
+  animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)
+}
+.card .label{
+  font-size:clamp(17px,3.4vmin,32px);font-weight:600;text-align:center;height:1.5em;line-height:1.5em;
+  opacity:0;transform:translateY(.3em);transition:all .35s;white-space:nowrap
+}
+.card.seen .label{opacity:1;transform:none;animation:glow 1.4s ease-out}
+@keyframes glow{0%{text-shadow:0 0 0 rgba(255,210,63,0)}30%{text-shadow:0 0 .5em rgba(255,190,30,1),0 0 1em rgba(255,210,63,.8)}100%{text-shadow:0 0 0 rgba(255,210,63,0)}}
+.card .tick{position:absolute;top:-1.4vmin;right:-1.4vmin;width:5.6vmin;height:5.6vmin;border-radius:50%;background:var(--green);color:#fff;font-size:3.4vmin;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 .5vmin 0 var(--green-d)}
+.card.seen .tick{transform:scale(1)}
+.boing{animation:boing .5s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes boing{0%{transform:scale(1)}30%{transform:scale(.88)}100%{transform:scale(1)}}
+@keyframes popIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+
+.next-btn{
+  margin-top:3vh;font-size:clamp(26px,5.6vmin,54px);font-weight:700;color:#fff;background:var(--green);
+  border-radius:999px;padding:.25em 1em .3em;box-shadow:0 .14em 0 var(--green-d);animation:popIn .4s cubic-bezier(.3,1.6,.5,1),pulse 1.4s ease-in-out .4s infinite
+}
+
+/* --- Sürüklenebilir --- */
+.drag{touch-action:none;cursor:grab;position:relative;z-index:2;will-change:transform}
+.drag.dragging{z-index:50;cursor:grabbing;filter:drop-shadow(0 2vmin 2vmin rgba(0,0,0,.25))}
+.drag.back{transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.shake{animation:shake .5s}
+@keyframes shake{0%,100%{rotate:0deg}20%{rotate:-10deg}40%{rotate:9deg}60%{rotate:-6deg}80%{rotate:4deg}}
+
+/* --- Aşama 2: Dinle ve Bul --- */
+.opts{display:flex;gap:3vw;justify-content:center;align-items:center;flex-wrap:wrap}
+.opt{width:min(17vw,30vh);background:var(--card);border-radius:var(--radius);padding:1.8vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+
+/* --- Aşama 3: Söyle --- */
+.speak{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.speak .hero{width:min(26vw,36vh);background:#fff;border-radius:var(--radius);padding:2vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both}
+.speak .word{font-size:clamp(28px,6.4vmin,64px);font-weight:700}
+.tries{display:flex;gap:1.2vmin}
+.tries i{width:2.4vmin;height:2.4vmin;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 .5vmin #cfe3f3}
+.tries i.used{background:#ffe08a;box-shadow:none}
+.ctrls{display:flex;align-items:center;gap:3vw}
+.ear{width:11vmin;height:11vmin;border-radius:50%;background:var(--blue);color:#fff;font-size:5.4vmin;box-shadow:0 .9vmin 0 var(--blue-d);display:grid;place-items:center}
+.ear:active{transform:translateY(.5vmin);box-shadow:0 .4vmin 0 var(--blue-d)}
+.mic{
+  height:17vmin;min-width:17vmin;border-radius:999px;background:#ff7aa2;color:#fff;font-size:8vmin;
+  box-shadow:0 1.1vmin 0 #d9527c;display:flex;align-items:center;justify-content:center;gap:.25em;padding:0 3vmin;position:relative;
+  transition:background .3s
+}
+.mic span{font-size:.5em;font-weight:700}
+.mic:active{transform:translateY(.5vmin);box-shadow:0 .5vmin 0 #d9527c}
+.mic.glow{animation:micGlow 1.2s ease-in-out infinite}
+@keyframes micGlow{0%,100%{box-shadow:0 1.1vmin 0 #d9527c,0 0 0 0 rgba(255,122,162,.6)}50%{box-shadow:0 1.1vmin 0 #d9527c,0 0 0 3vmin rgba(255,122,162,0)}}
+.mic.listening{background:#ff4f86;animation:none}
+.mic.listening::after{content:"";position:absolute;inset:-2vmin;border-radius:999px;border:.8vmin solid #ff4f86;animation:ring 1s ease-out infinite}
+@keyframes ring{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+.mic.said{background:var(--green);box-shadow:0 1.1vmin 0 var(--green-d)}
+.mic.said.glow{animation:pulse 1.2s ease-in-out infinite}
+
+/* --- Aşama 4: Harfler --- */
+.letters{display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%}
+.lw-top{display:flex;align-items:center;gap:3vw}
+.lw-top .art{width:min(17vw,25vh);background:#fff;border-radius:var(--radius);padding:1.4vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08)}
+.slots{display:flex;align-items:flex-end;gap:1.2vmin}
+.pre{font-size:clamp(26px,6vmin,58px);font-weight:600;color:var(--ink2);margin-right:2vmin}
+.slot{
+  width:11vmin;height:13vmin;border-radius:2vmin;background:#fff;display:grid;place-items:center;
+  font-size:9vmin;font-weight:700;box-shadow:0 .8vmin 0 rgba(0,0,0,.08)
+}
+.slot.blank{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 .6vmin #9cc9ea;border-radius:2vmin;color:var(--green-d)}
+.slot.blank.hot{background:#fff6cf;box-shadow:inset 0 0 0 .8vmin var(--yellow)}
+.slot.filled{background:#e6f9ea;box-shadow:0 .8vmin 0 rgba(0,0,0,.08);animation:popIn .4s cubic-bezier(.3,1.6,.5,1)}
+.balloons{display:flex;gap:5vw;justify-content:center;margin-top:1vh}
+.bw{width:14vmin;height:20vmin;display:flex;flex-direction:column;align-items:center}
+.balloon{
+  width:14vmin;height:16vmin;border-radius:50% 50% 48% 48%/55% 55% 45% 45%;background:var(--c);
+  display:grid;place-items:center;font-size:9vmin;font-weight:700;color:#fff;text-shadow:0 .4vmin 0 rgba(0,0,0,.15);
+  box-shadow:inset -1.4vmin -1.8vmin 0 rgba(0,0,0,.1),inset 1.4vmin 1.4vmin 0 rgba(255,255,255,.25);
+  position:relative;animation:bob 2.6s ease-in-out infinite;animation-delay:var(--d,0s)
+}
+.balloon::after{content:"";position:absolute;bottom:-1.2vmin;left:50%;transform:translateX(-50%);border:1.2vmin solid transparent;border-bottom:1.4vmin solid var(--c);border-top:0}
+.bw .string{width:.4vmin;height:4vmin;background:#9fb0c2;margin-top:.8vmin}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1.6vmin) rotate(2deg)}}
+.pop-out{animation:popOut .35s forwards}
+@keyframes popOut{to{transform:scale(1.6);opacity:0}}
+
+/* =========================================================
+   5. PANDA
+   ========================================================= */
+.panda{position:relative}
+.panda > *{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;display:block}
+.panda[data-pose=idle] > *{animation:breathe 3.2s ease-in-out infinite}
+.panda[data-pose=happy] > *{animation:jump .7s cubic-bezier(.3,.8,.4,1) 2}
+.panda[data-pose=thinking] > *{animation:tilt 1.6s ease-in-out infinite}
+.panda[data-pose=encourage] > *{animation:sway 2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}
+@keyframes jump{0%{transform:translateY(0) scale(1.05,.92)}35%{transform:translateY(-14%) scale(.96,1.05)}70%{transform:translateY(0) scale(1.06,.94)}100%{transform:translateY(0) scale(1)}}
+@keyframes tilt{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+
+/* =========================================================
+   6. AŞAMA KARTI, BİTİŞ, EFEKTLER
+   ========================================================= */
+#stageCard{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:20;pointer-events:none;opacity:0;transition:opacity .25s
+}
+#stageCard.show{opacity:1}
+#stageCard .box{background:#fff;border-radius:calc(var(--radius)*1.4);padding:3vmin 6vmin;text-align:center;box-shadow:0 1.4vmin 0 rgba(0,0,0,.08),0 3vmin 6vmin rgba(40,80,120,.2);transform:scale(.7);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#stageCard.show .box{transform:scale(1)}
+#stageCard .ic{font-size:14vmin;line-height:1.1}
+#stageCard b{display:block;font-size:clamp(30px,7vmin,70px)}
+#stageCard i{display:block;font-style:normal;color:var(--ink2);font-size:clamp(16px,3vmin,30px)}
+
+#done{flex-direction:row;align-items:center;justify-content:center;gap:5vw}
+#done .panda{height:66vh;aspect-ratio:.8}
+#done h2{font-size:clamp(40px,9vmin,90px);margin:0;line-height:1}
+#done .tr{font-size:clamp(18px,3.4vmin,32px);color:var(--ink2);margin:.3em 0 .6em}
+#done .got{font-size:clamp(40px,10vmin,96px);font-weight:700;margin-bottom:.4em}
+#done .row{display:flex;gap:2vw;flex-wrap:wrap}
+.pill-btn{font-size:clamp(22px,4.6vmin,44px);font-weight:700;color:#fff;border-radius:999px;padding:.3em .9em .35em;background:var(--blue);box-shadow:0 .14em 0 var(--blue-d)}
+.pill-btn.go{background:var(--green);box-shadow:0 .14em 0 var(--green-d)}
+.pill-btn:active{transform:translateY(.08em);box-shadow:0 .05em 0 rgba(0,0,0,.2)}
+
+#fx{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+.cf{position:absolute;width:1.6vmin;height:2.4vmin;border-radius:.4vmin;font-style:normal;display:grid;place-items:center}
+.cf.st{width:auto;height:auto;font-size:4vmin;background:none!important}
+.fly{position:absolute;font-size:6vmin;font-style:normal}
+
+#rotate{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:linear-gradient(180deg,var(--sky1),var(--sky2));text-align:center;font-size:clamp(22px,5vw,40px);font-weight:600;padding:6vw}
+#rotate .ic{font-size:18vw;animation:turn 2s ease-in-out infinite}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+
+<div class="cloud" style="top:7vh;width:16vw;height:5vw;animation-duration:70s"></div>
+<div class="cloud" style="top:22vh;width:11vw;height:3.4vw;animation-duration:95s;animation-delay:-40s"></div>
+
+<!-- GİRİŞ -->
+<section id="start" class="screen on">
+  <div class="panda" id="startPanda" data-pose="idle"></div>
+  <div>
+    <h1 class="logo" aria-label="PandaLingo"></h1>
+    <p class="sub">Let's learn English!<br><small>Hadi İngilizce öğrenelim!</small></p>
+    <button class="big-btn" id="playBtn" aria-label="Play">▶ PLAY</button>
+    <p class="note">🔊 Sesi aç. Mikrofon izni istenirse “İzin ver”e dokun.</p>
+  </div>
+</section>
+
+<!-- SEVİYE SEÇİMİ -->
+<section id="map" class="screen">
+  <h2>Choose a game <small>Bir oyun seç</small></h2>
+  <div class="levels" id="levels"></div>
+  <div class="panda map-panda" id="mapPanda" data-pose="encourage"></div>
+</section>
+
+<!-- OYUN -->
+<section id="game" class="screen">
+  <header id="hud">
+    <button class="round-btn" id="homeBtn" aria-label="Home">🏠</button>
+    <div id="stages"></div>
+    <div id="starBox"><span>⭐</span><span id="starNum">0</span></div>
+  </header>
+  <main id="play">
+    <div id="pandaZone">
+      <div id="bubble"></div>
+      <div class="panda" id="gamePanda" data-pose="idle"></div>
+    </div>
+    <div id="area">
+      <div id="rounds"></div>
+      <div id="stage"></div>
+      <div id="hint"></div>
+    </div>
+    <div id="stageCard"><div class="box"><div class="ic"></div><b></b><i></i></div></div>
+  </main>
+</section>
+
+<!-- BİTİŞ -->
+<section id="done" class="screen">
+  <div class="panda" id="donePanda" data-pose="happy"></div>
+  <div>
+    <h2>You did it!</h2>
+    <p class="tr">Harika iş çıkardın!</p>
+    <div class="got">⭐ <span id="doneStars">0</span></div>
+    <div class="row">
+      <button class="pill-btn" id="againBtn">🔁 Again</button>
+      <button class="pill-btn go" id="nextLvlBtn">▶ Next</button>
+      <button class="pill-btn" id="mapBtn">🏠</button>
+    </div>
+  </div>
+</section>
+
+<div id="rotate"><div class="ic">📱</div>Lütfen iPad'i yan çevir<br><small>Please turn your iPad sideways</small></div>
+<div id="fx"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   ★ YAPILANDIRMA — kendi görsellerini ve kelime paketlerini buradan ekle
+   ===================================================================== */
+
+/** Panda görselleri. Bir pozun PNG'si yüklenemezse otomatik olarak
+ *  yerleşik SVG çizimi kullanılır. Hepsini SVG'ye döndürmek için: null */
+const PANDA_IMAGES = {
+  idle:      'img/panda_idle.png',      // el sallayan / bekleyen
+  thinking:  'img/panda_thinking.png',  // düşünen / tekrar dene
+  happy:     'img/panda_happy.png',     // zıplayarak kutlayan
+  encourage: 'img/panda_encourage.png', // teşvik eden
+};
+
+const SETTINGS = {
+  lang: 'en-US',
+  rate: 0.82,          // çocuk hızı
+  pitch: 1.1,
+  findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
+  speakTries: 2,       // telaffuzda deneme hakkı
+  listenMs: 5500,      // mikrofon dinleme süresi
+};
+
+/** Kelime paketleri.
+ *  text   : gösterilen/okunan kalıp
+ *  art    : yerleşik çizim (apple, car, sun, frog, dog) — ya da emoji: '🐻'
+ *  color  : çizim rengi (art için)
+ *  spell  : harf tamamlama aşamasındaki kelime (varsayılan: son kelime)
+ *  missing: eksik harfin sırası (0'dan başlar)
+ *  choices: (isteğe bağlı) yanlış harf seçenekleri, ör. ['b','t']
+ *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler
+ */
+const LEVELS = [
+  {
+    id: 'colors-1',
+    title: 'Colors & Friends',
+    titleTr: 'Renkler ve Nesneler',
+    words: [
+      { text:'Red Apple',   art:'apple', color:'#e53935', spell:'apple', missing:3, choices:['t','b'], sounds:['epıl','epil','aple','apel','appel','eppıl','ret','rad'] },
+      { text:'Blue Car',    art:'car',   color:'#2f8fe6', spell:'car',   missing:1, choices:['o','i'], sounds:['kar','kaa','cah','bilu','blu','bluu'] },
+      { text:'Yellow Sun',  art:'sun',   color:'#ffc107', spell:'sun',   missing:0, choices:['m','r'], sounds:['san','son','yelo','yello','yelov','jello'] },
+      { text:'Green Frog',  art:'frog',  color:'#43b649', spell:'frog',  missing:2, choices:['a','e'], sounds:['frok','frag','fırog','fırok','grin','gırin'] },
+      { text:'Big Dog',     art:'dog',   color:'#b07a4a', spell:'dog',   missing:2, choices:['t','p'], sounds:['dag','dok','doggy','bik','bigg'] },
+    ],
+  },
+  {
+    id: 'colors-2',
+    title: 'More Friends',
+    titleTr: 'Yeni Arkadaşlar',
+    words: [
+      { text:'Brown Bear',    art:'🐻', spell:'bear',   missing:1, choices:['a','o'], sounds:['ber','beer','bair','bıraun','braun'] },
+      { text:'Yellow Banana', art:'🍌', spell:'banana', missing:2, choices:['m','t'], sounds:['banan','bınana','benene','yelo','yello'] },
+      { text:'Pink Flower',   art:'🌸', spell:'flower', missing:0, choices:['b','s'], sounds:['flaver','flavır','flavır','pink','pinc'] },
+      { text:'Green Tree',    art:'🌳', spell:'tree',   missing:0, choices:['f','d'], sounds:['tri','tiri','çri','grin'] },
+      { text:'Black Cat',     art:'🐈‍⬛', spell:'cat', missing:2, choices:['p','n'], sounds:['ket','kat','blek','blak'] },
+    ],
+  },
+];
+
+const PRAISE = ['Great job!','Yes! You got it!','Awesome!','Super!','Well done!','Wow, amazing!'];
+
+/* =====================================================================
+   YARDIMCILAR
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.random() * a.length | 0];
+function shade(hex, p) {
+  const n = parseInt(hex.slice(1), 16), ch = [n >> 16, n >> 8 & 255, n & 255];
+  return '#' + ch.map(v => Math.round(p < 0 ? v * (1 + p) : v + (255 - v) * p)).map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+}
+const spellOf = w => (w.spell || w.text.split(' ').pop()).toLowerCase();
+
+/* =====================================================================
+   NESNE ÇİZİMLERİ (inline SVG)
+   ===================================================================== */
+const ART = {
+  apple: c => `
+    <path d="M50 30C30 17 9 30 14 56C18 82 38 95 50 86C62 95 82 82 86 56C91 30 70 17 50 30Z" fill="${c}"/>
+    <path d="M50 31Q51 17 58 9" stroke="#7a4b2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M55 22Q70 7 82 17Q67 31 55 22Z" fill="#4caf50"/>
+    <ellipse cx="30" cy="48" rx="6" ry="12" fill="#fff" opacity=".45" transform="rotate(20 30 48)"/>`,
+  car: c => `
+    <path d="M8 62Q8 50 20 48L31 46L41 30Q45 25 52 25L70 25Q77 25 81 32L89 46Q96 48 96 58L96 66Q96 71 91 71L13 71Q8 71 8 66Z" fill="${c}"/>
+    <path d="M47 31L45 46L61 46L61 31Z" fill="#d6f1ff"/><path d="M65 31L65 46L84 46L77 33Q75 31 72 31Z" fill="#d6f1ff"/>
+    <rect x="44" y="52" width="9" height="3" rx="1.5" fill="${shade(c,-.3)}"/>
+    <circle cx="29" cy="71" r="11" fill="#333"/><circle cx="29" cy="71" r="4.5" fill="#c9c9c9"/>
+    <circle cx="76" cy="71" r="11" fill="#333"/><circle cx="76" cy="71" r="4.5" fill="#c9c9c9"/>
+    <circle cx="92" cy="56" r="3" fill="#ffe082"/>
+    <path d="M18 52Q26 49 34 50" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`,
+  sun: c => {
+    let rays = '';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; rays += `<line x1="${50 + Math.cos(a) * 34}" y1="${50 + Math.sin(a) * 34}" x2="${50 + Math.cos(a) * 46}" y2="${50 + Math.sin(a) * 46}"/>`; }
+    return `<g stroke="${c}" stroke-width="6" stroke-linecap="round">${rays}</g>
+      <circle cx="50" cy="50" r="28" fill="${c}"/>
+      <circle cx="41" cy="46" r="3.3" fill="#6b4316"/><circle cx="59" cy="46" r="3.3" fill="#6b4316"/>
+      <path d="M40 56Q50 66 60 56" stroke="#6b4316" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#ff8a65" opacity=".6"/><circle cx="65" cy="55" r="4" fill="#ff8a65" opacity=".6"/>`;
+  },
+  frog: c => { const d = shade(c, -.32), l = shade(c, .5); return `
+    <ellipse cx="22" cy="87" rx="13" ry="6" fill="${d}"/><ellipse cx="78" cy="87" rx="13" ry="6" fill="${d}"/>
+    <ellipse cx="50" cy="64" rx="38" ry="26" fill="${c}"/>
+    <circle cx="31" cy="38" r="14" fill="${c}"/><circle cx="69" cy="38" r="14" fill="${c}"/>
+    <circle cx="31" cy="37" r="9" fill="#fff"/><circle cx="69" cy="37" r="9" fill="#fff"/>
+    <circle cx="33" cy="38" r="5" fill="#1d1d1d"/><circle cx="67" cy="38" r="5" fill="#1d1d1d"/>
+    <circle cx="35" cy="36" r="1.8" fill="#fff"/><circle cx="69" cy="36" r="1.8" fill="#fff"/>
+    <ellipse cx="50" cy="73" rx="22" ry="13" fill="${l}"/>
+    <path d="M34 57Q50 69 66 57" stroke="${d}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="23" cy="59" r="4.5" fill="#ff8fa3" opacity=".6"/><circle cx="77" cy="59" r="4.5" fill="#ff8fa3" opacity=".6"/>`; },
+  dog: c => { const d = shade(c, -.3), l = shade(c, .6); return `
+    <path d="M74 70Q92 62 87 46" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="74" rx="28" ry="19" fill="${c}"/>
+    <rect x="29" y="80" width="13" height="17" rx="6.5" fill="${d}"/><rect x="58" y="80" width="13" height="17" rx="6.5" fill="${d}"/>
+    <ellipse cx="50" cy="79" rx="14" ry="10" fill="${l}"/>
+    <circle cx="50" cy="38" r="23" fill="${c}"/>
+    <ellipse cx="26" cy="39" rx="9" ry="17" fill="${d}" transform="rotate(18 26 39)"/>
+    <ellipse cx="74" cy="39" rx="9" ry="17" fill="${d}" transform="rotate(-18 74 39)"/>
+    <ellipse cx="50" cy="49" rx="12.5" ry="9" fill="${l}"/>
+    <ellipse cx="50" cy="44" rx="5.2" ry="3.7" fill="#2a1d14"/>
+    <path d="M45 51Q50 55 55 51" stroke="#2a1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M48 53Q50 61 52 53Z" fill="#ff7a8a"/>
+    <circle cx="42" cy="34" r="3.5" fill="#2a1d14"/><circle cx="58" cy="34" r="3.5" fill="#2a1d14"/>
+    <circle cx="43.2" cy="32.8" r="1.2" fill="#fff"/><circle cx="59.2" cy="32.8" r="1.2" fill="#fff"/>`; },
+};
+function artHTML(w, sil = false) {
+  const inner = ART[w.art]
+    ? `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[w.art](w.color || '#999')}</svg>`
+    : `<span class="emoji">${w.art}</span>`;
+  return `<div class="art${sil ? ' sil' : ''}">${inner}</div>`;
+}
+
+/* =====================================================================
+   PANDA (SVG yedek + PNG desteği)
+   ===================================================================== */
+const POSES = ['idle', 'thinking', 'happy', 'encourage'];
+function pandaSVG(pose) {
+  const K = '#2b2626', W = '#fffdf8', PAD = '#5e4d4d', B = '#5aaee8', B2 = '#3e8fcf';
+  const arm = (x, y, rot, len = 56, paw = false) => `
+    <g transform="translate(${x} ${y}) rotate(${rot})">
+      <rect x="-14" y="-6" width="28" height="${len}" rx="14" fill="${K}"/>
+      ${paw ? `<ellipse cx="0" cy="${len - 22}" rx="8" ry="7" fill="${PAD}"/>
+        <circle cx="-7" cy="${len - 11}" r="3" fill="${PAD}"/><circle cx="0" cy="${len - 9}" r="3" fill="${PAD}"/><circle cx="7" cy="${len - 11}" r="3" fill="${PAD}"/>` : ''}
+    </g>`;
+  const L = [62, 140], R = [138, 140];
+  let back = '', front = '', eyes, mouth;
+  const openEyes = (dx = 0, dy = 0) => `
+    <circle cx="80" cy="84" r="8" fill="#fff"/><circle cx="120" cy="84" r="8" fill="#fff"/>
+    <circle cx="${80 + dx}" cy="${85 + dy}" r="6" fill="#161212"/><circle cx="${120 + dx}" cy="${85 + dy}" r="6" fill="#161212"/>
+    <circle cx="${82 + dx}" cy="${82 + dy}" r="2.2" fill="#fff"/><circle cx="${122 + dx}" cy="${82 + dy}" r="2.2" fill="#fff"/>`;
+  switch (pose) {
+    case 'happy':
+      back = arm(...L, 140, 58, true) + arm(...R, -140, 58, true);
+      eyes = `<path d="M72 87Q80 77 88 87M112 87Q120 77 128 87" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      mouth = `<path d="M86 107Q100 132 114 107Q100 112 86 107Z" fill="#c4475a"/><ellipse cx="100" cy="119" rx="7" ry="4" fill="#ff8f9c"/>`;
+      break;
+    case 'thinking':
+      front = arm(...L, -60, 50) + arm(...R, 130, 42, true);
+      eyes = openEyes(2, -3);
+      mouth = `<path d="M94 113Q100 109 106 113" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+      break;
+    case 'encourage':
+      back = arm(...R, -100, 56, true);
+      front = arm(...L, -75, 40);
+      eyes = openEyes();
+      mouth = `<path d="M91 108Q100 117 109 108" stroke="${K}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+      break;
+    default: // idle: el sallar
+      back = arm(...L, 18, 54) + arm(...R, -150, 56, true);
+      eyes = openEyes();
+      mouth = `<path d="M90 107Q100 124 110 107Q100 112 90 107Z" fill="#c4475a"/>`;
+  }
+  return `<svg viewBox="0 0 200 232" aria-label="panda">
+    <ellipse cx="78" cy="214" rx="21" ry="15" fill="${K}"/><ellipse cx="122" cy="214" rx="21" ry="15" fill="${K}"/>
+    <ellipse cx="78" cy="217" rx="9" ry="6" fill="${PAD}"/><ellipse cx="122" cy="217" rx="9" ry="6" fill="${PAD}"/>
+    <ellipse cx="100" cy="166" rx="54" ry="52" fill="${W}"/>
+    <ellipse cx="100" cy="136" rx="46" ry="13" fill="${K}"/>
+    ${back}
+    <circle cx="57" cy="38" r="18" fill="${K}"/><circle cx="143" cy="38" r="18" fill="${K}"/>
+    <circle cx="100" cy="80" r="55" fill="${W}"/>
+    <ellipse cx="79" cy="86" rx="15" ry="19" fill="${K}" transform="rotate(35 79 86)"/>
+    <ellipse cx="121" cy="86" rx="15" ry="19" fill="${K}" transform="rotate(-35 121 86)"/>
+    ${eyes}
+    <ellipse cx="100" cy="101" rx="7.5" ry="5.2" fill="${K}"/>
+    ${mouth}
+    <ellipse cx="66" cy="106" rx="9" ry="5.5" fill="#ffb3b8" opacity=".75"/><ellipse cx="134" cy="106" rx="9" ry="5.5" fill="#ffb3b8" opacity=".75"/>
+    <path d="M56 128Q100 150 144 128L146 140Q100 164 54 140Z" fill="${B}"/>
+    <path d="M58 132Q38 126 28 136Q42 140 56 140Z" fill="${B}"/>
+    <path d="M118 146L110 170L124 160Z" fill="${B2}"/><path d="M122 146L136 168L128 152Z" fill="${B2}"/>
+    <circle cx="120" cy="147" r="8" fill="${B2}"/>
+    ${front}
+  </svg>`;
+}
+const Panda = {
+  imgs: {},
+  ready: null,
+  load() {
+    if (!PANDA_IMAGES) return (this.ready = Promise.resolve());
+    const jobs = POSES.map(p => new Promise(res => {
+      if (!PANDA_IMAGES[p]) return res();
+      const im = new Image();
+      im.onload = () => { this.imgs[p] = im.src; res(); };
+      im.onerror = () => res();
+      im.src = PANDA_IMAGES[p];
+    }));
+    return (this.ready = Promise.race([Promise.all(jobs), wait(2500)]));
+  },
+  set(node, pose) {
+    if (!node) return;
+    node.dataset.pose = pose;
+    const src = this.imgs[pose];
+    if (src) {
+      let img = node.querySelector('img');
+      if (!img) { node.innerHTML = '<img alt="panda" draggable="false">'; img = node.firstChild; }
+      if (img.getAttribute('src') !== src) img.src = src;
+    } else node.innerHTML = pandaSVG(pose);
+    // animasyonu yeniden başlat
+    const c = node.firstElementChild; if (c) { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
+  },
+};
+const gamePanda = () => $('#gamePanda');
+const setPose = p => Panda.set(gamePanda(), p);
+
+/* =====================================================================
+   SES: Web Audio efektleri (hata sesi YOK)
+   ===================================================================== */
+const Sfx = {
+  ctx: null,
+  init() {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!this.ctx && C) this.ctx = new C();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx) { // iOS kilidini aç: sessiz tampon çal
+      const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
+      s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+    }
+  },
+  note(f, at, dur, type = 'triangle', vol = .16, toF) {
+    const c = this.ctx; if (!c) return;
+    const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (toF) o.frequency.exponentialRampToValueAtTime(toF, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  },
+  pop() { this.note(520, 0, .12, 'sine', .18, 900); },
+  success() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.note(f, i * .09, .28, 'triangle', .17));
+    this.note(2093, .38, .35, 'sine', .07); this.note(2637, .46, .4, 'sine', .05);
+  },
+  star() { this.note(1568, 0, .18, 'sine', .1); this.note(2093, .07, .3, 'sine', .08); },
+  fanfare() {
+    [[523.25, 0], [659.25, .14], [783.99, .28], [1046.5, .42], [783.99, .62], [1046.5, .76]]
+      .forEach(([f, t], i) => this.note(f, t, i === 5 ? .7 : .22, 'triangle', .18));
+    [261.63, 329.63, 392].forEach(f => this.note(f, .76, .8, 'sine', .07));
+  },
+};
+
+/* =====================================================================
+   SES: Konuşma sentezi (TTS)
+   ===================================================================== */
+const TTS = {
+  ok: !!(window.speechSynthesis && window.SpeechSynthesisUtterance),
+  voice: null, seq: 0,
+  pickVoice() {
+    if (!this.ok) return;
+    const vs = speechSynthesis.getVoices();
+    const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
+    const pref = ['Samantha', 'Google US English', 'Aria', 'Jenny', 'Ava', 'Allison', 'Nicky', 'Susan', 'Zira'];
+    this.voice = pref.map(p => us.find(v => v.name.includes(p))).find(Boolean)
+      || us.find(v => v.localService) || us[0] || vs.find(v => /^en/i.test(v.lang)) || null;
+  },
+  unlock() { // kullanıcı dokunuşu içinde çağrılmalı (iOS)
+    if (!this.ok) return;
+    this.pickVoice();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; u.lang = SETTINGS.lang;
+    speechSynthesis.speak(u);
+  },
+  stop() { this.seq++; if (this.ok) speechSynthesis.cancel(); },
+  /** Konuşur; bittiğinde true (başka bir konuşma araya girdiyse false) döner. */
+  say(text, opt = {}) {
+    const id = ++this.seq;
+    return new Promise(res => {
+      const rate = opt.rate || SETTINGS.rate;
+      const est = 900 + text.length * 95 / rate;
+      if (!this.ok) return setTimeout(() => res(id === this.seq), Math.min(est, 1600));
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = SETTINGS.lang; if (this.voice) u.voice = this.voice;
+      u.rate = rate; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = 1;
+      let done = false;
+      const fin = () => { if (done) return; done = true; clearTimeout(to); res(id === this.seq); };
+      u.onend = fin; u.onerror = fin;
+      const to = setTimeout(fin, est + 2500); // iOS bazen onend göndermez
+      speechSynthesis.speak(u);
+    });
+  },
+};
+if (TTS.ok) speechSynthesis.onvoiceschanged = () => TTS.pickVoice();
+
+/* =====================================================================
+   MİKROFON: SpeechRecognition (sıfır API) + çevrimdışı yedek
+   ===================================================================== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const FATAL = ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported', 'start-failed'];
+const Mic = {
+  mode: SR ? 'speech' : 'fallback', // 'speech' | 'fallback'
+  async init() {
+    if (!SR) { this.mode = 'fallback'; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach(t => t.stop());
+      this.mode = 'speech';
+    } catch (e) { this.mode = 'fallback'; }
+  },
+  usable() { return this.mode === 'speech' && SR && navigator.onLine !== false; },
+  listen(word) {
+    return new Promise(resolve => {
+      if (!this.usable()) return resolve({ ok: false, fallback: true, heard: [] });
+      let rec;
+      try { rec = new SR(); } catch (e) { return resolve({ ok: false, fallback: true, heard: [] }); }
+      rec.lang = SETTINGS.lang; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
+      const heard = []; let ok = false, err = null, finished = false;
+      const finish = () => {
+        if (finished) return; finished = true; clearTimeout(t1); clearTimeout(t2);
+        resolve({ ok, heard, err, fallback: !ok && FATAL.includes(err) });
+      };
+      rec.onresult = e => {
+        for (let i = 0; i < e.results.length; i++)
+          for (let j = 0; j < e.results[i].length; j++) heard.push(e.results[i][j].transcript);
+        if (isMatch(heard, word)) { ok = true; try { rec.stop(); } catch (_) {} finish(); }
+      };
+      rec.onerror = e => { err = e.error; };
+      rec.onend = finish;
+      const t1 = setTimeout(() => { try { rec.stop(); } catch (_) {} }, SETTINGS.listenMs);
+      const t2 = setTimeout(finish, SETTINGS.listenMs + 2500);
+      try { rec.start(); } catch (e) { err = 'start-failed'; finish(); }
+    });
+  },
+};
+
+/* =====================================================================
+   ÇOCUK TOLERANSLI EŞLEŞTİRME (fuzzy matching)
+   ===================================================================== */
+function norm(s) {
+  return String(s).toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// sesli harfleri tek sese indirger, benzer ünsüzleri birleştirir
+function phon(w) {
+  return w.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/th/g, 'd').replace(/[cq]/g, 'k').replace(/x/g, 'ks')
+    .replace(/z/g, 's').replace(/w/g, 'v').replace(/y/g, 'i').replace(/h/g, '')
+    .replace(/[aeiou]+/g, 'a').replace(/(.)\1+/g, '$1');
+}
+const skel = w => phon(w).replace(/a/g, '');
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function wordHit(heard, key) {
+  if (heard === key) return true;
+  const h = phon(heard), k = phon(key);
+  if (h === k) return true;
+  const hs = skel(heard), ks = skel(key);
+  if (k.length >= 3 && hs.length >= ks.length && 1 - lev(h, k) / Math.max(h.length, k.length) >= 0.7) return true;
+  return ks.length >= 2 && hs.length >= 2 && hs[0] === ks[0] && lev(hs, ks) <= 1 && Math.abs(h.length - k.length) <= 2;
+}
+/** Duyulan metinlerden biri kelimeyle (ya da içindeki bir anahtar kelimeyle) eşleşiyor mu? */
+function isMatch(transcripts, word) {
+  const full = norm(word.text);
+  const keys = [...full.split(' '), spellOf(word), ...(word.sounds || []).map(norm)].filter(k => k.length >= 2);
+  for (const t of transcripts) {
+    const n = norm(t); if (!n) continue;
+    if (n.includes(full) || n.replace(/ /g, '').includes(full.replace(/ /g, ''))) return true;
+    const toks = n.split(' ');
+    const cands = [...toks, n.replace(/ /g, '')];
+    for (let i = 0; i < toks.length - 1; i++) cands.push(toks[i] + toks[i + 1]);
+    for (const k of keys) for (const c of cands) if (c.length >= 2 && wordHit(c, k)) return true;
+  }
+  return false;
+}
+
+/* =====================================================================
+   GÖRSEL EFEKTLER
+   ===================================================================== */
+const FX = $('#fx');
+function confetti(x, y, n = 42) {
+  const colors = ['#ff5d8f', '#ffd23f', '#3bceac', '#5aaee8', '#a06cd5', '#ff8c42'];
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i');
+    p.className = 'cf';
+    if (Math.random() < .3) { p.classList.add('st'); p.textContent = pick(['⭐', '✨', '🌟']); }
+    else { p.style.background = pick(colors); if (Math.random() < .4) p.style.borderRadius = '50%'; }
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    FX.appendChild(p);
+    const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 280;
+    const dx = Math.cos(a) * sp, dy = Math.sin(a) * sp - 160, r = (Math.random() - .5) * 720;
+    const anim = p.animate([
+      { transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(${r}deg)`, opacity: 1, offset: .5 },
+      { transform: `translate(-50%,-50%) translate(${dx * 1.25}px,${dy + 300}px) rotate(${r * 2}deg)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)' });
+    anim.onfinish = () => p.remove();
+  }
+}
+const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+let runStars = 0;
+function addStar(from) {
+  const box = $('#starBox'), to = centerOf(box);
+  const s = document.createElement('i'); s.className = 'fly'; s.textContent = '⭐';
+  s.style.left = from.x + 'px'; s.style.top = from.y + 'px'; FX.appendChild(s);
+  s.animate([
+    { transform: 'translate(-50%,-50%) scale(.5)' },
+    { transform: `translate(-50%,-50%) translate(${(to.x - from.x) * .4}px,${(to.y - from.y) * .4 - 80}px) scale(1.6)`, offset: .45 },
+    { transform: `translate(-50%,-50%) translate(${to.x - from.x}px,${to.y - from.y}px) scale(.7)` },
+  ], { duration: 900, easing: 'ease-in-out' }).onfinish = () => {
+    s.remove(); runStars++; $('#starNum').textContent = runStars;
+    box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); Sfx.star();
+  };
+}
+
+/* =====================================================================
+   PANDA KONUŞMASI + GERİ BİLDİRİM
+   ===================================================================== */
+const bubbleEl = $('#bubble');
+function bubble(html, kind = 'speech') {
+  bubbleEl.className = kind;
+  bubbleEl.innerHTML = html;
+  void bubbleEl.offsetWidth; bubbleEl.classList.add('show');
+}
+const hideBubble = () => bubbleEl.classList.remove('show');
+const hint = t => { $('#hint').textContent = t || ''; };
+
+let RUN = 0; // oyun oturumu kimliği (ana menüye dönülünce artar)
+const alive = t => t === RUN;
+
+async function pandaSay(text, pose = 'idle', opt = {}) {
+  setPose(pose);
+  if (opt.html !== false) bubble(opt.html || text, opt.kind);
+  return TTS.say(opt.speak || text);
+}
+
+/** Doğru cevap: mutlu panda + konfeti + melodi + yıldız */
+async function success(t, from) {
+  const pc = centerOf(gamePanda());
+  setPose('happy'); Sfx.success();
+  confetti(from ? from.x : pc.x, from ? from.y : pc.y - 60);
+  addStar(from || pc);
+  await pandaSay(pick(PRAISE), 'happy');
+  if (alive(t)) setPose('idle');
+}
+/** Yanlış cevap: CEZA YOK — nesne sallanır, adını söyler, panda nazikçe tekrar ister */
+async function tryAgain(t, node, name) {
+  if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
+  if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
+  return (await pandaSay("Hmm, let's try again!", 'thinking')) && alive(t);
+}
+
+/* =====================================================================
+   SÜRÜKLE-BIRAK (Pointer Events, parmak dostu)
+   ===================================================================== */
+function inZone(pt, el, pad = 50) {
+  const r = el.getBoundingClientRect();
+  return pt.x > r.left - pad && pt.x < r.right + pad && pt.y > r.top - pad && pt.y < r.bottom + pad;
+}
+function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
+  node.classList.add('drag');
+  let id = null, sx = 0, sy = 0, moved = false;
+  node.addEventListener('pointerdown', e => {
+    if (id !== null || node.dataset.locked) return;
+    e.preventDefault();
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+    try { node.setPointerCapture(id); } catch (_) {}
+    node.classList.remove('back', 'shake'); node.classList.add('dragging');
+    zone.classList.add('target');
+  });
+  node.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 10) moved = true;
+    node.style.transform = `translate(${dx}px,${dy}px) scale(1.12)`;
+    zone.classList.toggle('hot', moved && inZone({ x: e.clientX, y: e.clientY }, zone, pad));
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null; node.classList.remove('dragging'); zone.classList.remove('target', 'hot');
+    const pt = { x: e.clientX, y: e.clientY };
+    let kept = false;
+    if (!moved) onTap && onTap();
+    else if (e.type !== 'pointercancel' && inZone(pt, zone, pad)) kept = onDrop(pt) === true;
+    if (!kept) { node.classList.add('back'); node.style.transform = ''; }
+  };
+  node.addEventListener('pointerup', end);
+  node.addEventListener('pointercancel', end);
+}
+function flyTo(node, target, scale = .2) {
+  const a = centerOf(node), b = centerOf(target);
+  const cur = new DOMMatrix(getComputedStyle(node).transform);
+  node.dataset.locked = 1;
+  node.style.transition = 'transform .45s cubic-bezier(.5,0,.5,1), opacity .45s';
+  node.style.transform = `translate(${cur.m41 + b.x - a.x}px,${cur.m42 + b.y - a.y}px) scale(${scale})`;
+  node.style.opacity = '0';
+}
+
+/* =====================================================================
+   AŞAMALAR (4 adımlı pedagojik döngü)
+   ===================================================================== */
+const stageEl = $('#stage');
+let LEVEL = null;
+
+function setRounds(i, n) {
+  $('#rounds').innerHTML = n ? Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('') : '';
+}
+const nextButton = (label = '▶') => new Promise(res => {
+  const b = document.createElement('button');
+  b.className = 'next-btn'; b.textContent = label; b.setAttribute('aria-label', 'Next');
+  b.onclick = () => { Sfx.pop(); res(); };
+  stageEl.appendChild(b);
+});
+
+/* 1) KEŞİF — dokun, dinle, metni gör */
+async function stageExplore(t) {
+  const words = LEVEL.words;
+  setRounds(0, 0);
+  hint('Resimlere dokun ve dinle 👆');
+  stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
+    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label">${w.text}</div><span class="tick">✓</span></button>`).join('')}</div>`;
+  pandaSay('Tap and listen!', 'idle');
+  const seen = new Set();
+  await new Promise(res => {
+    stageEl.querySelectorAll('.card').forEach(card => card.addEventListener('click', async () => {
+      const w = words[card.dataset.i];
+      Sfx.pop();
+      card.classList.remove('boing'); void card.offsetWidth; card.classList.add('boing', 'seen');
+      setPose('encourage'); bubble(w.text);
+      const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
+      const fin = await TTS.say(w.text);
+      if (!alive(t)) return;
+      if (fin && first && seen.size === words.length) res();
+    }));
+  });
+  if (!alive(t)) return;
+  await success(t);
+  if (!alive(t)) return;
+  pandaSay("Let's play!", 'encourage');
+  hint('');
+  await nextButton('▶ Next');
+}
+
+/* 2) DİNLE VE BUL — doğru nesneyi pandaya sürükle */
+async function stageFind(t) {
+  hint('Dinle ve doğru resmi pandaya sürükle 🐼');
+  const order = shuffle(LEVEL.words);
+  for (let r = 0; r < order.length; r++) {
+    if (!alive(t)) return;
+    setRounds(r, order.length);
+    await roundFind(order[r], t);
+  }
+  setRounds(order.length, order.length);
+}
+function roundFind(w, t) {
+  return new Promise(res => {
+    const others = shuffle(LEVEL.words.filter(x => x !== w)).slice(0, SETTINGS.findOptions - 1);
+    const opts = shuffle([w, ...others]);
+    stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
+      `<div class="opt" data-i="${i}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
+    const thought = () => bubble(`${artHTML(w, true).replace('class="art sil"', 'class="art sil"')}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
+    const ask = async () => {
+      setPose('encourage'); thought();
+      bubbleEl.querySelector('.replay').onclick = () => { Sfx.pop(); TTS.say(w.text); };
+      await TTS.say(w.text);
+    };
+    let finished = false;
+    stageEl.querySelectorAll('.opt').forEach(node => {
+      const o = opts[node.dataset.i];
+      makeDraggable(node, {
+        zone: $('#pandaZone'), pad: 30,
+        onTap: () => { Sfx.pop(); node.classList.remove('boing'); void node.offsetWidth; node.classList.add('boing'); TTS.say(o.text); },
+        onDrop: () => {
+          if (finished) return false;
+          if (o === w) {
+            finished = true;
+            stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
+            flyTo(node, gamePanda());
+            bubble(w.text);
+            success(t).then(() => alive(t) && res());
+            return true;
+          }
+          tryAgain(t, node, o.text).then(go => go && !finished && ask());
+          return false;
+        },
+      });
+    });
+    ask();
+  });
+}
+
+/* 3) SÖYLE — mikrofon (SpeechRecognition) ya da "Dinle ve Tekrar Et" yedeği */
+async function stageSpeak(t) {
+  const words = LEVEL.words;
+  for (let r = 0; r < words.length; r++) {
+    if (!alive(t)) return;
+    setRounds(r, words.length);
+    await roundSpeak(words[r], t);
+  }
+  setRounds(words.length, words.length);
+}
+function roundSpeak(w, t) {
+  return new Promise(async res => {
+    stageEl.innerHTML = `<div class="speak">
+      <div class="hero">${artHTML(w)}</div>
+      <div class="word">${w.text}</div>
+      <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
+      <div class="ctrls">
+        <button class="ear" aria-label="Listen">🔊</button>
+        <button class="mic" aria-label="Speak"></button>
+      </div></div>`;
+    const mic = stageEl.querySelector('.mic'), ear = stageEl.querySelector('.ear');
+    let tries = 0, busy = true, finished = false;
+
+    const paint = () => {
+      if (Mic.usable()) {
+        mic.classList.remove('said'); mic.innerHTML = '🎤';
+        hint('Pandayı dinle, sonra 🎤 dokun ve söyle');
+      } else {
+        mic.classList.add('said'); mic.innerHTML = '✅ <span>I said it!</span>';
+        hint('Pandayı dinle, yüksek sesle tekrar et, sonra ✅ dokun');
+      }
+    };
+    const prompt = async () => {
+      busy = true; mic.classList.remove('glow');
+      if (!(await pandaSay(w.text, 'encourage')) || !alive(t)) { busy = false; return; }
+      await wait(150);
+      if (!alive(t) || finished) return;
+      await pandaSay('Your turn!', 'encourage', { html: `${w.text} 🗣️` });
+      if (!alive(t) || finished) return;
+      mic.classList.add('glow'); busy = false;
+    };
+    const win = async () => {
+      finished = true; busy = true; mic.classList.remove('glow', 'listening');
+      await success(t, centerOf(mic));
+      if (alive(t)) res();
+    };
+
+    ear.onclick = async () => { if (busy) return; Sfx.pop(); busy = true; await pandaSay(w.text, 'encourage'); busy = false; };
+    mic.onclick = async () => {
+      if (busy || finished) return;
+      if (!Mic.usable()) { Sfx.pop(); return win(); }      // çevrimdışı yedek: kendin söyle ve onayla
+      busy = true; TTS.stop(); Sfx.pop();
+      mic.classList.remove('glow'); mic.classList.add('listening');
+      hint('Dinliyorum… 👂'); bubble('👂 …');
+      await wait(250);
+      const r = await Mic.listen(w);
+      if (!alive(t)) return;
+      mic.classList.remove('listening');
+      if (r.ok) return win();
+      if (r.fallback) {                                       // izin yok / internet yok → yedek moda geç
+        Mic.mode = 'fallback'; paint();
+        await pandaSay('Say it out loud, then tap the green button!', 'encourage', { html: `${w.text} 🗣️ ✅` });
+        mic.classList.add('glow'); busy = false; return;
+      }
+      tries++;
+      stageEl.querySelectorAll('.tries i').forEach((d, i) => d.classList.toggle('used', i < tries));
+      if (tries >= SETTINGS.speakTries) {                     // 2 deneme kuralı: moral bozmadan geç
+        finished = true;
+        const from = centerOf(mic);
+        setPose('encourage'); Sfx.success(); confetti(from.x, from.y, 26); addStar(from);
+        await pandaSay('Great effort!', 'happy');
+        if (alive(t)) { setPose('idle'); res(); }
+        return;
+      }
+      paint();
+      if (await tryAgain(t)) prompt();
+    };
+    paint();
+    prompt();
+  });
+}
+
+/* 4) HARF TAMAMLAMA — eksik harfi balondan boşluğa sürükle */
+async function stageLetters(t) {
+  hint('Eksik harfi boşluğa sürükle 🎈');
+  const words = LEVEL.words;
+  for (let r = 0; r < words.length; r++) {
+    if (!alive(t)) return;
+    setRounds(r, words.length);
+    await roundLetters(words[r], t);
+  }
+  setRounds(words.length, words.length);
+}
+function roundLetters(w, t) {
+  return new Promise(res => {
+    const sp = spellOf(w), mi = Math.min(w.missing ?? Math.floor(sp.length / 2), sp.length - 1), ans = sp[mi];
+    let wrong = (w.choices || []).filter(c => c !== ans);
+    const pool = shuffle('abcdefghiklmnoprstuvy'.split('').filter(c => c !== ans && !wrong.includes(c)));
+    while (wrong.length < 2) wrong.push(pool.pop());
+    const letters = shuffle([ans, ...wrong.slice(0, 2)]);
+    const pre = w.text.split(' ').slice(0, -1).join(' ');
+    const colors = ['#ff7aa2', '#5aaee8', '#ffb627', '#7bd389', '#a685e2'];
+    stageEl.innerHTML = `<div class="letters">
+      <div class="lw-top">${artHTML(w)}</div>
+      <div class="slots">${pre ? `<span class="pre">${pre}</span>` : ''}${[...sp].map((ch, i) =>
+        i === mi ? `<span class="slot blank" aria-label="missing letter"></span>` : `<span class="slot">${ch}</span>`).join('')}</div>
+      <div class="balloons">${letters.map((l, i) =>
+        `<div class="bw" data-l="${l}"><div class="balloon" style="--c:${colors[(i + sp.length) % colors.length]};--d:-${i * .7}s">${l}</div><div class="string"></div></div>`).join('')}</div>
+    </div>`;
+    const blank = stageEl.querySelector('.blank');
+    const gap = [...sp].map((c, i) => i === mi ? '_' : c).join(' ');
+    pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` });
+    let finished = false;
+    stageEl.querySelectorAll('.bw').forEach(node => {
+      const l = node.dataset.l;
+      makeDraggable(node, {
+        zone: blank, pad: 70,
+        onTap: () => { Sfx.pop(); TTS.say(l); },
+        onDrop: () => {
+          if (finished) return false;
+          if (l === ans) {
+            finished = true;
+            stageEl.querySelectorAll('.bw').forEach(n => n.dataset.locked = 1);
+            node.querySelector('.balloon').classList.add('pop-out');
+            node.style.opacity = '0';
+            blank.textContent = ans; blank.classList.remove('blank'); blank.classList.add('filled');
+            const from = centerOf(blank);
+            (async () => {
+              bubble(sp); await TTS.say(sp);
+              if (!alive(t)) return;
+              await success(t, from);
+              if (alive(t)) res();
+            })();
+            return true;
+          }
+          tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` }));
+          return false;
+        },
+      });
+    });
+  });
+}
+
+const STAGES = [
+  { icon: '🔍', en: 'Explore',       tr: 'Keşfet',      line: "Let's explore!",          fn: stageExplore },
+  { icon: '👂', en: 'Listen & Find', tr: 'Dinle ve Bul', line: 'Listen and find!',        fn: stageFind },
+  { icon: '🎤', en: 'Say It',        tr: 'Söyle',       line: 'Listen and say it!',      fn: stageSpeak },
+  { icon: '🔤', en: 'Letters',       tr: 'Harfler',     line: 'Find the missing letter!', fn: stageLetters },
+];
+
+/* =====================================================================
+   EKRANLAR & AKIŞ
+   ===================================================================== */
+const Store = {
+  key: 'pandalingo.v1',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || { best: {} }; } catch (_) { return { best: {} }; } },
+  setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
+};
+const maxStars = lvl => 1 + lvl.words.length * 3;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+}
+function renderMap() {
+  const best = Store.get().best;
+  $('#levels').innerHTML = LEVELS.map((l, i) => `
+    <button class="lvl" data-i="${i}">
+      <div class="prev">${l.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
+      <b>${l.title}</b><i>${l.titleTr || ''}</i>
+      <div class="best">⭐ ${best[l.id] || 0} / ${maxStars(l)}</div>
+    </button>`).join('');
+  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); startLevel(+b.dataset.i); });
+  Panda.set($('#mapPanda'), 'encourage');
+  show('map');
+}
+function goMap() {
+  RUN++; TTS.stop(); hideBubble();
+  renderMap();
+  TTS.say('Choose a game!');
+}
+async function showStageCard(s) {
+  const c = $('#stageCard');
+  c.querySelector('.ic').textContent = s.icon;
+  c.querySelector('b').textContent = s.en;
+  c.querySelector('i').textContent = s.tr;
+  c.classList.add('show');
+  await pandaSay(s.line, 'encourage');
+  await wait(300);
+  c.classList.remove('show');
+}
+
+async function startLevel(idx) {
+  const t = ++RUN;
+  LEVEL = LEVELS[idx]; LEVEL._idx = idx;
+  runStars = 0; $('#starNum').textContent = 0;
+  stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
+  $('#stages').innerHTML = STAGES.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
+  show('game');
+  setPose('idle');
+  for (let i = 0; i < STAGES.length; i++) {
+    if (!alive(t)) return;
+    document.querySelectorAll('.pill').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('done', k < i); });
+    stageEl.innerHTML = ''; setRounds(0, 0); hint('');
+    await showStageCard(STAGES[i]);
+    if (!alive(t)) return;
+    await STAGES[i].fn(t);
+    if (!alive(t)) return;
+    await wait(300);
+  }
+  if (alive(t)) finishLevel(t);
+}
+async function finishLevel(t) {
+  await wait(900); // son yıldızın uçması için
+  if (!alive(t)) return;
+  Store.setBest(LEVEL.id, runStars);
+  $('#doneStars').textContent = runStars;
+  $('#nextLvlBtn').style.display = LEVEL._idx < LEVELS.length - 1 ? '' : 'none';
+  Panda.set($('#donePanda'), 'happy');
+  show('done');
+  Sfx.fanfare();
+  const burst = () => confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
+  burst(); setTimeout(burst, 450); setTimeout(burst, 900);
+  TTS.say('Hooray! You did it! Great job!');
+}
+
+/* =====================================================================
+   BAŞLAT
+   ===================================================================== */
+function init() {
+  $('.logo').innerHTML = [...'PandaLingo'].map((ch, i) =>
+    `<span style="color:${['#2f3a4a', '#5aaee8', '#46c167', '#ff7aa2', '#ffb627'][i % 5]};animation-delay:${i * .08}s">${ch}</span>`).join('');
+  Panda.load().then(() => {
+    Panda.set($('#startPanda'), 'idle');
+    Panda.set(gamePanda(), 'idle');
+  });
+
+  $('#playBtn').onclick = async () => {
+    // iOS Safari: ses motoru ve mikrofon izni kullanıcı dokunuşuyla açılır
+    Sfx.init(); TTS.unlock(); Sfx.pop();
+    $('#playBtn').disabled = true;
+    await Mic.init();
+    await Panda.ready;
+    renderMap();
+    TTS.say("Hello! I'm Panda. Let's play!");
+    $('#playBtn').disabled = false;
+  };
+  $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
+  $('#mapBtn').onclick = () => { Sfx.pop(); goMap(); };
+  $('#againBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._idx); };
+  $('#nextLvlBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._idx + 1); };
+
+  // kaydırma / yakınlaştırma kilidi
+  ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) TTS.stop(); });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+init();
+</script>
+</body>
+</html>
