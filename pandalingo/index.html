@@ -418,7 +418,7 @@ const SETTINGS = {
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
   showTurkish: true,   // Keşif ve Telaffuz'da Türkçe anlamı göster
-  sayTurkish: true,    // Keşif'te İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
+  sayTurkish: true,    // Keşif'te ilk dokunuşta İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
 };
 
 /** Renk paleti (çizimler için) */
@@ -1255,7 +1255,7 @@ async function stageExplore(t) {
       setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
       const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
       let fin = await TTS.say(w.text);
-      if (fin && SETTINGS.sayTurkish && w.tr && TTS.trVoice) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
+      if (fin && first && SETTINGS.sayTurkish && w.tr && TTS.trVoice) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
       if (!alive(t)) return;
       if (fin && first && seen.size === words.length) res();
     }));
