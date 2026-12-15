@@ -80,24 +80,31 @@ img{-webkit-user-drag:none}
 .note{margin-top:1.2em;font-size:clamp(13px,2vmin,18px);color:var(--ink2);max-width:28em}
 
 /* =========================================================
-   3. HARİTA (seviye seçimi)
+   3. HARİTA (tema ve görev seçimi)
    ========================================================= */
-#map{flex-direction:column;align-items:center;justify-content:center;gap:4vh}
-#map h2{margin:0;font-size:clamp(30px,6vmin,60px)}
+#map{flex-direction:column;align-items:center;justify-content:flex-start;gap:2vh;padding-top:max(2.4vh,env(safe-area-inset-top))}
+.map-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 3vw;flex:none}
+.map-head .spacer{width:min(9vh,80px);flex:none}
+#backBtn.hide{visibility:hidden}
+#map h2{margin:0;font-size:clamp(26px,5.4vmin,56px);text-align:center;line-height:1.1}
 #map h2 small{display:block;font-size:.45em;color:var(--ink2);font-weight:500}
-.levels{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center;padding:0 3vw}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4vmin 2.4vw;padding:1vmin 3vw 4vh;width:min(100%,1200px);overflow-y:auto;flex:1;align-content:start;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .lvl{
-  background:var(--card);border-radius:var(--radius);padding:2.4vmin 3vmin;width:min(40vw,440px);
+  background:var(--card);border-radius:var(--radius);padding:1.8vmin 1.6vmin;
   box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 2vmin 4vmin rgba(40,80,120,.12);text-align:center;
-  transition:transform .15s;
+  transition:transform .15s;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms);position:relative
 }
 .lvl:active{transform:scale(.96)}
-.lvl .prev{display:flex;justify-content:center;gap:1vmin;height:13vmin}
-.lvl .prev .art{width:13vmin;height:13vmin}
-.lvl b{display:block;font-size:clamp(22px,4vmin,40px);margin-top:1vmin}
-.lvl i{display:block;font-style:normal;color:var(--ink2);font-size:clamp(14px,2.4vmin,22px)}
-.lvl .best{margin-top:1vmin;font-size:clamp(18px,3vmin,28px);font-weight:600}
-.map-panda{position:fixed;left:2vw;bottom:2vh;height:28vh;aspect-ratio:.8;pointer-events:none}
+.lvl .prev{display:flex;justify-content:center;gap:1vmin;height:11vmin}
+.lvl .prev .art{width:11vmin;height:11vmin}
+.lvl .bigic{font-size:10vmin;line-height:1.1}
+.lvl .tnum{display:block;font-size:clamp(12px,2vmin,18px);font-weight:600;color:var(--blue-d);margin-top:.6vmin}
+.lvl b{display:block;font-size:clamp(17px,3.2vmin,32px);line-height:1.15;margin-top:.6vmin}
+.lvl i{display:block;font-style:normal;color:var(--ink2);font-size:clamp(13px,2.2vmin,20px)}
+.lvl .best{margin-top:.8vmin;font-size:clamp(15px,2.6vmin,24px);font-weight:600}
+.lvl.played::after{content:"✓";position:absolute;top:-1.2vmin;right:-1.2vmin;width:5vmin;height:5vmin;border-radius:50%;background:var(--green);color:#fff;font-size:3vmin;display:grid;place-items:center;box-shadow:0 .5vmin 0 var(--green-d)}
+.bar{height:1.2vmin;background:#e8f1f8;border-radius:9px;overflow:hidden;margin:.8vmin 2vmin 0}
+.bar i{display:block;height:100%;background:var(--yellow);border-radius:9px}
 
 /* =========================================================
    4. OYUN EKRANI
@@ -161,8 +168,22 @@ img{-webkit-user-drag:none}
 /* ortak: nesne çizimi */
 .art{width:100%;aspect-ratio:1;display:grid;place-items:center;container-type:size;position:relative}
 .art svg{width:100%;height:100%;overflow:visible}
-.art .emoji{font-size:78cqmin;line-height:1}
+.art .emoji{font-size:78cqmin;line-height:1;white-space:nowrap}
 .sil svg,.sil .emoji{filter:brightness(0);opacity:.5}
+.qmark{font-size:16vmin;line-height:1.15}
+/* adet ("Three Pencils"), boyut ("Small Nose"), sahne ("on the bed") */
+.count,.sz,.scene{width:100%;height:100%;position:relative}
+.count{display:grid;grid-template-columns:repeat(var(--cols),1fr);align-content:center;justify-items:center;gap:3%}
+.count .ci{width:100%;aspect-ratio:1;container-type:size;display:grid;place-items:center}
+.sz{container-type:size;display:grid;place-items:center;transform-origin:50% 92%}
+.sz.small{transform:scale(.5)}
+.sz.tall{transform:scale(.66,1.04)}
+.sz.short{transform:scale(1,.52)}
+.scene > div{position:absolute;container-type:size;display:grid;place-items:center}
+.scene .sc-base{left:6%;right:6%;top:24%;bottom:6%;z-index:1}
+.scene.on .sc-item{left:28%;width:44%;top:0;height:44%;z-index:2}
+.scene.in .sc-item{left:31%;width:38%;top:40%;height:38%;z-index:0}
+.scene.in.top .sc-item{top:4%;height:44%;width:44%;left:28%}
 
 /* --- Aşama 1: Keşif --- */
 .explore{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2.6vmin;max-width:100%}
@@ -175,6 +196,7 @@ img{-webkit-user-drag:none}
   font-size:clamp(17px,3.4vmin,32px);font-weight:600;text-align:center;height:1.5em;line-height:1.5em;
   opacity:0;transform:translateY(.3em);transition:all .35s;white-space:nowrap
 }
+.card .label.long{margin-top:.6vmin;font-size:clamp(13px,2.4vmin,22px);white-space:normal;height:2.6em;line-height:1.3em;display:grid;place-items:center}
 .card.seen .label{opacity:1;transform:none;animation:glow 1.4s ease-out}
 @keyframes glow{0%{text-shadow:0 0 0 rgba(255,210,63,0)}30%{text-shadow:0 0 .5em rgba(255,190,30,1),0 0 1em rgba(255,210,63,.8)}100%{text-shadow:0 0 0 rgba(255,210,63,0)}}
 .card .tick{position:absolute;top:-1.4vmin;right:-1.4vmin;width:5.6vmin;height:5.6vmin;border-radius:50%;background:var(--green);color:#fff;font-size:3.4vmin;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 .5vmin 0 var(--green-d)}
@@ -202,7 +224,8 @@ img{-webkit-user-drag:none}
 /* --- Aşama 3: Söyle --- */
 .speak{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
 .speak .hero{width:min(26vw,36vh);background:#fff;border-radius:var(--radius);padding:2vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both}
-.speak .word{font-size:clamp(28px,6.4vmin,64px);font-weight:700}
+.speak .word{font-size:clamp(28px,6.4vmin,64px);font-weight:700;text-align:center;line-height:1.15}
+.speak .word.long{font-size:clamp(22px,4.6vmin,46px)}
 .tries{display:flex;gap:1.2vmin}
 .tries i{width:2.4vmin;height:2.4vmin;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 .5vmin #cfe3f3}
 .tries i.used{background:#ffe08a;box-shadow:none}
@@ -228,11 +251,13 @@ img{-webkit-user-drag:none}
 .letters{display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%}
 .lw-top{display:flex;align-items:center;gap:3vw}
 .lw-top .art{width:min(17vw,25vh);background:#fff;border-radius:var(--radius);padding:1.4vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08)}
-.slots{display:flex;align-items:flex-end;gap:1.2vmin}
-.pre{font-size:clamp(26px,6vmin,58px);font-weight:600;color:var(--ink2);margin-right:2vmin}
+.slots{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:1.6vmin 2vmin;max-width:100%}
+.slotgroup{display:flex;gap:1vmin}
+.pre{font-size:clamp(24px,5.6vmin,54px);font-weight:600;color:var(--ink2);line-height:1.2}
+.slots.long .pre{font-size:clamp(18px,4.2vmin,40px)}
 .slot{
-  width:11vmin;height:13vmin;border-radius:2vmin;background:#fff;display:grid;place-items:center;
-  font-size:9vmin;font-weight:700;box-shadow:0 .8vmin 0 rgba(0,0,0,.08)
+  width:min(11vmin,calc(52vw / var(--n,4)));height:min(13vmin,calc(62vw / var(--n,4)));border-radius:2vmin;background:#fff;display:grid;place-items:center;
+  font-size:min(9vmin,calc(42vw / var(--n,4)));font-weight:700;box-shadow:0 .8vmin 0 rgba(0,0,0,.08)
 }
 .slot.blank{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 .6vmin #9cc9ea;border-radius:2vmin;color:var(--green-d)}
 .slot.blank.hot{background:#fff6cf;box-shadow:inset 0 0 0 .8vmin var(--yellow)}
@@ -319,9 +344,12 @@ img{-webkit-user-drag:none}
 
 <!-- SEVİYE SEÇİMİ -->
 <section id="map" class="screen">
-  <h2>Choose a game <small>Bir oyun seç</small></h2>
-  <div class="levels" id="levels"></div>
-  <div class="panda map-panda" id="mapPanda" data-pose="encourage"></div>
+  <div class="map-head">
+    <button class="round-btn" id="backBtn" aria-label="Back">⬅️</button>
+    <h2 id="mapTitle"></h2>
+    <span class="spacer"></span>
+  </div>
+  <div class="levels scroll" id="levels"></div>
 </section>
 
 <!-- OYUN -->
@@ -387,38 +415,231 @@ const SETTINGS = {
   listenMs: 5500,      // mikrofon dinleme süresi
 };
 
-/** Kelime paketleri.
- *  text   : gösterilen/okunan kalıp
- *  art    : yerleşik çizim (apple, car, sun, frog, dog) — ya da emoji: '🐻'
- *  color  : çizim rengi (art için)
- *  spell  : harf tamamlama aşamasındaki kelime (varsayılan: son kelime)
- *  missing: eksik harfin sırası (0'dan başlar)
- *  choices: (isteğe bağlı) yanlış harf seçenekleri, ör. ['b','t']
- *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler
- */
+/** Renk paleti (çizimler için) */
+const C = {
+  red: '#e53935', blue: '#2f8fe6', yellow: '#ffc107', green: '#43b649', orange: '#ff8a1f',
+  pink: '#ff6fa8', purple: '#8e5bd6', black: '#34353a', white: '#f4f4f4', brown: '#9c6b43',
+};
+/** Kelime kısayolu: W('Blue Bag', 'bag', { color: C.blue })
+ *  art    : yerleşik çizim adı (aşağıdaki ART listesi) ya da emoji ('🐈', birden fazla da olur: '😋🍎')
+ *  color  : çizim rengi        count : adet ("Three Pencils" → 3)
+ *  size   : 'big' | 'small' | 'tall' | 'short'
+ *  scene  : { type:'on'|'in', at:'top', base:{art}, item:{art} }  ("The cat is on the bed.")
+ *  spell  : harf aşamasındaki kelime (cümlede geçmeli; varsayılan son kelime)
+ *  missing: eksik harfin sırası (varsayılan: otomatik)   choices: yanlış harf seçenekleri
+ *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler */
+const W = (text, art, o = {}) => ({ text, art, ...o });
+
+/** MEB 2. sınıf — Türkiye Yüzyılı Maarif Modeli, 6 tema.
+ *  Her tema 5-6 kelimelik görevlere bölünmüştür. sil:false → "Dinle ve Bul"da siluet gösterilmez
+ *  (yüzler/insanlar gibi siluetleri birbirine benzeyen görevler). */
 const LEVELS = [
   {
-    id: 'colors-1',
-    title: 'Colors & Friends',
-    titleTr: 'Renkler ve Nesneler',
-    words: [
-      { text:'Red Apple',   art:'apple', color:'#e53935', spell:'apple', missing:3, choices:['t','b'], sounds:['epıl','epil','aple','apel','appel','eppıl','ret','rad'] },
-      { text:'Blue Car',    art:'car',   color:'#2f8fe6', spell:'car',   missing:1, choices:['o','i'], sounds:['kar','kaa','cah','bilu','blu','bluu'] },
-      { text:'Yellow Sun',  art:'sun',   color:'#ffc107', spell:'sun',   missing:0, choices:['m','r'], sounds:['san','son','yelo','yello','yelov','jello'] },
-      { text:'Green Frog',  art:'frog',  color:'#43b649', spell:'frog',  missing:2, choices:['a','e'], sounds:['frok','frag','fırog','fırok','grin','gırin'] },
-      { text:'Big Dog',     art:'dog',   color:'#b07a4a', spell:'dog',   missing:2, choices:['t','p'], sounds:['dag','dok','doggy','bik','bigg'] },
+    id: 't1', icon: '🏫', title: 'School Life', titleTr: 'Okul Hayatı',
+    missions: [
+      { id: 't1-hello', title: 'Hello!', titleTr: 'Selamlaşma', words: [
+        W('Hello!', '🙋', { missing: 0, choices: ['m', 'b'], sounds: ['helo', 'halo', 'hallo', 'hello'] }),
+        W('Hi!', '😃', { missing: 0, choices: ['m', 'b'], sounds: ['hi', 'high', 'hey', 'hay', 'hai'] }),
+        W('Good morning!', '🌅', { spell: 'good', missing: 3, choices: ['t', 'b'], sounds: ['gud', 'mornin', 'morning'] }),
+        W('Goodbye!', '👋', { missing: 4, choices: ['d', 'p'], sounds: ['gudbay', 'goodbye', 'bye'] }),
+        W('Bye bye!', '🏃', { missing: 0, choices: ['d', 'p'], sounds: ['bay', 'bai', 'by'] }),
+      ]},
+      { id: 't1-school', title: 'At School', titleTr: 'Okulda', sil: false, words: [
+        W('My Teacher', '🧑‍🏫', { missing: 0, choices: ['p', 'd'], sounds: ['ticher', 'tiçır', 'teacher'] }),
+        W('Good Student', '🧑‍🎓', { sounds: ['studint', 'stüdent', 'student'] }),
+        W('Best Friend', '🧑‍🤝‍🧑', { sounds: ['frend', 'firend', 'friend'] }),
+        W('Big School', '🏫', { sounds: ['skul', 'iskul', 'school'] }),
+        W('Little Boy', '👦', { missing: 0, choices: ['t', 'p'], sounds: ['boy', 'boi'] }),
+        W('Little Girl', '👧', { missing: 0, choices: ['d', 'p'], sounds: ['görl', 'gırl', 'girl', 'gerl'] }),
+      ]},
+      { id: 't1-name', title: 'Nice to Meet You', titleTr: 'Tanışma', words: [
+        W('What is your name?', '❓', { spell: 'name', sounds: ['neym', 'neim', 'name'] }),
+        W('My name is Panda.', '🐼', { spell: 'name', sounds: ['panda', 'neym'] }),
+        W('How are you?', '🤔', { spell: 'how', missing: 0, choices: ['n', 'w'], sounds: ['hav', 'hau', 'how'] }),
+        W('I am fine.', '👍', { spell: 'fine', missing: 0, choices: ['v', 'p'], sounds: ['fayn', 'fain', 'fine'] }),
+        W('Nice to meet you.', '🤝', { spell: 'meet', sounds: ['nays', 'nais', 'mit', 'meet'] }),
+      ]},
     ],
   },
   {
-    id: 'colors-2',
-    title: 'More Friends',
-    titleTr: 'Yeni Arkadaşlar',
-    words: [
-      { text:'Brown Bear',    art:'🐻', spell:'bear',   missing:1, choices:['a','o'], sounds:['ber','beer','bair','bıraun','braun'] },
-      { text:'Yellow Banana', art:'🍌', spell:'banana', missing:2, choices:['m','t'], sounds:['banan','bınana','benene','yelo','yello'] },
-      { text:'Pink Flower',   art:'🌸', spell:'flower', missing:0, choices:['b','s'], sounds:['flaver','flavır','flavır','pink','pinc'] },
-      { text:'Green Tree',    art:'🌳', spell:'tree',   missing:0, choices:['f','d'], sounds:['tri','tiri','çri','grin'] },
-      { text:'Black Cat',     art:'🐈‍⬛', spell:'cat', missing:2, choices:['p','n'], sounds:['ket','kat','blek','blak'] },
+    id: 't2', icon: '✏️', title: 'Classroom Life', titleTr: 'Sınıf Hayatı',
+    missions: [
+      { id: 't2-things', title: 'School Things', titleTr: 'Okul Eşyaları', words: [
+        W('Red Pencil', 'pencil', { color: C.red, sounds: ['pensil', 'pencil'] }),
+        W('Blue Bag', 'bag', { color: C.blue, sounds: ['beg', 'bek', 'bag'] }),
+        W('Yellow Book', 'book', { color: C.yellow, sounds: ['buk', 'book'] }),
+        W('Green Chair', 'chair', { color: C.green, sounds: ['çeır', 'çer', 'cher', 'chair'] }),
+        W('Pink Eraser', 'eraser', { color: C.pink, sounds: ['ireyzır', 'ireyser', 'eraser'] }),
+      ]},
+      { id: 't2-room', title: 'In the Classroom', titleTr: 'Sınıfta', words: [
+        W('Brown Desk', 'desk', { color: C.brown, sounds: ['desk', 'disk'] }),
+        W('Orange Ruler', 'ruler', { color: C.orange, sounds: ['rulır', 'ruler'] }),
+        W('Green Board', 'board', { color: '#2e7d4f', sounds: ['bord', 'board'] }),
+        W('Red Door', 'door', { color: C.red, sounds: ['dor', 'door'] }),
+        W('Big Window', '🪟', { sounds: ['vindov', 'window'] }),
+      ]},
+      { id: 't2-colors', title: 'Colors', titleTr: 'Renkler', words: [
+        W('Purple Ball', 'ball', { color: C.purple, spell: 'purple', sounds: ['pörpıl', 'purpıl', 'purple'] }),
+        W('Black Ball', 'ball', { color: C.black, spell: 'black', sounds: ['blek', 'blak', 'black'] }),
+        W('White Ball', 'ball', { color: C.white, spell: 'white', sounds: ['vayt', 'wait', 'white'] }),
+        W('Orange Ball', 'ball', { color: C.orange, spell: 'orange', sounds: ['orınc', 'orenç', 'orange'] }),
+        W('Pink Ball', 'ball', { color: C.pink, spell: 'pink', sounds: ['pink', 'pinc'] }),
+        W('Blue Ball', 'ball', { color: C.blue, spell: 'blue', sounds: ['blu', 'bilu', 'blue'] }),
+      ]},
+      { id: 't2-num1', title: 'Numbers 1-5', titleTr: 'Sayılar 1-5', words: [
+        W('One Bag', 'bag', { color: C.blue, spell: 'one', missing: 1, choices: ['m', 'r'], sounds: ['van', 'one', 'won'] }),
+        W('Two Books', 'book', { color: C.red, count: 2, spell: 'two', missing: 0, choices: ['d', 'f'], sounds: ['tu', 'two', 'too'] }),
+        W('Three Pencils', 'pencil', { color: C.yellow, count: 3, spell: 'three', missing: 2, choices: ['l', 'n'], sounds: ['tri', 'free', 'three'] }),
+        W('Four Chairs', 'chair', { color: C.green, count: 4, spell: 'four', missing: 0, choices: ['v', 'p'], sounds: ['for', 'four'] }),
+        W('Five Erasers', 'eraser', { color: C.pink, count: 5, spell: 'five', missing: 2, choices: ['b', 'f'], sounds: ['fayv', 'faiv', 'five'] }),
+      ]},
+      { id: 't2-num2', title: 'Numbers 6-10', titleTr: 'Sayılar 6-10', words: [
+        W('Six Balls', 'ball', { color: C.orange, count: 6, spell: 'six', missing: 0, choices: ['f', 'm'], sounds: ['siks', 'six'] }),
+        W('Seven Books', 'book', { color: C.yellow, count: 7, spell: 'seven', missing: 2, choices: ['f', 'b'], sounds: ['sevın', 'seven'] }),
+        W('Eight Pencils', 'pencil', { color: C.red, count: 8, spell: 'eight', missing: 4, choices: ['d', 'k'], sounds: ['eyt', 'eit', 'eight', 'ate'] }),
+        W('Nine Apples', 'apple', { color: C.red, count: 9, spell: 'nine', missing: 0, choices: ['m', 'l'], sounds: ['nayn', 'nain', 'nine'] }),
+        W('Ten Rulers', 'ruler', { color: C.blue, count: 10, spell: 'ten', missing: 0, choices: ['d', 'p'], sounds: ['ten', 'tin'] }),
+      ]},
+      { id: 't2-cmd', title: 'Classroom Commands', titleTr: 'Sınıf Komutları', words: [
+        W('Open the book.', '📖', { spell: 'open', missing: 1, choices: ['b', 'd'], sounds: ['opın', 'open'] }),
+        W('Close the book.', '📕', { spell: 'close', missing: 1, choices: ['r', 'n'], sounds: ['kloz', 'klos', 'close'] }),
+        W('Sit down.', '🪑', { spell: 'sit', missing: 0, choices: ['z', 'f'], sounds: ['sit', 'set', 'daun'] }),
+        W('Stand up.', '🧍', { spell: 'stand', missing: 1, choices: ['d', 'p'], sounds: ['stend', 'istend', 'stand'] }),
+        W('Listen!', '👂', { missing: 0, choices: ['r', 'm'], sounds: ['lisın', 'lisen', 'listen'] }),
+        W('Look!', '👀', { missing: 0, choices: ['b', 'r'], sounds: ['luk', 'look'] }),
+      ]},
+    ],
+  },
+  {
+    id: 't3', icon: '😊', title: 'Personal Life', titleTr: 'Kişisel Yaşam',
+    missions: [
+      { id: 't3-feel1', title: 'Feelings', titleTr: 'Duygular', sil: false, words: [
+        W('I am happy.', '😀', { spell: 'happy', missing: 0, choices: ['p', 'n'], sounds: ['hepi', 'heppi', 'happy'] }),
+        W('I am sad.', '😢', { spell: 'sad', missing: 2, choices: ['t', 'b'], sounds: ['sed', 'sad'] }),
+        W('I am tired.', '😫', { spell: 'tired', missing: 0, choices: ['d', 'f'], sounds: ['tayırd', 'tayert', 'tired'] }),
+        W('I am hungry.', '🤤', { spell: 'hungry', missing: 2, choices: ['m', 'l'], sounds: ['hangri', 'hungry'] }),
+        W('I am sleepy.', '😴', { spell: 'sleepy', missing: 4, choices: ['b', 't'], sounds: ['slipi', 'sleepy'] }),
+      ]},
+      { id: 't3-feel2', title: 'More Feelings', titleTr: 'Daha Fazla Duygu', sil: false, words: [
+        W('I am angry.', '😠', { spell: 'angry', sounds: ['engri', 'angry'] }),
+        W('I am surprised.', '😲', { spell: 'surprised', sounds: ['sörpraizd', 'sürprayzd', 'surprised'] }),
+        W('Happy Cat', '😸', { spell: 'happy', missing: 0, choices: ['p', 'n'], sounds: ['hepi', 'happy', 'ket'] }),
+        W('Sad Cat', '😿', { spell: 'sad', missing: 0, choices: ['z', 'f'], sounds: ['sed', 'sad', 'ket'] }),
+        W('Angry Cat', '😾', { spell: 'cat', missing: 0, choices: ['g', 'b'], sounds: ['engri', 'ket', 'kat'] }),
+      ]},
+      { id: 't3-body', title: 'My Body', titleTr: 'Vücudum', words: [
+        W('Big Eyes', '👀', { spell: 'eyes', sounds: ['ayz', 'ays', 'eyes'] }),
+        W('Small Nose', '👃', { size: 'small', spell: 'nose', missing: 0, choices: ['m', 'r'], sounds: ['noz', 'nouz', 'nose'] }),
+        W('Big Ears', '👂', { spell: 'ears', missing: 2, choices: ['l', 'n'], sounds: ['iırz', 'irs', 'ears'] }),
+        W('Small Mouth', '👄', { size: 'small', spell: 'mouth', missing: 0, choices: ['n', 'w'], sounds: ['maut', 'mauth', 'mouth'] }),
+        W('Two Hands', '👐', { spell: 'hands', missing: 2, choices: ['m', 'r'], sounds: ['hends', 'hands'] }),
+        W('Big Foot', '🦶', { spell: 'foot', missing: 0, choices: ['v', 'b'], sounds: ['fut', 'foot'] }),
+      ]},
+      { id: 't3-touch', title: 'Touch!', titleTr: 'Dokun!', words: [
+        W('Touch your head.', '🙆', { spell: 'head', missing: 0, choices: ['b', 'r'], sounds: ['hed', 'head', 'taç'] }),
+        W('Touch your nose.', '👃', { spell: 'nose', missing: 0, choices: ['m', 'r'], sounds: ['noz', 'nouz', 'nose'] }),
+        W('Touch your ear.', '👂', { spell: 'ear', missing: 2, choices: ['l', 'n'], sounds: ['iır', 'ir', 'ear'] }),
+        W('Touch your eye.', '👁️', { spell: 'eye', missing: 1, choices: ['a', 'o'], sounds: ['ay', 'ai', 'eye'] }),
+        W('Touch your mouth.', '👄', { spell: 'mouth', missing: 0, choices: ['n', 'w'], sounds: ['maut', 'mauth', 'mouth'] }),
+        W('Touch your hand.', '✋', { spell: 'hand', missing: 2, choices: ['m', 'r'], sounds: ['hend', 'hand'] }),
+      ]},
+      { id: 't3-size', title: 'Big & Small', titleTr: 'Büyük ve Küçük', words: [
+        W('Big Ball', 'ball', { color: C.red, size: 'big', spell: 'big', missing: 0, choices: ['d', 'p'], sounds: ['bik', 'big'] }),
+        W('Small Ball', 'ball', { color: C.red, size: 'small', spell: 'small', missing: 2, choices: ['n', 'r'], sounds: ['smol', 'ismol', 'small'] }),
+        W('Tall Tree', '🌳', { size: 'tall', spell: 'tall', missing: 0, choices: ['d', 'k'], sounds: ['tol', 'tall'] }),
+        W('Short Tree', '🌳', { size: 'short', spell: 'short', missing: 4, choices: ['d', 'p'], sounds: ['şort', 'short'] }),
+        W('Big Dog', 'dog', { color: C.brown, spell: 'big', missing: 2, choices: ['d', 'k'], sounds: ['bik', 'big', 'dog'] }),
+        W('Small Cat', '🐈', { size: 'small', spell: 'small', missing: 2, choices: ['n', 'r'], sounds: ['smol', 'small', 'ket'] }),
+      ]},
+    ],
+  },
+  {
+    id: 't4', icon: '👨‍👩‍👧', title: 'Family Life', titleTr: 'Aile Hayatı',
+    missions: [
+      { id: 't4-fam1', title: 'My Family', titleTr: 'Ailem', sil: false, words: [
+        W('My Mom', '👩', { missing: 0, choices: ['n', 'w'], sounds: ['mam', 'mum', 'mom', 'mother', 'mazır'] }),
+        W('My Dad', '👨', { missing: 0, choices: ['b', 't'], sounds: ['ded', 'dad', 'daddy', 'father'] }),
+        W('My Sister', '👧', { missing: 0, choices: ['z', 'f'], sounds: ['sistır', 'sister'] }),
+        W('My Brother', '👦', { missing: 0, choices: ['d', 'p'], sounds: ['bradır', 'brother'] }),
+        W('Cute Baby', '👶', { missing: 2, choices: ['d', 'p'], sounds: ['beybi', 'baby'] }),
+      ]},
+      { id: 't4-fam2', title: 'This Is My Family', titleTr: 'Bu Benim Ailem', sil: false, words: [
+        W('My Grandmother', '👵', { sounds: ['grenmadır', 'grandma', 'granny', 'grandmother'] }),
+        W('My Grandfather', '👴', { sounds: ['grenfadır', 'grandpa', 'grandfather'] }),
+        W('This is my mom.', '👩‍👧', { spell: 'mom', missing: 0, choices: ['n', 'w'], sounds: ['mam', 'mom', 'mum'] }),
+        W('This is my dad.', '👨‍👦', { spell: 'dad', missing: 0, choices: ['b', 't'], sounds: ['ded', 'dad'] }),
+        W('My Family', '👨‍👩‍👧‍👦', { sounds: ['femili', 'family'] }),
+        W('I love my family.', '🥰', { spell: 'love', missing: 0, choices: ['m', 'r'], sounds: ['lav', 'lov', 'love', 'femili'] }),
+      ]},
+    ],
+  },
+  {
+    id: 't5', icon: '🏠', title: 'Homes & Neighbourhoods', titleTr: 'Evler ve Mahalle',
+    missions: [
+      { id: 't5-rooms', title: 'My House', titleTr: 'Evim', words: [
+        W('Big House', '🏠', { sounds: ['haus', 'house'] }),
+        W('My Room', '🚪', { missing: 0, choices: ['b', 'l'], sounds: ['rum', 'room'] }),
+        W('The Kitchen', '🍳', { sounds: ['kiçın', 'kitchen'] }),
+        W('My Bedroom', '🛏️', { sounds: ['bedrum', 'bedroom'] }),
+        W('The Bathroom', '🛁', { sounds: ['batrum', 'bathroom'] }),
+        W('Living Room', '🛋️', { spell: 'living', sounds: ['livin', 'living'] }),
+      ]},
+      { id: 't5-things', title: 'Things at Home', titleTr: 'Evdeki Eşyalar', words: [
+        W('Big Bed', '🛏️', { missing: 0, choices: ['d', 'p'], sounds: ['bed', 'bet'] }),
+        W('Brown Table', 'table', { color: C.brown, sounds: ['teybıl', 'table'] }),
+        W('Red Sofa', 'sofa', { color: C.red, sounds: ['sofa', 'sova'] }),
+        W('Yellow Lamp', 'lamp', { color: C.yellow, sounds: ['lemp', 'lamp'] }),
+        W('Blue Chair', 'chair', { color: C.blue, sounds: ['çer', 'chair'] }),
+      ]},
+      { id: 't5-pets', title: 'Pets', titleTr: 'Evcil Hayvanlar', words: [
+        W('Cute Dog', 'dog', { color: C.brown, sounds: ['dag', 'dok', 'dog'] }),
+        W('Black Cat', '🐈‍⬛', { missing: 0, choices: ['b', 'g'], sounds: ['ket', 'kat', 'cat'] }),
+        W('Blue Bird', '🐦', { sounds: ['börd', 'bird'] }),
+        W('Little Fish', '🐟', { missing: 0, choices: ['v', 'p'], sounds: ['fiş', 'fish'] }),
+        W('White Rabbit', '🐇', { sounds: ['rebit', 'rabbit'] }),
+        W('Green Turtle', '🐢', { sounds: ['törtıl', 'turtle'] }),
+      ]},
+      { id: 't5-inon', title: 'In & On', titleTr: 'İçinde ve Üstünde', words: [
+        W('The cat is on the bed.', null, { scene: { type: 'on', base: { art: '🛏️' }, item: { art: '🐈' } }, spell: 'on', missing: 0, choices: ['i', 'a'], sounds: ['ket', 'bed'] }),
+        W('The fish is in the bowl.', null, { scene: { type: 'in', base: { art: 'bowl' }, item: { art: '🐟' } }, spell: 'in', missing: 0, choices: ['o', 'a'], sounds: ['fiş', 'bowl', 'bol'] }),
+        W('The bird is on the tree.', null, { scene: { type: 'on', base: { art: '🌳' }, item: { art: '🐦' } }, spell: 'on', missing: 0, choices: ['i', 'a'], sounds: ['börd', 'tri'] }),
+        W('The ball is on the table.', null, { scene: { type: 'on', base: { art: 'table', color: C.brown }, item: { art: 'ball', color: C.red } }, spell: 'on', missing: 0, choices: ['i', 'a'], sounds: ['bol', 'teybıl'] }),
+        W('The book is in the bag.', null, { scene: { type: 'in', at: 'top', base: { art: 'bag', color: C.blue }, item: { art: 'book', color: C.yellow } }, spell: 'in', missing: 0, choices: ['o', 'a'], sounds: ['buk', 'beg'] }),
+      ]},
+    ],
+  },
+  {
+    id: 't6', icon: '🌍', title: 'Life in the City & the World', titleTr: 'Şehirde ve Dünyada Yaşam',
+    missions: [
+      { id: 't6-nature', title: 'Nature', titleTr: 'Doğa', words: [
+        W('Yellow Sun', 'sun', { color: C.yellow, missing: 0, choices: ['z', 'f'], sounds: ['san', 'son', 'sun'] }),
+        W('Green Tree', '🌳', { missing: 0, choices: ['d', 'f'], sounds: ['tri', 'tiri', 'tree'] }),
+        W('Pink Flower', '🌸', { missing: 0, choices: ['v', 'b'], sounds: ['flavır', 'flaver', 'flower'] }),
+        W('White Cloud', '☁️', { sounds: ['klaud', 'klavd', 'cloud'] }),
+        W('Look, rain!', '🌧️', { spell: 'rain', missing: 0, choices: ['l', 'n'], sounds: ['reyn', 'rein', 'rain'] }),
+      ]},
+      { id: 't6-animals', title: 'Wild Animals', titleTr: 'Hayvanlar', words: [
+        W('Yellow Lion', '🦁', { missing: 0, choices: ['r', 'n'], sounds: ['layın', 'layon', 'lion'] }),
+        W('Big Elephant', '🐘', { sounds: ['elifınt', 'elefant', 'elephant'] }),
+        W('Brown Monkey', '🐒', { sounds: ['manki', 'monki', 'monkey'] }),
+        W('Green Frog', 'frog', { color: C.green, sounds: ['frok', 'frag', 'fırog', 'frog'] }),
+        W('Blue Butterfly', '🦋', { sounds: ['batırflay', 'baterflay', 'butterfly'] }),
+      ]},
+      { id: 't6-food', title: 'Food & Drinks', titleTr: 'Yiyecek ve İçecekler', words: [
+        W('Red Apple', 'apple', { color: C.red, sounds: ['epıl', 'epil', 'aple', 'apple'] }),
+        W('Yellow Banana', '🍌', { sounds: ['banana', 'bınana'] }),
+        W('White Milk', '🥛', { missing: 2, choices: ['r', 'n'], sounds: ['milk', 'milg'] }),
+        W('Cold Water', '💧', { sounds: ['vatır', 'votır', 'water'] }),
+        W('I like apples.', '😋🍎', { spell: 'like', missing: 0, choices: ['r', 'm'], sounds: ['layk', 'laik', 'like', 'epıls'] }),
+      ]},
+      { id: 't6-city', title: 'In the City', titleTr: 'Şehirde', words: [
+        W('Blue Car', 'car', { color: C.blue, missing: 0, choices: ['g', 'b'], sounds: ['kar', 'kaa', 'car'] }),
+        W('Yellow Bus', 'bus', { color: C.yellow, missing: 0, choices: ['p', 'd'], sounds: ['bas', 'bus', 'bös'] }),
+        W('Red Bike', '🚲', { missing: 0, choices: ['p', 'd'], sounds: ['bayk', 'baik', 'bike'] }),
+        W('Big Park', '🏞️', { sounds: ['park', 'pak'] }),
+        W('The Zoo', '🦒', { missing: 0, choices: ['s', 'j'], sounds: ['zu', 'zoo'] }),
+        W("Let's go to the park!", '🏃🏞️', { spell: 'park', sounds: ['lets go', 'park', 'pak'] }),
+      ]},
     ],
   },
 ];
@@ -436,12 +657,100 @@ function shade(hex, p) {
   const n = parseInt(hex.slice(1), 16), ch = [n >> 16, n >> 8 & 255, n & 255];
   return '#' + ch.map(v => Math.round(p < 0 ? v * (1 + p) : v + (255 - v) * p)).map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
 }
-const spellOf = w => (w.spell || w.text.split(' ').pop()).toLowerCase();
+const cleanWord = t => t.toLowerCase().replace(/[^a-z']/g, '');
+/** Harf aşamasında yazılacak kelime */
+const spellOf = w => (w.spell || cleanWord(w.text.split(' ').pop())).toLowerCase();
+/** Eksik harf: verilmemişse ortadaki, okunuşu düzenli bir ünsüz seçilir */
+function missingOf(w, sp) {
+  if (w.missing != null) return Math.min(w.missing, sp.length - 1);
+  const ok = 'bdfgklmnprstvz'; let best = -1, bd = 99;
+  [...sp].forEach((ch, i) => {
+    if (!ok.includes(ch) || sp[i - 1] === ch || sp[i + 1] === ch) return;
+    const d = Math.abs(i - (sp.length - 1) / 2);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best >= 0 ? best : Math.floor(sp.length / 2);
+}
 
 /* =====================================================================
    NESNE ÇİZİMLERİ (inline SVG)
    ===================================================================== */
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return .3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255); };
 const ART = {
+  pencil: c => `<g transform="rotate(-38 50 50)">
+    <rect x="16" y="40" width="58" height="20" fill="${c}"/><rect x="16" y="40" width="58" height="6" fill="#fff" opacity=".3"/>
+    <path d="M74 40L93 50L74 60Z" fill="#f3d2a2"/><path d="M87 46.8L93 50L87 53.2Z" fill="#333"/>
+    <rect x="9" y="40" width="9" height="20" rx="3" fill="#ff9eb5"/><rect x="16" y="40" width="5" height="20" fill="#bdbdbd"/></g>`,
+  book: c => `
+    <rect x="25" y="17" width="58" height="71" rx="4" fill="#f5eedc" stroke="#d9cfb6"/>
+    <rect x="19" y="13" width="58" height="71" rx="5" fill="${c}"/>
+    <rect x="19" y="13" width="11" height="71" rx="4" fill="${shade(c, -.25)}"/>
+    <rect x="38" y="28" width="30" height="11" rx="3" fill="#fff" opacity=".65"/>`,
+  bag: c => `
+    <path d="M37 27Q37 9 50 9Q63 9 63 27" stroke="${shade(c, -.35)}" stroke-width="5" fill="none"/>
+    <rect x="21" y="23" width="58" height="66" rx="15" fill="${c}"/>
+    <rect x="31" y="54" width="38" height="27" rx="8" fill="${shade(c, -.2)}"/>
+    <rect x="43" y="59" width="14" height="4" rx="2" fill="#fff" opacity=".75"/>
+    <rect x="27" y="30" width="7" height="22" rx="3.5" fill="#fff" opacity=".25"/>`,
+  chair: c => { const d = shade(c, -.3); return `
+    <rect x="25" y="10" width="20" height="44" rx="7" fill="${c}"/>
+    <rect x="25" y="50" width="54" height="11" rx="5" fill="${c}"/>
+    <rect x="28" y="54" width="7" height="38" rx="3" fill="${d}"/><rect x="69" y="58" width="7" height="34" rx="3" fill="${d}"/>`; },
+  eraser: c => `<g transform="rotate(-14 50 55)">
+    <rect x="16" y="38" width="68" height="30" rx="7" fill="${c}"/>
+    <rect x="16" y="38" width="30" height="30" rx="7" fill="#5aaee8"/><rect x="38" y="38" width="8" height="30" fill="#5aaee8"/>
+    <rect x="20" y="41" width="60" height="5" rx="2.5" fill="#fff" opacity=".35"/></g>`,
+  desk: c => { const d = shade(c, -.3); return `
+    <rect x="8" y="36" width="84" height="12" rx="4" fill="${c}"/>
+    <rect x="14" y="48" width="8" height="42" rx="3" fill="${d}"/><rect x="78" y="48" width="8" height="42" rx="3" fill="${d}"/>
+    <rect x="48" y="48" width="32" height="20" rx="3" fill="${shade(c, -.12)}"/><rect x="59" y="56" width="10" height="3" rx="1.5" fill="#fff" opacity=".7"/>
+    <rect x="22" y="27" width="22" height="9" rx="2" fill="#5aaee8"/>`; },
+  table: c => { const d = shade(c, -.3); return `
+    <rect x="6" y="40" width="88" height="11" rx="5" fill="${c}"/>
+    <rect x="15" y="50" width="8" height="40" rx="3" fill="${d}"/><rect x="77" y="50" width="8" height="40" rx="3" fill="${d}"/>
+    <rect x="23" y="62" width="54" height="5" rx="2" fill="${d}"/>`; },
+  ruler: c => { let t = ''; for (let i = 0; i <= 10; i++) t += `<line x1="${13 + i * 7.4}" y1="38" x2="${13 + i * 7.4}" y2="${i % 5 ? 46 : 52}"/>`;
+    return `<g transform="rotate(-20 50 50)"><rect x="6" y="38" width="88" height="24" rx="3" fill="${c}"/>
+      <g stroke="${shade(c, -.45)}" stroke-width="1.6">${t}</g></g>`; },
+  board: c => `
+    <rect x="20" y="70" width="6" height="22" fill="#8d5a2b"/><rect x="74" y="70" width="6" height="22" fill="#8d5a2b"/>
+    <rect x="6" y="14" width="88" height="60" rx="4" fill="#a0683a"/>
+    <rect x="11" y="19" width="78" height="50" rx="2" fill="${c}"/>
+    <text x="50" y="52" text-anchor="middle" font-size="19" font-weight="600" fill="#fff" font-family="Fredoka,sans-serif">A B C</text>
+    <rect x="62" y="69" width="16" height="4" rx="2" fill="#fff"/>`,
+  door: c => `
+    <rect x="24" y="6" width="52" height="88" rx="5" fill="${c}"/>
+    <rect x="31" y="14" width="38" height="30" rx="3" fill="${shade(c, -.2)}"/><rect x="31" y="52" width="38" height="34" rx="3" fill="${shade(c, -.2)}"/>
+    <circle cx="66" cy="50" r="4" fill="#ffd54f"/>`,
+  ball: c => { const st = lum(c) > 200 ? '#90a4ae' : '#fff'; return `
+    <circle cx="50" cy="54" r="35" fill="${c}" stroke="${lum(c) > 200 ? '#cfd8dc' : 'none'}" stroke-width="2"/>
+    <path d="M15 54Q50 72 85 54" stroke="${st}" stroke-width="5" fill="none" opacity=".85"/>
+    <path d="M50 19Q34 54 50 89" stroke="${st}" stroke-width="5" fill="none" opacity=".85"/>
+    <ellipse cx="36" cy="38" rx="7" ry="5" fill="#fff" opacity=".45" transform="rotate(-30 36 38)"/>`; },
+  sofa: c => { const d = shade(c, -.25); return `
+    <rect x="13" y="30" width="74" height="34" rx="11" fill="${d}"/>
+    <rect x="17" y="52" width="66" height="22" rx="7" fill="${c}"/>
+    <rect x="5" y="44" width="18" height="34" rx="8" fill="${c}"/><rect x="77" y="44" width="18" height="34" rx="8" fill="${c}"/>
+    <rect x="12" y="78" width="6" height="10" rx="2" fill="#6d4c41"/><rect x="82" y="78" width="6" height="10" rx="2" fill="#6d4c41"/>
+    <line x1="50" y1="54" x2="50" y2="72" stroke="${d}" stroke-width="2"/>`; },
+  lamp: c => `
+    <ellipse cx="50" cy="56" rx="22" ry="10" fill="#fff59d" opacity=".55"/>
+    <rect x="47" y="48" width="6" height="38" fill="#8d6e63"/><ellipse cx="50" cy="88" rx="19" ry="5" fill="#6d4c41"/>
+    <path d="M34 14L66 14L80 50L20 50Z" fill="${c}"/><path d="M34 14L66 14L68 20L32 20Z" fill="#fff" opacity=".3"/>`,
+  bowl: () => `
+    <ellipse cx="50" cy="58" rx="40" ry="35" fill="#bfe9ff" opacity=".55" stroke="#7fc6ea" stroke-width="3"/>
+    <path d="M14 46Q50 54 86 46" stroke="#7fc6ea" stroke-width="2" fill="none" opacity=".8"/>
+    <ellipse cx="50" cy="25" rx="22" ry="5" fill="none" stroke="#7fc6ea" stroke-width="3"/>
+    <ellipse cx="30" cy="56" rx="4" ry="10" fill="#fff" opacity=".6"/>
+    <path d="M40 92Q50 86 60 92" stroke="#4caf50" stroke-width="3" fill="none"/>`,
+  bus: c => { const d = shade(c, -.3); return `
+    <rect x="6" y="20" width="88" height="56" rx="11" fill="${c}"/>
+    <rect x="13" y="28" width="15" height="17" rx="3" fill="#d6f1ff"/><rect x="32" y="28" width="15" height="17" rx="3" fill="#d6f1ff"/>
+    <rect x="51" y="28" width="15" height="17" rx="3" fill="#d6f1ff"/><rect x="72" y="28" width="15" height="30" rx="3" fill="#d6f1ff"/>
+    <rect x="6" y="54" width="62" height="5" fill="${d}"/>
+    <circle cx="25" cy="77" r="9.5" fill="#333"/><circle cx="25" cy="77" r="4" fill="#c9c9c9"/>
+    <circle cx="73" cy="77" r="9.5" fill="#333"/><circle cx="73" cy="77" r="4" fill="#c9c9c9"/>
+    <circle cx="90" cy="66" r="3" fill="#ffe082"/>`; },
   apple: c => `
     <path d="M50 30C30 17 9 30 14 56C18 82 38 95 50 86C62 95 82 82 86 56C91 30 70 17 50 30Z" fill="${c}"/>
     <path d="M50 31Q51 17 58 9" stroke="#7a4b2a" stroke-width="5" fill="none" stroke-linecap="round"/>
@@ -489,12 +798,30 @@ const ART = {
     <circle cx="42" cy="34" r="3.5" fill="#2a1d14"/><circle cx="58" cy="34" r="3.5" fill="#2a1d14"/>
     <circle cx="43.2" cy="32.8" r="1.2" fill="#fff"/><circle cx="59.2" cy="32.8" r="1.2" fill="#fff"/>`; },
 };
-function artHTML(w, sil = false) {
-  const inner = ART[w.art]
-    ? `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[w.art](w.color || '#999')}</svg>`
-    : `<span class="emoji">${w.art}</span>`;
-  return `<div class="art${sil ? ' sil' : ''}">${inner}</div>`;
+function graphemes(t) {
+  try { return [...new Intl.Segmenter().segment(t)].length; } catch (_) { return Math.max(1, Math.round([...t].length / 1.5)); }
 }
+/** Tek bir çizim: yerleşik SVG ya da emoji */
+function innerArt(a) {
+  if (ART[a.art]) return `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[a.art](a.color || '#999')}</svg>`;
+  const e = a.art || '❓', n = graphemes(e);
+  return `<span class="emoji" style="font-size:${Math.round(78 / Math.pow(n, .8))}cqmin">${e}</span>`;
+}
+function artBody(w) {
+  if (w.scene) {
+    const sc = w.scene;
+    return `<div class="scene ${sc.type} ${sc.at || ''}"><div class="sc-base">${innerArt(sc.base)}</div><div class="sc-item">${innerArt(sc.item)}</div></div>`;
+  }
+  if (w.count > 1) {
+    const one = `<div class="ci">${innerArt(w)}</div>`;
+    return `<div class="count" style="--cols:${Math.ceil(Math.sqrt(w.count))}">${one.repeat(w.count)}</div>`;
+  }
+  if (w.size) return `<div class="sz ${w.size}">${innerArt(w)}</div>`;
+  return innerArt(w);
+}
+function artHTML(w, sil = false) { return `<div class="art${sil ? ' sil' : ''}">${artBody(w)}</div>`; }
+/** Siluet karşılaştırması için şekil anahtarı */
+const shapeKey = w => w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
 
 /* =====================================================================
    PANDA (SVG yedek + PNG desteği)
@@ -741,17 +1068,21 @@ function wordHit(heard, key) {
   if (k.length >= 3 && hs.length >= ks.length && 1 - lev(h, k) / Math.max(h.length, k.length) >= 0.7) return true;
   return ks.length >= 2 && hs.length >= 2 && hs[0] === ks[0] && lev(hs, ks) <= 1 && Math.abs(h.length - k.length) <= 2;
 }
-/** Duyulan metinlerden biri kelimeyle (ya da içindeki bir anahtar kelimeyle) eşleşiyor mu? */
+const STOP = new Set(['the', 'a', 'an', 'is', 'am', 'are', 'i', 'my', 'your', 'you', 'to', 'in', 'on', 'it', 'its', 'this', 'what', 'how', 'lets', 'let', 's', 'me', 'and']);
+/** Duyulan metinlerden biri kalıpla (ya da içindeki bir anahtar kelimeyle) eşleşiyor mu? */
 function isMatch(transcripts, word) {
-  const full = norm(word.text);
-  const keys = [...full.split(' '), spellOf(word), ...(word.sounds || []).map(norm)].filter(k => k.length >= 2);
+  const full = norm(word.text), words = full.split(' ');
+  let content = words.filter(k => k.length >= 2 && !STOP.has(k));
+  if (!content.length) content = words.filter(k => k.length >= 2);
+  const sp = norm(spellOf(word)).replace(/ /g, '');
+  const keys = [...content, ...(STOP.has(sp) ? [] : [sp]), ...(word.sounds || []).map(norm)].filter(k => k.length >= 2);
   for (const t of transcripts) {
     const n = norm(t); if (!n) continue;
     if (n.includes(full) || n.replace(/ /g, '').includes(full.replace(/ /g, ''))) return true;
     const toks = n.split(' ');
     const cands = [...toks, n.replace(/ /g, '')];
     for (let i = 0; i < toks.length - 1; i++) cands.push(toks[i] + toks[i + 1]);
-    for (const k of keys) for (const c of cands) if (c.length >= 2 && wordHit(c, k)) return true;
+    for (const k of keys) for (const c of cands) if (c.length >= 2 && wordHit(c, k.replace(/ /g, ''))) return true;
   }
   return false;
 }
@@ -901,7 +1232,7 @@ async function stageExplore(t) {
   setRounds(0, 0);
   hint('Resimlere dokun ve dinle 👆');
   stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
-    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label">${w.text}</div><span class="tick">✓</span></button>`).join('')}</div>`;
+    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div><span class="tick">✓</span></button>`).join('')}</div>`;
   pandaSay('Tap and listen!', 'idle');
   const seen = new Set();
   await new Promise(res => {
@@ -941,7 +1272,9 @@ function roundFind(w, t) {
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
       `<div class="opt" data-i="${i}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
-    const thought = () => bubble(`${artHTML(w, true).replace('class="art sil"', 'class="art sil"')}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
+    // aynı şekilli seçenek varsa ("Red Ball" / "Blue Ball") ya da görev siluetsizse soru işareti göster
+    const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
+    const thought = () => bubble(`${silOk ? artHTML(w, true) : '<div class="qmark">❓</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
     const ask = async () => {
       setPose('encourage'); thought();
       bubbleEl.querySelector('.replay').onclick = () => { Sfx.pop(); TTS.say(w.text); };
@@ -986,7 +1319,7 @@ function roundSpeak(w, t) {
   return new Promise(async res => {
     stageEl.innerHTML = `<div class="speak">
       <div class="hero">${artHTML(w)}</div>
-      <div class="word">${w.text}</div>
+      <div class="word${w.text.length > 14 ? ' long' : ''}">${w.text}</div>
       <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
       <div class="ctrls">
         <button class="ear" aria-label="Listen">🔊</button>
@@ -1067,23 +1400,35 @@ async function stageLetters(t) {
 }
 function roundLetters(w, t) {
   return new Promise(res => {
-    const sp = spellOf(w), mi = Math.min(w.missing ?? Math.floor(sp.length / 2), sp.length - 1), ans = sp[mi];
+    const sp = spellOf(w), mi = missingOf(w, sp), ans = sp[mi];
     let wrong = (w.choices || []).filter(c => c !== ans);
-    const pool = shuffle('abcdefghiklmnoprstuvy'.split('').filter(c => c !== ans && !wrong.includes(c)));
+    const pool = shuffle('bdfgklmnprstaeiou'.split('').filter(c => c !== ans && !wrong.includes(c) && !sp.includes(c)));
     while (wrong.length < 2) wrong.push(pool.pop());
     const letters = shuffle([ans, ...wrong.slice(0, 2)]);
-    const pre = w.text.split(' ').slice(0, -1).join(' ');
     const colors = ['#ff7aa2', '#5aaee8', '#ffb627', '#7bd389', '#a685e2'];
+    const slots = `<span class="slotgroup" style="--n:${sp.length}">${[...sp].map((ch, i) =>
+      i === mi ? `<span class="slot blank" aria-label="missing letter"></span>` : `<span class="slot">${ch}</span>`).join('')}</span>`;
+    // kalıbı göster, hedef kelimenin yerine kutucukları koy
+    let placed = false;
+    const parts = w.text.split(' ').map(tok => {
+      if (!placed && cleanWord(tok) === sp) {
+        placed = true;
+        const punct = tok.replace(/^[A-Za-z']+/, '');
+        return slots + (punct ? `<span class="pre">${punct}</span>` : '');
+      }
+      return `<span class="pre">${tok}</span>`;
+    });
+    const line = placed ? parts.join('') : `<span class="pre">${w.text}</span>${slots}`;
     stageEl.innerHTML = `<div class="letters">
       <div class="lw-top">${artHTML(w)}</div>
-      <div class="slots">${pre ? `<span class="pre">${pre}</span>` : ''}${[...sp].map((ch, i) =>
-        i === mi ? `<span class="slot blank" aria-label="missing letter"></span>` : `<span class="slot">${ch}</span>`).join('')}</div>
+      <div class="slots${w.text.length > 14 ? ' long' : ''}">${line}</div>
       <div class="balloons">${letters.map((l, i) =>
         `<div class="bw" data-l="${l}"><div class="balloon" style="--c:${colors[(i + sp.length) % colors.length]};--d:-${i * .7}s">${l}</div><div class="string"></div></div>`).join('')}</div>
     </div>`;
     const blank = stageEl.querySelector('.blank');
     const gap = [...sp].map((c, i) => i === mi ? '_' : c).join(' ');
-    pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` });
+    const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` });
+    ask();
     let finished = false;
     stageEl.querySelectorAll('.bw').forEach(node => {
       const l = node.dataset.l;
@@ -1107,7 +1452,7 @@ function roundLetters(w, t) {
             })();
             return true;
           }
-          tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` }));
+          tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && ask());
           return false;
         },
       });
@@ -1135,22 +1480,53 @@ const maxStars = lvl => 1 + lvl.words.length * 3;
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
 }
-function renderMap() {
-  const best = Store.get().best;
-  $('#levels').innerHTML = LEVELS.map((l, i) => `
-    <button class="lvl" data-i="${i}">
-      <div class="prev">${l.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
-      <b>${l.title}</b><i>${l.titleTr || ''}</i>
-      <div class="best">⭐ ${best[l.id] || 0} / ${maxStars(l)}</div>
+function themeStats(th) {
+  const best = Store.get().best; let got = 0, max = 0, done = 0;
+  th.missions.forEach(m => { got += best[m.id] || 0; max += maxStars(m); if (best[m.id]) done++; });
+  return { got, max, done };
+}
+/** 1. ekran: 6 tema */
+function renderThemes() {
+  $('#mapTitle').innerHTML = 'Choose a theme <small>Bir tema seç</small>';
+  $('#backBtn').classList.add('hide');
+  $('#levels').innerHTML = LEVELS.map((th, i) => {
+    const s = themeStats(th);
+    return `<button class="lvl" data-i="${i}" style="--d:${i * 60}ms">
+      <div class="prev"><span class="bigic">${th.icon}</span></div>
+      <span class="tnum">Theme ${i + 1}</span><b>${th.title}</b><i>${th.titleTr}</i>
+      <div class="bar"><i style="width:${Math.round(100 * s.done / th.missions.length)}%"></i></div>
+      <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
+    </button>`;
+  }).join('');
+  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
+  $('#levels').scrollTop = 0;
+  show('map');
+}
+/** 2. ekran: temanın görevleri */
+function renderMissions(ti) {
+  const th = LEVELS[ti], best = Store.get().best;
+  $('#mapTitle').innerHTML = `${th.icon} ${th.title} <small>${th.titleTr}</small>`;
+  $('#backBtn').classList.remove('hide');
+  $('#levels').innerHTML = th.missions.map((m, mi) => `
+    <button class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 60}ms">
+      <div class="prev">${m.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
+      <b>${m.title}</b><i>${m.titleTr}</i>
+      <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
     </button>`).join('');
-  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); startLevel(+b.dataset.i); });
-  Panda.set($('#mapPanda'), 'encourage');
+  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); startLevel(ti, +b.dataset.i); });
+  $('#levels').scrollTop = 0;
   show('map');
 }
 function goMap() {
   RUN++; TTS.stop(); hideBubble();
-  renderMap();
+  if (LEVEL) renderMissions(LEVEL._t); else renderThemes();
   TTS.say('Choose a game!');
+}
+/** Sıradaki görev: aynı temada bir sonraki, yoksa sonraki temanın ilki */
+function nextOf(ti, mi) {
+  if (mi + 1 < LEVELS[ti].missions.length) return [ti, mi + 1];
+  if (ti + 1 < LEVELS.length) return [ti + 1, 0];
+  return null;
 }
 async function showStageCard(s) {
   const c = $('#stageCard');
@@ -1163,9 +1539,9 @@ async function showStageCard(s) {
   c.classList.remove('show');
 }
 
-async function startLevel(idx) {
+async function startLevel(ti, mi) {
   const t = ++RUN;
-  LEVEL = LEVELS[idx]; LEVEL._idx = idx;
+  LEVEL = LEVELS[ti].missions[mi]; LEVEL._t = ti; LEVEL._m = mi;
   runStars = 0; $('#starNum').textContent = 0;
   stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
   $('#stages').innerHTML = STAGES.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
@@ -1188,7 +1564,7 @@ async function finishLevel(t) {
   if (!alive(t)) return;
   Store.setBest(LEVEL.id, runStars);
   $('#doneStars').textContent = runStars;
-  $('#nextLvlBtn').style.display = LEVEL._idx < LEVELS.length - 1 ? '' : 'none';
+  $('#nextLvlBtn').style.display = nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
   Panda.set($('#donePanda'), 'happy');
   show('done');
   Sfx.fanfare();
@@ -1214,18 +1590,19 @@ function init() {
     $('#playBtn').disabled = true;
     await Mic.init();
     await Panda.ready;
-    renderMap();
+    renderThemes();
     TTS.say("Hello! I'm Panda. Let's play!");
     $('#playBtn').disabled = false;
   };
   $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
   $('#mapBtn').onclick = () => { Sfx.pop(); goMap(); };
-  $('#againBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._idx); };
-  $('#nextLvlBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._idx + 1); };
+  $('#backBtn').onclick = () => { Sfx.pop(); renderThemes(); };
+  $('#againBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._t, LEVEL._m); };
+  $('#nextLvlBtn').onclick = () => { Sfx.pop(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
 
   // kaydırma / yakınlaştırma kilidi
   ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
-  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag, .scroll')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden) TTS.stop(); });
 
