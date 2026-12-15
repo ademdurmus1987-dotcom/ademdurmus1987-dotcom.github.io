@@ -198,6 +198,10 @@ img{-webkit-user-drag:none}
 }
 .card .label.long{margin-top:.6vmin;font-size:clamp(13px,2.4vmin,22px);white-space:normal;height:2.6em;line-height:1.3em;display:grid;place-items:center}
 .card.seen .label{opacity:1;transform:none;animation:glow 1.4s ease-out}
+.card .tr{font-size:clamp(12px,2.1vmin,19px);font-weight:500;color:#7a8794;text-align:center;line-height:1.25;min-height:1.25em;opacity:0;transition:opacity .35s .15s}
+.card.seen .tr{opacity:1}
+#bubble small.tr{display:block;font-size:.62em;font-weight:500;color:#7a8794;margin-top:.3em}
+.speak .tr{font-size:clamp(15px,2.8vmin,26px);color:#7a8794;text-align:center;margin-top:.4vmin}
 @keyframes glow{0%{text-shadow:0 0 0 rgba(255,210,63,0)}30%{text-shadow:0 0 .5em rgba(255,190,30,1),0 0 1em rgba(255,210,63,.8)}100%{text-shadow:0 0 0 rgba(255,210,63,0)}}
 .card .tick{position:absolute;top:-1.4vmin;right:-1.4vmin;width:5.6vmin;height:5.6vmin;border-radius:50%;background:var(--green);color:#fff;font-size:3.4vmin;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 .5vmin 0 var(--green-d)}
 .card.seen .tick{transform:scale(1)}
@@ -413,6 +417,8 @@ const SETTINGS = {
   findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
+  showTurkish: true,   // Keşif ve Telaffuz'da Türkçe anlamı göster
+  sayTurkish: true,    // Keşif'te İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
 };
 
 /** Renk paleti (çizimler için) */
@@ -427,8 +433,11 @@ const C = {
  *  scene  : { type:'on'|'in', at:'top', base:{art}, item:{art} }  ("The cat is on the bed.")
  *  spell  : harf aşamasındaki kelime (cümlede geçmeli; varsayılan son kelime)
  *  missing: eksik harfin sırası (varsayılan: otomatik)   choices: yanlış harf seçenekleri
- *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler */
-const W = (text, art, o = {}) => ({ text, art, ...o });
+ *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler
+ *  tr     : Türkçe anlamı (varsayılan: TR sözlüğünden) */
+/** Türkçe anlamlar (bir kelimede tr:'...' verilirse o kullanılır) */
+const TR = { "Hello!": "Merhaba!", "Hi!": "Selam!", "Good morning!": "Günaydın!", "Goodbye!": "Hoşça kal!", "Bye bye!": "Güle güle!", "My Teacher": "Öğretmenim", "Good Student": "İyi öğrenci", "Best Friend": "En iyi arkadaş", "Big School": "Büyük okul", "Little Boy": "Küçük erkek çocuk", "Little Girl": "Küçük kız", "What is your name?": "Senin adın ne?", "My name is Panda.": "Benim adım Panda.", "How are you?": "Nasılsın?", "I am fine.": "İyiyim.", "Nice to meet you.": "Tanıştığıma memnun oldum.", "Red Pencil": "Kırmızı kalem", "Blue Bag": "Mavi çanta", "Yellow Book": "Sarı kitap", "Green Chair": "Yeşil sandalye", "Pink Eraser": "Pembe silgi", "Brown Desk": "Kahverengi sıra", "Orange Ruler": "Turuncu cetvel", "Green Board": "Yeşil tahta", "Red Door": "Kırmızı kapı", "Big Window": "Büyük pencere", "Purple Ball": "Mor top", "Black Ball": "Siyah top", "White Ball": "Beyaz top", "Orange Ball": "Turuncu top", "Pink Ball": "Pembe top", "Blue Ball": "Mavi top", "One Bag": "Bir çanta", "Two Books": "İki kitap", "Three Pencils": "Üç kalem", "Four Chairs": "Dört sandalye", "Five Erasers": "Beş silgi", "Six Balls": "Altı top", "Seven Books": "Yedi kitap", "Eight Pencils": "Sekiz kalem", "Nine Apples": "Dokuz elma", "Ten Rulers": "On cetvel", "Open the book.": "Kitabı aç.", "Close the book.": "Kitabı kapat.", "Sit down.": "Otur.", "Stand up.": "Ayağa kalk.", "Listen!": "Dinle!", "Look!": "Bak!", "I am happy.": "Mutluyum.", "I am sad.": "Üzgünüm.", "I am tired.": "Yorgunum.", "I am hungry.": "Açım.", "I am sleepy.": "Uykum var.", "I am angry.": "Kızgınım.", "I am surprised.": "Şaşırdım.", "Happy Cat": "Mutlu kedi", "Sad Cat": "Üzgün kedi", "Angry Cat": "Kızgın kedi", "Big Eyes": "Büyük gözler", "Small Nose": "Küçük burun", "Big Ears": "Büyük kulaklar", "Small Mouth": "Küçük ağız", "Two Hands": "İki el", "Big Foot": "Büyük ayak", "Touch your head.": "Başına dokun.", "Touch your nose.": "Burnuna dokun.", "Touch your ear.": "Kulağına dokun.", "Touch your eye.": "Gözüne dokun.", "Touch your mouth.": "Ağzına dokun.", "Touch your hand.": "Eline dokun.", "Big Ball": "Büyük top", "Small Ball": "Küçük top", "Tall Tree": "Uzun ağaç", "Short Tree": "Kısa ağaç", "Big Dog": "Büyük köpek", "Small Cat": "Küçük kedi", "My Mom": "Annem", "My Dad": "Babam", "My Sister": "Kız kardeşim", "My Brother": "Erkek kardeşim", "Cute Baby": "Tatlı bebek", "My Grandmother": "Büyükannem", "My Grandfather": "Büyükbabam", "This is my mom.": "Bu benim annem.", "This is my dad.": "Bu benim babam.", "My Family": "Ailem", "I love my family.": "Ailemi seviyorum.", "Big House": "Büyük ev", "My Room": "Odam", "The Kitchen": "Mutfak", "My Bedroom": "Yatak odam", "The Bathroom": "Banyo", "Living Room": "Oturma odası", "Big Bed": "Büyük yatak", "Brown Table": "Kahverengi masa", "Red Sofa": "Kırmızı kanepe", "Yellow Lamp": "Sarı lamba", "Blue Chair": "Mavi sandalye", "Cute Dog": "Tatlı köpek", "Black Cat": "Siyah kedi", "Blue Bird": "Mavi kuş", "Little Fish": "Küçük balık", "White Rabbit": "Beyaz tavşan", "Green Turtle": "Yeşil kaplumbağa", "The cat is on the bed.": "Kedi yatağın üstünde.", "The fish is in the bowl.": "Balık kavanozun içinde.", "The bird is on the tree.": "Kuş ağacın üstünde.", "The ball is on the table.": "Top masanın üstünde.", "The book is in the bag.": "Kitap çantanın içinde.", "Yellow Sun": "Sarı güneş", "Green Tree": "Yeşil ağaç", "Pink Flower": "Pembe çiçek", "White Cloud": "Beyaz bulut", "Look, rain!": "Bak, yağmur!", "Yellow Lion": "Sarı aslan", "Big Elephant": "Büyük fil", "Brown Monkey": "Kahverengi maymun", "Green Frog": "Yeşil kurbağa", "Blue Butterfly": "Mavi kelebek", "Red Apple": "Kırmızı elma", "Yellow Banana": "Sarı muz", "White Milk": "Beyaz süt", "Cold Water": "Soğuk su", "I like apples.": "Elmaları severim.", "Blue Car": "Mavi araba", "Yellow Bus": "Sarı otobüs", "Red Bike": "Kırmızı bisiklet", "Big Park": "Büyük park", "The Zoo": "Hayvanat bahçesi", "Let's go to the park!": "Hadi parka gidelim!" };
+const W = (text, art, o = {}) => ({ text, art, tr: TR[text] || '', ...o });
 
 /** MEB 2. sınıf — Türkiye Yüzyılı Maarif Modeli, 6 tema.
  *  Her tema 5-6 kelimelik görevlere bölünmüştür. sil:false → "Dinle ve Bul"da siluet gösterilmez
@@ -956,10 +965,12 @@ const Sfx = {
    ===================================================================== */
 const TTS = {
   ok: !!(window.speechSynthesis && window.SpeechSynthesisUtterance),
-  voice: null, seq: 0,
+  voice: null, trVoice: null, seq: 0,
   pickVoice() {
     if (!this.ok) return;
     const vs = speechSynthesis.getVoices();
+    const trs = vs.filter(v => /^tr/i.test(v.lang));
+    this.trVoice = trs.find(v => /Yelda|Google/i.test(v.name)) || trs.find(v => v.localService) || trs[0] || null;
     const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
     const pref = ['Samantha', 'Google US English', 'Aria', 'Jenny', 'Ava', 'Allison', 'Nicky', 'Susan', 'Zira'];
     this.voice = pref.map(p => us.find(v => v.name.includes(p))).find(Boolean)
@@ -982,7 +993,8 @@ const TTS = {
       if (!this.ok) return setTimeout(() => res(id === this.seq), Math.min(est, 1600));
       if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = SETTINGS.lang; if (this.voice) u.voice = this.voice;
+      if (opt.tr) { u.lang = 'tr-TR'; if (this.trVoice) u.voice = this.trVoice; }
+      else { u.lang = SETTINGS.lang; if (this.voice) u.voice = this.voice; }
       u.rate = rate; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = 1;
       let done = false;
       const fin = () => { if (done) return; done = true; clearTimeout(to); res(id === this.seq); };
@@ -1232,7 +1244,7 @@ async function stageExplore(t) {
   setRounds(0, 0);
   hint('Resimlere dokun ve dinle 👆');
   stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
-    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div><span class="tick">✓</span></button>`).join('')}</div>`;
+    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish ? `<div class="tr">${w.tr}</div>` : ''}<span class="tick">✓</span></button>`).join('')}</div>`;
   pandaSay('Tap and listen!', 'idle');
   const seen = new Set();
   await new Promise(res => {
@@ -1240,9 +1252,10 @@ async function stageExplore(t) {
       const w = words[card.dataset.i];
       Sfx.pop();
       card.classList.remove('boing'); void card.offsetWidth; card.classList.add('boing', 'seen');
-      setPose('encourage'); bubble(w.text);
+      setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
       const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
-      const fin = await TTS.say(w.text);
+      let fin = await TTS.say(w.text);
+      if (fin && SETTINGS.sayTurkish && w.tr && TTS.trVoice) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
       if (!alive(t)) return;
       if (fin && first && seen.size === words.length) res();
     }));
@@ -1319,7 +1332,7 @@ function roundSpeak(w, t) {
   return new Promise(async res => {
     stageEl.innerHTML = `<div class="speak">
       <div class="hero">${artHTML(w)}</div>
-      <div class="word${w.text.length > 14 ? ' long' : ''}">${w.text}</div>
+      <div class="word${w.text.length > 14 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish && w.tr ? `<div class="tr">${w.tr}</div>` : ''}
       <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
       <div class="ctrls">
         <button class="ear" aria-label="Listen">🔊</button>
