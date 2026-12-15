@@ -1,5 +1,5 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v2';
+const CACHE = 'pandalingo-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',
   './icons/icon-180.png', './icons/icon-192.png'];
