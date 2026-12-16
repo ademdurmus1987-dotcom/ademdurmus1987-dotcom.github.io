@@ -223,7 +223,7 @@ img{-webkit-user-drag:none}
 
 /* --- Aşama 2: Dinle ve Bul --- */
 .opts{display:flex;gap:3vw;justify-content:center;align-items:center;flex-wrap:wrap}
-.opt{width:min(17vw,30vh);background:var(--card);border-radius:var(--radius);padding:1.8vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+.opt{width:min(17vw,30vh);background:var(--card);border-radius:var(--radius);padding:1.8vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--d,0ms)}
 
 /* --- Aşama 3: Söyle --- */
 .speak{display:flex;flex-direction:column;align-items:center;gap:1vh;margin-bottom:12px}
@@ -1075,8 +1075,9 @@ const Mic = {
 /* =====================================================================
    ÇOCUK TOLERANSLI EŞLEŞTİRME (fuzzy matching)
    ===================================================================== */
+const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function norm(s) {
-  return String(s).toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+  return String(s).replace(/\b(10|[0-9])\b/g, d => ' ' + DIGITS[+d] + ' ').toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
     .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 // sesli harfleri tek sese indirger, benzer ünsüzleri birleştirir
@@ -1102,23 +1103,39 @@ function wordHit(heard, key) {
   if (h === k) return true;
   const hs = skel(heard), ks = skel(key);
   if (k.length >= 3 && hs.length >= ks.length && 1 - lev(h, k) / Math.max(h.length, k.length) >= 0.7) return true;
-  return ks.length >= 2 && hs.length >= 2 && hs[0] === ks[0] && lev(hs, ks) <= 1 && Math.abs(h.length - k.length) <= 2;
+  // kısa kelimelerde (four/five, six/sit) tek ünsüz farkı kabul edilmez
+  if (ks.length < 3) return hs === ks && Math.abs(h.length - k.length) <= 1;
+  return hs.length >= 2 && hs[0] === ks[0] && lev(hs, ks) <= 1 && Math.abs(h.length - k.length) <= 2;
 }
 const STOP = new Set(['the', 'a', 'an', 'is', 'am', 'are', 'i', 'my', 'your', 'you', 'to', 'in', 'on', 'it', 'its', 'this', 'what', 'how', 'lets', 'let', 's', 'me', 'and']);
-/** Duyulan metinlerden biri kalıpla (ya da içindeki bir anahtar kelimeyle) eşleşiyor mu? */
-function isMatch(transcripts, word) {
-  const full = norm(word.text), words = full.split(' ');
+/** Söylenmesi gereken anahtar kelimeler ve her birinin kabul edilen söylenişleri */
+function matchKeys(word) {
+  const words = norm(word.text).split(' ');
   let content = words.filter(k => k.length >= 2 && !STOP.has(k));
   if (!content.length) content = words.filter(k => k.length >= 2);
-  const sp = norm(spellOf(word)).replace(/ /g, '');
-  const keys = [...content, ...(STOP.has(sp) ? [] : [sp]), ...(word.sounds || []).map(norm)].filter(k => k.length >= 2);
+  content = [...new Set(content)];
+  const alts = content.map(k => [k]);
+  // ek söylenişleri en çok benzeyen kelimeye bağla ("van" → one, "ket" → cat)
+  for (const snd of (word.sounds || []).map(norm).map(x => x.replace(/ /g, '')).filter(x => x.length >= 2)) {
+    let best = 0, bd = 1e9;
+    content.forEach((k, i) => { const d = lev(phon(snd), phon(k)) / Math.max(phon(snd).length, phon(k).length, 1); if (d < bd) { bd = d; best = i; } });
+    if (content.length === 1 || bd <= 0.75) alts[best].push(snd);
+  }
+  return alts;
+}
+/** Duyulan metinlerden biri kalıptaki TÜM anahtar kelimeleri içeriyor mu?
+ *  ("One Bag" için "bag" ya da "six bag" kabul edilmez; "one bag" / "1 bag" / "van beg" edilir) */
+function isMatch(transcripts, word) {
+  const full = norm(word.text).replace(/ /g, '');
+  const keys = matchKeys(word);
   for (const t of transcripts) {
     const n = norm(t); if (!n) continue;
-    if (n.includes(full) || n.replace(/ /g, '').includes(full.replace(/ /g, ''))) return true;
+    if (n.replace(/ /g, '').includes(full)) return true;
     const toks = n.split(' ');
-    const cands = [...toks, n.replace(/ /g, '')];
+    const cands = [...toks];
     for (let i = 0; i < toks.length - 1; i++) cands.push(toks[i] + toks[i + 1]);
-    for (const k of keys) for (const c of cands) if (c.length >= 2 && wordHit(c, k.replace(/ /g, ''))) return true;
+    const hit = alt => alt.some(k => cands.some(c => c.length >= 2 && wordHit(c, k)));
+    if (keys.every(hit)) return true;
   }
   return false;
 }
@@ -1225,6 +1242,7 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
   node.addEventListener('pointerdown', e => {
     if (id !== null || node.dataset.locked) return;
     e.preventDefault();
+    node.style.animation = 'none';   // açılış animasyonu transform'u ezmesin: nesne parmağı takip etsin
     id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
     try { node.setPointerCapture(id); } catch (_) {}
     node.classList.remove('back', 'shake'); node.classList.add('dragging');
