@@ -146,7 +146,7 @@ img{-webkit-user-drag:none}
 }
 #bubble.show{transform:translateX(-50%) scale(1);opacity:1}
 #bubble::after{content:"";position:absolute;left:50%;bottom:-2.2vmin;transform:translateX(-50%);border:2.4vmin solid transparent;border-top-color:#fff;border-bottom:0}
-#bubble.thought{border-radius:50%/45%;padding:2vmin 3vmin}
+#bubble.thought{border-radius:50%/45%;padding:2vmin 3vmin;margin-top:-10px}
 #bubble.thought::after{content:none}
 #bubble.thought::before{
   content:"";position:absolute;left:46%;bottom:-4.2vmin;width:2.6vmin;height:2.6vmin;border-radius:50%;background:#fff;
@@ -157,7 +157,7 @@ img{-webkit-user-drag:none}
 .replay:active{transform:translateY(.3vmin);box-shadow:0 .2vmin 0 var(--blue-d)}
 
 #area{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1vh 2.4vw 1vh 1vw;min-height:0}
-#rounds{display:flex;gap:1vmin;height:2.4vmin;margin-bottom:1vh}
+#rounds{display:flex;gap:1vmin;height:2.4vmin;margin-bottom:10px}
 #rounds i{width:2.4vmin;height:2.4vmin;border-radius:50%;background:rgba(255,255,255,.7);transition:all .3s}
 #rounds i.done{background:var(--yellow)}
 #rounds i.now{background:#fff;box-shadow:0 0 0 .5vmin var(--blue);transform:scale(1.2)}
@@ -226,8 +226,8 @@ img{-webkit-user-drag:none}
 .opt{width:min(17vw,30vh);background:var(--card);border-radius:var(--radius);padding:1.8vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
 
 /* --- Aşama 3: Söyle --- */
-.speak{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
-.speak .hero{width:min(26vw,36vh);background:#fff;border-radius:var(--radius);padding:2vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both}
+.speak{display:flex;flex-direction:column;align-items:center;gap:1vh;margin-bottom:12px}
+.speak .hero{width:min(26vw,30vh);background:#fff;border-radius:var(--radius);padding:2vmin;box-shadow:0 1vmin 0 rgba(0,0,0,.08);animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both}
 .speak .word{font-size:clamp(28px,6.4vmin,64px);font-weight:700;text-align:center;line-height:1.15}
 .speak .word.long{font-size:clamp(22px,4.6vmin,46px)}
 .tries{display:flex;gap:1.2vmin}
@@ -237,7 +237,7 @@ img{-webkit-user-drag:none}
 .ear{width:11vmin;height:11vmin;border-radius:50%;background:var(--blue);color:#fff;font-size:5.4vmin;box-shadow:0 .9vmin 0 var(--blue-d);display:grid;place-items:center}
 .ear:active{transform:translateY(.5vmin);box-shadow:0 .4vmin 0 var(--blue-d)}
 .mic{
-  height:17vmin;min-width:17vmin;border-radius:999px;background:#ff7aa2;color:#fff;font-size:8vmin;
+  height:14vmin;min-width:14vmin;border-radius:999px;background:#ff7aa2;color:#fff;font-size:6.6vmin;
   box-shadow:0 1.1vmin 0 #d9527c;display:flex;align-items:center;justify-content:center;gap:.25em;padding:0 3vmin;position:relative;
   transition:background .3s
 }
@@ -1497,7 +1497,7 @@ function roundLetters(w, t) {
     </div>`;
     const blank = stageEl.querySelector('.blank');
     const gap = [...sp].map((c, i) => i === mi ? '_' : c).join(' ');
-    const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80">${gap}</small>` });
+    const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80;white-space:nowrap;display:inline-block">${gap}</small>` });
     ask();
     let finished = false;
     stageEl.querySelectorAll('.bw').forEach(node => {
