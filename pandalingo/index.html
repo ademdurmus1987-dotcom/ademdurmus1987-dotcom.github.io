@@ -677,7 +677,7 @@ const PRAISE = {
   tr: ['Süper!', 'Aferin sana!', 'Harikasın!', 'Çok güzel!', 'Bravo!', 'Müthiş!', 'Evet, buldun!'],
 };
 /** Türkçe yönlendirme açık ve cihazda Türkçe ses varsa true */
-const guideTr = () => SETTINGS.guideTurkish && !!(TTS.trVoice || !TTS.ok);
+const guideTr = () => SETTINGS.guideTurkish && !!(Clips.langs.has('tr') || TTS.trVoice || !TTS.ok);
 
 /* =====================================================================
    YARDIMCILAR
@@ -987,6 +987,38 @@ const Sfx = {
 /* =====================================================================
    SES: Konuşma sentezi (TTS)
    ===================================================================== */
+/** Hazır ses kayıtları: audio/manifest.json → { "en|Red Apple": "audio/en/xxxx.mp3", "tr|Süper!": ... }
+ *  Dosya yoksa ya da çalınamazsa cihazın kendi sesine (speechSynthesis) düşülür. */
+const Clips = {
+  map: {}, el: null, langs: new Set(),
+  ready: fetch('audio/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+    .then(m => { Clips.map = m || {}; Object.keys(Clips.map).forEach(k => Clips.langs.add(k.split('|')[0])); }),
+  key: (text, tr) => (tr ? 'tr|' : 'en|') + String(text).trim(),
+  has(text, tr) { return !!this.map[this.key(text, tr)]; },
+  unlock() { // iOS: ilk dokunuşta ses öğesini aç
+    if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; }
+    this.el.muted = true; this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    this.el.play().catch(() => {}).finally(() => { this.el.muted = false; });
+  },
+  stop() { if (this.el) { try { this.el.pause(); } catch (_) {} } },
+  /** true: bitti, false: araya başka ses girdi, null: dosya yok/çalınamadı */
+  play(text, tr, isCurrent) {
+    const src = this.map[this.key(text, tr)];
+    if (!src) return Promise.resolve(null);
+    if (!this.el) this.el = new Audio();
+    const el = this.el;
+    return new Promise(res => {
+      let done = false;
+      const fin = v => { if (done) return; done = true; el.onended = el.onerror = null; clearTimeout(to); res(v); };
+      el.onended = () => fin(isCurrent());
+      el.onerror = () => fin(null);
+      const to = setTimeout(() => fin(isCurrent()), 12000);
+      el.src = src; el.currentTime = 0;
+      el.play().catch(() => fin(null));
+    });
+  },
+};
+
 const TTS = {
   ok: !!(window.speechSynthesis && window.SpeechSynthesisUtterance),
   voice: null, trVoice: null, seq: 0,
@@ -1007,10 +1039,20 @@ const TTS = {
     u.volume = 0; u.lang = SETTINGS.lang;
     speechSynthesis.speak(u);
   },
-  stop() { this.seq++; if (this.ok) speechSynthesis.cancel(); },
+  stop() { this.seq++; Clips.stop(); if (this.ok) speechSynthesis.cancel(); },
   /** Konuşur; bittiğinde true (başka bir konuşma araya girdiyse false) döner. */
-  say(text, opt = {}) {
+  async say(text, opt = {}) {
     const id = ++this.seq;
+    Clips.stop();
+    if (Clips.has(text, opt.tr)) {
+      if (this.ok && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+      const r = await Clips.play(text, opt.tr, () => id === this.seq);
+      if (r !== null) return r;
+      if (id !== this.seq) return false;
+    }
+    return this.speak(text, opt, id);
+  },
+  speak(text, opt, id) {
     return new Promise(res => {
       const rate = opt.rate || SETTINGS.rate;
       const est = 900 + text.length * 95 / rate;
@@ -1321,7 +1363,7 @@ async function stageExplore(t) {
       setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
       const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
       let fin = await TTS.say(w.text);
-      if (fin && first && SETTINGS.sayTurkish && w.tr && TTS.trVoice) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
+      if (fin && first && SETTINGS.sayTurkish && w.tr && (TTS.trVoice || Clips.has(w.tr, true))) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
       if (!alive(t)) return;
       if (fin && first && seen.size === words.length) res();
     }));
@@ -1674,7 +1716,7 @@ function init() {
 
   $('#playBtn').onclick = async () => {
     // iOS Safari: ses motoru ve mikrofon izni kullanıcı dokunuşuyla açılır
-    Sfx.init(); TTS.unlock(); Sfx.pop();
+    Sfx.init(); TTS.unlock(); Clips.unlock(); Sfx.pop();
     $('#playBtn').disabled = true;
     await Mic.init();
     await Panda.ready;
