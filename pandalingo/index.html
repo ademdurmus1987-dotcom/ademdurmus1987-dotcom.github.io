@@ -309,6 +309,39 @@ img{-webkit-user-drag:none}
 
 #done{flex-direction:row;align-items:center;justify-content:center;gap:5vw}
 #done .panda{height:66vh;aspect-ratio:.8}
+/* ödül: pandanın şapkası (Panda.hat konumlar) */
+.panda > .acc{pointer-events:none;z-index:2}
+.acc i{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-82%) rotate(var(--r,0deg));filter:drop-shadow(0 .4vmin .3vmin rgba(0,0,0,.25))}
+.newhat{display:none;margin:.4em 0 .2em;font-size:clamp(18px,3.4vmin,30px);font-weight:700;color:var(--green-d);animation:popIn .5s cubic-bezier(.3,1.6,.5,1) both}
+.newhat.show{display:block}
+.newhat span{font-size:1.8em;vertical-align:middle}
+/* tekrar kartı */
+.lvl.review{background:#fff6d6;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 0 0 .6vmin var(--yellow) inset}
+/* gardırop */
+#wardrobe{flex-direction:row;align-items:center;justify-content:center;gap:4vw;padding:2vh 3vw}
+#wardrobe .panda{height:62vh;aspect-ratio:.8;flex:none}
+#wardrobe .side{display:flex;flex-direction:column;align-items:center;gap:2vh;max-width:56vw}
+#wardrobe h2{margin:0;font-size:clamp(26px,5.4vmin,56px);text-align:center;line-height:1.1}
+#wardrobe h2 small{display:block;font-size:.45em;color:var(--ink2);font-weight:500}
+.hats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vmin}
+.hat{background:var(--card);border-radius:var(--radius);padding:1.4vmin 1vmin;text-align:center;box-shadow:0 1vmin 0 rgba(0,0,0,.08);min-width:14vmin;position:relative;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+.hat .e{display:block;font-size:9vmin;line-height:1.15}
+.hat b{display:block;font-size:clamp(13px,2.2vmin,20px);color:var(--ink2);font-weight:600}
+.hat.locked .e{filter:grayscale(1) brightness(1.15);opacity:.35}
+.hat.locked::after{content:"🔒";position:absolute;top:1vmin;right:1vmin;font-size:3.4vmin}
+.hat.on{box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 0 0 .7vmin var(--green) inset}
+.hat:active{transform:scale(.95)}
+.mytotal{font-size:clamp(20px,3.8vmin,36px);font-weight:700;background:#fff;border-radius:999px;padding:.2em .9em;box-shadow:0 .6vh 0 rgba(0,0,0,.08)}
+/* hafıza oyunu */
+.memory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vmin;width:min(100%,92vmin);margin:auto}
+.mcard{aspect-ratio:1;border-radius:var(--radius);position:relative;perspective:600px;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+.mcard > div{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .35s;box-shadow:0 1vmin 0 rgba(0,0,0,.08)}
+.mcard .back{background:linear-gradient(135deg,#5aaee8,#46c167);color:#fff;font-size:8vmin}
+.mcard .front{background:#fff;transform:rotateY(180deg);padding:1vmin;text-align:center;font-weight:700;font-size:clamp(15px,3vmin,30px);line-height:1.1}
+.mcard .front .art{width:80%;height:80%}
+.mcard.open .back{transform:rotateY(180deg)}
+.mcard.open .front{transform:rotateY(360deg)}
+.mcard.matched .front{box-shadow:0 0 0 .6vmin var(--green) inset,0 1vmin 0 rgba(0,0,0,.08)}
 #done h2{font-size:clamp(40px,9vmin,90px);margin:0;line-height:1}
 #done .tr{font-size:clamp(18px,3.4vmin,32px);color:var(--ink2);margin:.3em 0 .6em}
 #done .got{font-size:clamp(40px,10vmin,96px);font-weight:700;margin-bottom:.4em}
@@ -351,7 +384,7 @@ img{-webkit-user-drag:none}
   <div class="map-head">
     <button class="round-btn" id="backBtn" aria-label="Back">⬅️</button>
     <h2 id="mapTitle"></h2>
-    <span class="spacer"></span>
+    <button class="round-btn" id="hatBtn" aria-label="Hats">🎩</button>
   </div>
   <div class="levels scroll" id="levels"></div>
 </section>
@@ -384,11 +417,24 @@ img{-webkit-user-drag:none}
     <h2>You did it!</h2>
     <p class="tr">Harika iş çıkardın!</p>
     <div class="got">⭐ <span id="doneStars">0</span></div>
+    <div class="newhat" id="newHat"></div>
     <div class="row">
+      <button class="pill-btn go" id="memBtn">🃏 Bonus</button>
       <button class="pill-btn" id="againBtn">🔁 Again</button>
       <button class="pill-btn go" id="nextLvlBtn">▶ Next</button>
       <button class="pill-btn" id="mapBtn">🏠</button>
     </div>
+  </div>
+</section>
+
+<!-- GARDIROP (ödül şapkaları) -->
+<section id="wardrobe" class="screen">
+  <div class="panda" id="wardPanda" data-pose="happy"></div>
+  <div class="side">
+    <h2>My Hats <small>Şapkalarım</small></h2>
+    <div class="mytotal">⭐ <span id="wardStars">0</span></div>
+    <div class="hats" id="hats"></div>
+    <button class="round-btn" id="wardBack" aria-label="Back">⬅️</button>
   </div>
 </section>
 
@@ -437,7 +483,7 @@ const C = {
  *  sounds : çocuk telaffuzu için ek kabul edilen söylenişler
  *  tr     : Türkçe anlamı (varsayılan: TR sözlüğünden) */
 /** Türkçe anlamlar (bir kelimede tr:'...' verilirse o kullanılır) */
-const TR = { "Hello!": "Merhaba!", "Hi!": "Selam!", "Good morning!": "Günaydın!", "Goodbye!": "Hoşça kal!", "Bye bye!": "Güle güle!", "My Teacher": "Öğretmenim", "Good Student": "İyi öğrenci", "Best Friend": "En iyi arkadaş", "Big School": "Büyük okul", "Little Boy": "Küçük erkek çocuk", "Little Girl": "Küçük kız", "What is your name?": "Senin adın ne?", "My name is Panda.": "Benim adım Panda.", "How are you?": "Nasılsın?", "I am fine.": "İyiyim.", "Nice to meet you.": "Tanıştığıma memnun oldum.", "Red Pencil": "Kırmızı kalem", "Blue Bag": "Mavi çanta", "Yellow Book": "Sarı kitap", "Green Chair": "Yeşil sandalye", "Pink Eraser": "Pembe silgi", "Brown Desk": "Kahverengi sıra", "Orange Ruler": "Turuncu cetvel", "Green Board": "Yeşil tahta", "Red Door": "Kırmızı kapı", "Big Window": "Büyük pencere", "Purple Ball": "Mor top", "Black Ball": "Siyah top", "White Ball": "Beyaz top", "Orange Ball": "Turuncu top", "Pink Ball": "Pembe top", "Blue Ball": "Mavi top", "One Bag": "Bir çanta", "Two Books": "İki kitap", "Three Pencils": "Üç kalem", "Four Chairs": "Dört sandalye", "Five Erasers": "Beş silgi", "Six Balls": "Altı top", "Seven Books": "Yedi kitap", "Eight Pencils": "Sekiz kalem", "Nine Apples": "Dokuz elma", "Ten Rulers": "On cetvel", "Open the book.": "Kitabı aç.", "Close the book.": "Kitabı kapat.", "Sit down.": "Otur.", "Stand up.": "Ayağa kalk.", "Listen!": "Dinle!", "Look!": "Bak!", "I am happy.": "Mutluyum.", "I am sad.": "Üzgünüm.", "I am tired.": "Yorgunum.", "I am hungry.": "Açım.", "I am sleepy.": "Uykum var.", "I am angry.": "Kızgınım.", "I am surprised.": "Şaşırdım.", "Happy Cat": "Mutlu kedi", "Sad Cat": "Üzgün kedi", "Angry Cat": "Kızgın kedi", "Big Eyes": "Büyük gözler", "Small Nose": "Küçük burun", "Big Ears": "Büyük kulaklar", "Small Mouth": "Küçük ağız", "Two Hands": "İki el", "Big Foot": "Büyük ayak", "Touch your head.": "Başına dokun.", "Touch your nose.": "Burnuna dokun.", "Touch your ear.": "Kulağına dokun.", "Touch your eye.": "Gözüne dokun.", "Touch your mouth.": "Ağzına dokun.", "Touch your hand.": "Eline dokun.", "Big Ball": "Büyük top", "Small Ball": "Küçük top", "Tall Tree": "Uzun ağaç", "Short Tree": "Kısa ağaç", "Big Dog": "Büyük köpek", "Small Cat": "Küçük kedi", "My Mom": "Annem", "My Dad": "Babam", "My Sister": "Kız kardeşim", "My Brother": "Erkek kardeşim", "Cute Baby": "Tatlı bebek", "My Grandmother": "Büyükannem", "My Grandfather": "Büyükbabam", "This is my mom.": "Bu benim annem.", "This is my dad.": "Bu benim babam.", "My Family": "Ailem", "I love my family.": "Ailemi seviyorum.", "Big House": "Büyük ev", "My Room": "Odam", "The Kitchen": "Mutfak", "My Bedroom": "Yatak odam", "The Bathroom": "Banyo", "Living Room": "Oturma odası", "Big Bed": "Büyük yatak", "Brown Table": "Kahverengi masa", "Red Sofa": "Kırmızı kanepe", "Yellow Lamp": "Sarı lamba", "Blue Chair": "Mavi sandalye", "Cute Dog": "Tatlı köpek", "Black Cat": "Siyah kedi", "Blue Bird": "Mavi kuş", "Little Fish": "Küçük balık", "White Rabbit": "Beyaz tavşan", "Green Turtle": "Yeşil kaplumbağa", "The cat is on the bed.": "Kedi yatağın üstünde.", "The fish is in the bowl.": "Balık kavanozun içinde.", "The bird is on the tree.": "Kuş ağacın üstünde.", "The ball is on the table.": "Top masanın üstünde.", "The book is in the bag.": "Kitap çantanın içinde.", "Yellow Sun": "Sarı güneş", "Green Tree": "Yeşil ağaç", "Pink Flower": "Pembe çiçek", "White Cloud": "Beyaz bulut", "Look, rain!": "Bak, yağmur!", "Yellow Lion": "Sarı aslan", "Big Elephant": "Büyük fil", "Brown Monkey": "Kahverengi maymun", "Green Frog": "Yeşil kurbağa", "Blue Butterfly": "Mavi kelebek", "Red Apple": "Kırmızı elma", "Yellow Banana": "Sarı muz", "White Milk": "Beyaz süt", "Cold Water": "Soğuk su", "I like apples.": "Elmaları severim.", "Blue Car": "Mavi araba", "Yellow Bus": "Sarı otobüs", "Red Bike": "Kırmızı bisiklet", "Big Park": "Büyük park", "The Zoo": "Hayvanat bahçesi", "Let's go to the park!": "Hadi parka gidelim!" };
+const TR = { "Hello!": "Merhaba!", "Hi!": "Selam!", "Good morning!": "Günaydın!", "Goodbye!": "Hoşça kal!", "Bye bye!": "Güle güle!", "My Teacher": "Öğretmenim", "Good Student": "İyi öğrenci", "Best Friend": "En iyi arkadaş", "Big School": "Büyük okul", "Little Boy": "Küçük erkek çocuk", "Little Girl": "Küçük kız", "What is your name?": "Senin adın ne?", "My name is Panda.": "Benim adım Panda.", "How are you?": "Nasılsın?", "I am fine.": "İyiyim.", "Nice to meet you.": "Tanıştığıma memnun oldum.", "Red Pencil": "Kırmızı kalem", "Blue Bag": "Mavi çanta", "Yellow Book": "Sarı kitap", "Green Chair": "Yeşil sandalye", "Pink Eraser": "Pembe silgi", "Brown Desk": "Kahverengi sıra", "Orange Ruler": "Turuncu cetvel", "Green Board": "Yeşil tahta", "Red Door": "Kırmızı kapı", "Big Window": "Büyük pencere", "Purple Ball": "Mor top", "Black Ball": "Siyah top", "White Ball": "Beyaz top", "Orange Ball": "Turuncu top", "Pink Ball": "Pembe top", "Blue Ball": "Mavi top", "One Bag": "Bir çanta", "Two Books": "İki kitap", "Three Pencils": "Üç kalem", "Four Chairs": "Dört sandalye", "Five Erasers": "Beş silgi", "Six Balls": "Altı top", "Seven Books": "Yedi kitap", "Eight Pencils": "Sekiz kalem", "Nine Apples": "Dokuz elma", "Ten Rulers": "On cetvel", "Open the book.": "Kitabı aç.", "Close the book.": "Kitabı kapat.", "Sit down.": "Otur.", "Stand up.": "Ayağa kalk.", "Listen!": "Dinle!", "Look!": "Bak!", "I am happy.": "Mutluyum.", "I am sad.": "Üzgünüm.", "I am tired.": "Yorgunum.", "I am hungry.": "Açım.", "I am sleepy.": "Uykum var.", "I am angry.": "Kızgınım.", "I am surprised.": "Şaşırdım.", "Happy Cat": "Mutlu kedi", "Sad Cat": "Üzgün kedi", "Angry Cat": "Kızgın kedi", "Big Eyes": "Büyük gözler", "Small Nose": "Küçük burun", "Big Ears": "Büyük kulaklar", "Small Mouth": "Küçük ağız", "Two Hands": "İki el", "Big Foot": "Büyük ayak", "Touch your head.": "Başına dokun.", "Touch your nose.": "Burnuna dokun.", "Touch your ear.": "Kulağına dokun.", "Touch your eye.": "Gözüne dokun.", "Touch your mouth.": "Ağzına dokun.", "Touch your hand.": "Eline dokun.", "Big Ball": "Büyük top", "Small Ball": "Küçük top", "Tall Tree": "Uzun ağaç", "Short Tree": "Kısa ağaç", "Big Dog": "Büyük köpek", "Small Cat": "Küçük kedi", "My Mom": "Annem", "My Dad": "Babam", "My Sister": "Kız kardeşim", "My Brother": "Erkek kardeşim", "Cute Baby": "Tatlı bebek", "My Grandmother": "Büyükannem", "My Grandfather": "Büyükbabam", "This is my mom.": "Bu benim annem.", "This is my dad.": "Bu benim babam.", "My Family": "Ailem", "I love my family.": "Ailemi seviyorum.", "Big House": "Büyük ev", "My Room": "Odam", "The Kitchen": "Mutfak", "My Bedroom": "Yatak odam", "The Bathroom": "Banyo", "Living Room": "Oturma odası", "Big Bed": "Büyük yatak", "Brown Table": "Kahverengi masa", "Red Sofa": "Kırmızı kanepe", "Yellow Lamp": "Sarı lamba", "Blue Chair": "Mavi sandalye", "Cute Dog": "Tatlı köpek", "Black Cat": "Siyah kedi", "Blue Bird": "Mavi kuş", "Little Fish": "Küçük balık", "White Rabbit": "Beyaz tavşan", "Green Turtle": "Yeşil kaplumbağa", "The cat is on the bed.": "Kedi yatağın üstünde.", "The fish is in the bowl.": "Balık kavanozun içinde.", "The bird is on the tree.": "Kuş ağacın üstünde.", "The ball is on the table.": "Top masanın üstünde.", "The book is in the bag.": "Kitap çantanın içinde.", "Yellow Sun": "Sarı güneş", "Green Tree": "Yeşil ağaç", "Pink Flower": "Pembe çiçek", "White Cloud": "Beyaz bulut", "Look, rain!": "Bak, yağmur!", "Yellow Lion": "Sarı aslan", "Big Elephant": "Büyük fil", "Brown Monkey": "Kahverengi maymun", "Green Frog": "Yeşil kurbağa", "Blue Butterfly": "Mavi kelebek", "Red Apple": "Kırmızı elma", "Yellow Banana": "Sarı muz", "White Milk": "Beyaz süt", "Cold Water": "Soğuk su", "I like apples.": "Elmaları severim.", "Blue Car": "Mavi araba", "Yellow Bus": "Sarı otobüs", "Red Bike": "Kırmızı bisiklet", "Big Park": "Büyük park", "The Zoo": "Hayvanat bahçesi", "Let's go to the park!": "Hadi parka gidelim!", "Teddy Bear": "Oyuncak ayı", "Toy Train": "Oyuncak tren", "Yellow Kite": "Sarı uçurtma", "Little Robot": "Küçük robot", "Red Balloon": "Kırmızı balon", "My Puzzle": "Yapbozum", "My Shirt": "Gömleğim", "My Dress": "Elbisem", "My Shoes": "Ayakkabılarım", "My Socks": "Çoraplarım", "My Coat": "Montum", "My Hat": "Şapkam", "Red Strawberry": "Kırmızı çilek", "Green Pear": "Yeşil armut", "Sweet Grapes": "Tatlı üzüm", "Big Watermelon": "Büyük karpuz", "Red Cherry": "Kırmızı kiraz", "I like oranges.": "Portakalları severim." };
 const W = (text, art, o = {}) => ({ text, art, tr: TR[text] || '', ...o });
 
 /** MEB 2. sınıf — Türkiye Yüzyılı Maarif Modeli, 6 tema.
@@ -581,6 +627,22 @@ const LEVELS = [
         W('My Family', '👨‍👩‍👧‍👦', { sounds: ['femili', 'family'] }),
         W('I love my family.', '🥰', { spell: 'love', missing: 0, choices: ['m', 'r'], sounds: ['lav', 'lov', 'love', 'femili'] }),
       ]},
+      { id: 't4-toys', title: 'My Toys', titleTr: 'Oyuncaklarım', words: [
+        W('Teddy Bear', '🧸', { missing: 0, choices: ['p', 'd'], sounds: ['tedi', 'teddy', 'bear', 'beır', 'ber'] }),
+        W('Toy Train', '🚂', { missing: 1, choices: ['l', 'w'], sounds: ['treyn', 'trein', 'train'] }),
+        W('Yellow Kite', '🪁', { missing: 0, choices: ['b', 'g'], sounds: ['kayt', 'kait', 'kite'] }),
+        W('Little Robot', '🤖', { missing: 0, choices: ['l', 'b'], sounds: ['robot', 'rabot', 'robat', 'rovot'] }),
+        W('Red Balloon', '🎈', { missing: 0, choices: ['p', 'd'], sounds: ['balun', 'baloon', 'balloon', 'bılun'] }),
+        W('My Puzzle', '🧩', { missing: 0, choices: ['b', 't'], sounds: ['pazıl', 'pazl', 'puzzle', 'pazel'] }),
+      ]},
+      { id: 't4-clothes', title: 'My Clothes', titleTr: 'Giysilerim', words: [
+        W('My Shirt', '👕', { missing: 3, choices: ['l', 'n'], sounds: ['şört', 'şırt', 'shirt', 'şörd'] }),
+        W('My Dress', '👗', { missing: 0, choices: ['b', 't'], sounds: ['dres', 'dress', 'drez'] }),
+        W('My Shoes', '👟', { missing: 0, choices: ['c', 'z'], sounds: ['şuz', 'şus', 'shoes', 'shoe'] }),
+        W('My Socks', '🧦', { missing: 0, choices: ['z', 'f'], sounds: ['soks', 'saks', 'socks', 'sox'] }),
+        W('My Coat', '🧥', { missing: 0, choices: ['g', 'k'], sounds: ['kot', 'kout', 'coat', 'koat'] }),
+        W('My Hat', '👒', { missing: 0, choices: ['k', 'b'], sounds: ['het', 'hat', 'hed'] }),
+      ]},
     ],
   },
   {
@@ -650,6 +712,14 @@ const LEVELS = [
         W('The Zoo', '🦒', { missing: 0, choices: ['s', 'j'], sounds: ['zu', 'zoo'] }),
         W("Let's go to the park!", '🏃🏞️', { spell: 'park', sounds: ['lets go', 'park', 'pak'] }),
       ]},
+      { id: 't6-fruit', title: 'Fruits', titleTr: 'Meyveler', words: [
+        W('Red Strawberry', '🍓', { sounds: ['stroberi', 'strobery', 'strawberry'] }),
+        W('Green Pear', '🍐', { missing: 0, choices: ['b', 't'], sounds: ['per', 'peır', 'pear', 'pir'] }),
+        W('Sweet Grapes', '🍇', { missing: 0, choices: ['k', 'd'], sounds: ['greyps', 'greips', 'grapes', 'grape'] }),
+        W('Big Watermelon', '🍉', { sounds: ['votırmelın', 'vatırmelın', 'watermelon', 'melon'] }),
+        W('Red Cherry', '🍒', { missing: 0, choices: ['s', 'g'], sounds: ['çeri', 'cheri', 'cherry', 'çerry'] }),
+        W('I like oranges.', '😋🍊', { spell: 'like', missing: 0, choices: ['r', 'm'], sounds: ['layk', 'like', 'orınc', 'orinc', 'oranges', 'orange'] }),
+      ]},
     ],
   },
 ];
@@ -671,6 +741,10 @@ const GUIDE = {
   find:    ['Listen and find!', 'Dinle ve bul!'],
   speak:   ['Listen and say it!', 'Dinle ve sen de söyle!'],
   letters: ['Find the missing letter!', 'Eksik harfi bul!'],
+  review:  ["Let's practice the tricky words!", 'Hadi zor kelimeleri tekrar edelim!'],
+  newHat:  ['Wow! You got a new hat!', 'Vay! Yeni bir şapka kazandın!'],
+  memory:  ['Find the pairs!', 'Eşlerini bul!'],
+  hats:    ['Choose a hat!', 'Bir şapka seç!'],
 };
 const PRAISE = {
   en: ['Great job!', 'Yes! You got it!', 'Awesome!', 'Super!', 'Well done!', 'Wow, amazing!'],
@@ -940,10 +1014,33 @@ const Panda = {
       if (!img) { node.innerHTML = '<img alt="panda" draggable="false">'; img = node.firstChild; }
       if (img.getAttribute('src') !== src) img.src = src;
     } else node.innerHTML = pandaSVG(pose);
+    this.hat(node);
     // animasyonu yeniden başlat
-    const c = node.firstElementChild; if (c) { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
+    [...node.children].forEach(c => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
   },
+  /** Başın tepesi (resim genişliği/yüksekliği oranı) ve eğim: her pozun PNG'sine göre ölçüldü */
+  HEAD: { idle: [.425, .075, -4], happy: [.49, .085, 0], thinking: [.53, .045, -10], encourage: [.48, .08, -3] },
+  hat(node) {
+    let acc = node.querySelector(':scope > .acc');
+    const id = Store.get().hat, h = HATS.find(x => x.id === id);
+    if (!h) { if (acc) acc.remove(); return; }
+    if (!acc) { acc = document.createElement('span'); acc.className = 'acc'; acc.innerHTML = '<i></i>'; node.appendChild(acc); }
+    const i = acc.firstChild; i.textContent = h.e;
+    const img = node.querySelector('img');
+    const place = () => {
+      const W = node.clientWidth, H = node.clientHeight; if (!W || !H) return;
+      const [hx, hy, r] = this.HEAD[node.dataset.pose] || this.HEAD.idle;
+      let rw = W, rh = H, ox = 0, oy = 0;
+      if (img && img.naturalWidth) { const k = Math.min(W / img.naturalWidth, H / img.naturalHeight); rw = img.naturalWidth * k; rh = img.naturalHeight * k; ox = (W - rw) / 2; oy = H - rh; }
+      else if (img) { img.addEventListener('load', place, { once: true }); }
+      i.style.left = (ox + hx * rw) + 'px'; i.style.top = (oy + hy * rh) + 'px';
+      i.style.fontSize = (rh * .24) + 'px'; i.style.setProperty('--r', r + 'deg');
+    };
+    place();
+  },
+  refreshHats() { document.querySelectorAll('.panda').forEach(n => this.hat(n)); },
 };
+addEventListener('resize', () => Panda.refreshHats());
 const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
 
@@ -1420,13 +1517,14 @@ function roundFind(w, t) {
           if (finished) return false;
           if (o === w) {
             finished = true;
+            if (!wrong) Weak.hit(w);
             stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
             flyTo(node, gamePanda());
             bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
             success(t).then(() => alive(t) && res());
             return true;
           }
-          wrong++;
+          if (++wrong === 1) Weak.miss(w);
           tryAgain(t, node, o.text).then(go => go && !finished && ask());
           return false;
         },
@@ -1480,7 +1578,8 @@ function roundSpeak(w, t, isRetry = false) {
       if (!alive(t) || finished) return;
       mic.classList.add('glow'); busy = false;
     };
-    const win = async () => {
+    const win = async (heard) => {
+      if (heard && !tries) Weak.hit(w);   // mikrofonla ilk denemede söyledi
       finished = true; busy = true; mic.classList.remove('glow', 'listening');
       await success(t, centerOf(mic));
       if (alive(t)) res(true);
@@ -1497,7 +1596,7 @@ function roundSpeak(w, t, isRetry = false) {
       const r = await Mic.listen(w);
       if (!alive(t)) return;
       mic.classList.remove('listening');
-      if (r.ok) return win();
+      if (r.ok) return win(true);
       if (r.fallback) {                                       // izin yok / internet yok → yedek moda geç
         Mic.mode = 'fallback'; paint();
         await guide('sayBtn', 'encourage', { html: `${w.text} 🗣️ ✅` });
@@ -1506,7 +1605,7 @@ function roundSpeak(w, t, isRetry = false) {
       tries++;
       stageEl.querySelectorAll('.tries i').forEach((d, i) => d.classList.toggle('used', i < tries));
       if (tries >= SETTINGS.speakTries) {                     // 2 deneme bitti: yıldız YOK, moral bozmadan geç
-        finished = true;
+        finished = true; Weak.miss(w);
         await guide('listenA', 'encourage', { html: `${w.text} 👂` });
         if (!alive(t)) return;
         await pandaSay(w.text, 'encourage');
@@ -1567,7 +1666,7 @@ function roundLetters(w, t) {
     const gap = [...sp].map((c, i) => i === mi ? '_' : c).join(' ');
     const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80;white-space:nowrap;display:inline-block">${gap}</small>` });
     ask();
-    let finished = false;
+    let finished = false, wrongL = 0;
     stageEl.querySelectorAll('.bw').forEach(node => {
       const l = node.dataset.l;
       makeDraggable(node, {
@@ -1577,6 +1676,7 @@ function roundLetters(w, t) {
           if (finished) return false;
           if (l === ans) {
             finished = true;
+            if (!wrongL) Weak.hit(w);
             stageEl.querySelectorAll('.bw').forEach(n => n.dataset.locked = 1);
             node.querySelector('.balloon').classList.add('pop-out');
             node.style.opacity = '0';
@@ -1590,6 +1690,7 @@ function roundLetters(w, t) {
             })();
             return true;
           }
+          if (++wrongL === 1) Weak.miss(w);
           tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && ask());
           return false;
         },
@@ -1611,12 +1712,56 @@ const STAGES = [
 const Store = {
   key: 'pandalingo.v1',
   get() { try { return JSON.parse(localStorage.getItem(this.key)) || { best: {} }; } catch (_) { return { best: {} }; } },
-  setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
+  setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); this.save(s); },
+  set(o) { this.save({ ...this.get(), ...o }); Panda.refreshHats(); },
+  save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
 };
-const maxStars = lvl => 1 + lvl.words.length * 3;
+const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
+const totalStars = () => Object.values(Store.get().best).reduce((a, b) => a + b, 0);
+
+/** ÖDÜL: toplam yıldızla açılan şapkalar */
+const HATS = [
+  { id: 'cap',    e: '🧢', need: 10,  en: 'Cap' },
+  { id: 'bow',    e: '🎀', need: 25,  en: 'Bow' },
+  { id: 'flower', e: '🌸', need: 45,  en: 'Flower' },
+  { id: 'sun',    e: '👒', need: 70,  en: 'Sun Hat' },
+  { id: 'top',    e: '🎩', need: 100, en: 'Top Hat' },
+  { id: 'grad',   e: '🎓', need: 140, en: 'Smart Hat' },
+  { id: 'crown',  e: '👑', need: 190, en: 'Crown' },
+];
+const hatsFor = n => HATS.filter(h => n >= h.need);
+
+/** TEKRAR: zorlanılan kelimeler. Yanlışta 2 puan; başka bir oyundaki her temiz doğru 1 düşer, 0'da listeden çıkar. */
+const WORD_INDEX = {};
+LEVELS.forEach(th => th.missions.forEach(m => m.words.forEach(w => { if (!WORD_INDEX[w.text]) WORD_INDEX[w.text] = { w, m }; })));
+let PLAY_ID = 0; // her görev oynanışının kimliği (aynı oyunda hem yanlış hem doğru sayılmasın)
+const Weak = {
+  key: 'pandalingo.weak',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (_) { return {}; } },
+  put(m) { try { localStorage.setItem(this.key, JSON.stringify(m)); } catch (_) {} },
+  miss(w) { const m = this.get(); m[w.text] = { n: 2, at: Date.now(), play: PLAY_ID }; this.put(m); },
+  hit(w) {
+    const m = this.get(), e = m[w.text];
+    if (!e || e.play === PLAY_ID) return;
+    e.play = PLAY_ID; if (--e.n <= 0) delete m[w.text];
+    this.put(m);
+  },
+  list() {
+    return Object.entries(this.get()).filter(([t]) => WORD_INDEX[t])
+      .sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at).map(([t]) => WORD_INDEX[t]);
+  },
+};
+const REVIEW_MIN = 3, REVIEW_MAX = 6;
+function reviewMission() {
+  const items = Weak.list().slice(0, REVIEW_MAX);
+  if (items.length < REVIEW_MIN) return null;
+  return { id: 'review', review: true, title: 'Review', titleTr: 'Tekrar zamanı',
+    sil: items.every(x => x.m.sil !== false), words: items.map(x => x.w) };
+}
 
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  requestAnimationFrame(() => Panda.refreshHats());   // gizli ekranda ölçülemeyen şapka yerini düzelt
 }
 function themeStats(th) {
   const best = Store.get().best; let got = 0, max = 0, done = 0;
@@ -1627,7 +1772,11 @@ function themeStats(th) {
 function renderThemes() {
   $('#mapTitle').innerHTML = 'Choose a theme <small>Bir tema seç</small>';
   $('#backBtn').classList.add('hide');
-  $('#levels').innerHTML = LEVELS.map((th, i) => {
+  const rv = reviewMission();
+  $('#levels').innerHTML = (rv ? `<button class="lvl review" id="reviewCard" style="--d:0ms">
+      <div class="prev">${rv.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
+      <span class="tnum">🔁 ${rv.words.length} words</span><b>Review</b><i>Tekrar zamanı</i>
+    </button>` : '') + LEVELS.map((th, i) => {
     const s = themeStats(th);
     return `<button class="lvl" data-i="${i}" style="--d:${i * 60}ms">
       <div class="prev"><span class="bigic">${th.icon}</span></div>
@@ -1636,7 +1785,8 @@ function renderThemes() {
       <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
     </button>`;
   }).join('');
-  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
+  $('#levels').querySelectorAll('.lvl:not(.review)').forEach(b => b.onclick = () => { Sfx.pop(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
+  if (rv) $('#reviewCard').onclick = () => { Sfx.pop(); startReview(); };
   $('#levels').scrollTop = 0;
   show('map');
 }
@@ -1657,7 +1807,7 @@ function renderMissions(ti) {
 }
 function goMap() {
   RUN++; TTS.stop(); hideBubble();
-  if (LEVEL) renderMissions(LEVEL._t); else renderThemes();
+  if (LEVEL && LEVEL._t != null) renderMissions(LEVEL._t); else renderThemes();
   guideVoice('choose');
 }
 /** Sıradaki görev: aynı temada bir sonraki, yoksa sonraki temanın ilki */
@@ -1677,26 +1827,37 @@ async function showStageCard(s) {
   c.classList.remove('show');
 }
 
-async function startLevel(ti, mi) {
-  const t = ++RUN;
-  LEVEL = LEVELS[ti].missions[mi]; LEVEL._t = ti; LEVEL._m = mi;
+function startLevel(ti, mi) {
+  const m = LEVELS[ti].missions[mi]; m._t = ti; m._m = mi;
+  return runMission(m);
+}
+function startReview() {
+  const m = reviewMission(); if (!m) return goMap();
+  m._t = null; m._m = null;
+  return runMission(m);
+}
+async function runMission(mission) {
+  const t = ++RUN; PLAY_ID = Date.now();
+  LEVEL = mission;
+  const stages = LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
   runStars = 0; $('#starNum').textContent = 0;
   stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
-  $('#stages').innerHTML = STAGES.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
+  $('#stages').innerHTML = stages.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
   show('game');
   setPose('idle');
+  if (LEVEL.review) { bubble('🔁'); await guide('review', 'encourage'); if (!alive(t)) return; }
   Clips.ready.then(() => Clips.warm([
     ...LEVEL.words.flatMap(w => [[w.text], [spellOf(w)], [w.tr, true]]),
     ...Object.values(GUIDE).flatMap(([en, tr]) => [[en], [tr, true]]),
     ...PRAISE.en.map(x => [x]), ...PRAISE.tr.map(x => [x, true]),
   ]));
-  for (let i = 0; i < STAGES.length; i++) {
+  for (let i = 0; i < stages.length; i++) {
     if (!alive(t)) return;
     document.querySelectorAll('.pill').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('done', k < i); });
     stageEl.innerHTML = ''; setRounds(0, 0); hint('');
-    await showStageCard(STAGES[i]);
+    await showStageCard(stages[i]);
     if (!alive(t)) return;
-    await STAGES[i].fn(t);
+    await stages[i].fn(t);
     if (!alive(t)) return;
     await wait(300);
   }
@@ -1705,15 +1866,82 @@ async function startLevel(ti, mi) {
 async function finishLevel(t) {
   await wait(900); // son yıldızın uçması için
   if (!alive(t)) return;
-  Store.setBest(LEVEL.id, runStars);
+  const before = hatsFor(totalStars()).length;
+  if (!LEVEL.review) Store.setBest(LEVEL.id, runStars);
+  const got = hatsFor(totalStars()).slice(before);
+  if (got.length) Store.set({ hat: got[got.length - 1].id });       // yeni şapkayı hemen tak
+  $('#newHat').innerHTML = got.length ? `New hat! Yeni şapka! <span>${got.map(h => h.e).join(' ')}</span>` : '';
+  $('#newHat').classList.toggle('show', !!got.length);
   $('#doneStars').textContent = runStars;
-  $('#nextLvlBtn').style.display = nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
+  $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
+  $('#memBtn').style.display = LEVEL.words.length >= 4 ? '' : 'none';
   Panda.set($('#donePanda'), 'happy');
   show('done');
   Sfx.fanfare();
   const burst = () => confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
-  guideVoice('hooray');
+  if (await guideVoice('hooray') && got.length && alive(t)) guideVoice('newHat');
+}
+
+/* =====================================================================
+   BONUS: HAFIZA OYUNU — resim kartını yazısıyla eşleştir (yıldız saymaz)
+   ===================================================================== */
+async function startMemory() {
+  const t = ++RUN, words = shuffle(LEVEL.words).slice(0, 4);
+  $('#stages').innerHTML = `<div class="pill on"><span class="ic">🃏</span><span class="lbl">Memory</span></div>`;
+  hint('Resmi ve yazısını eşleştir 🃏'); setRounds(0, 0); hideBubble();
+  const cards = shuffle(words.flatMap((w, i) => [{ i, pic: true }, { i, pic: false }]));
+  stageEl.innerHTML = `<div class="memory">${cards.map((c, k) => `<button class="mcard" data-k="${k}" style="--d:${k * 60}ms" aria-label="card">
+      <div class="back">🐼</div><div class="front">${c.pic ? artHTML(words[c.i]) : words[c.i].text}</div></button>`).join('')}</div>`;
+  show('game'); setPose('encourage');
+  guide('memory', 'encourage');
+  let open = [], matched = 0, lock = false;
+  await new Promise(res => stageEl.querySelectorAll('.mcard').forEach(node => node.addEventListener('click', async () => {
+    if (lock || node.classList.contains('open') || !alive(t)) return;
+    const c = cards[node.dataset.k];
+    Sfx.pop(); node.classList.add('open'); open.push(node);
+    TTS.say(words[c.i].text);
+    if (open.length < 2) return;
+    const [a, b] = open; open = [];
+    if (cards[a.dataset.k].i === cards[b.dataset.k].i) {
+      a.classList.add('matched'); b.classList.add('matched'); matched++;
+      setPose('happy'); confetti(centerOf(b).x, centerOf(b).y, 24); Sfx.star();
+      if (matched === words.length) { lock = true; await wait(900); res(); }
+    } else {
+      lock = true; setPose('thinking');
+      await wait(1100);
+      a.classList.remove('open'); b.classList.remove('open'); lock = false; setPose('encourage');
+    }
+  })));
+  if (!alive(t)) return;
+  hint(''); setPose('happy'); Sfx.success();
+  await guide('hooray', 'happy');
+  if (!alive(t)) return;
+  $('#memBtn').style.display = 'none';
+  $('#newHat').classList.remove('show');
+  show('done');
+}
+
+/* =====================================================================
+   GARDIROP — şapka seç
+   ===================================================================== */
+function renderWardrobe() {
+  const n = totalStars(), cur = Store.get().hat;
+  $('#wardStars').textContent = n;
+  $('#hats').innerHTML = `<button class="hat${!cur ? ' on' : ''}" data-id="" style="--d:0ms"><span class="e">🐼</span><b>No hat</b></button>` +
+    HATS.map((h, i) => `<button class="hat${n < h.need ? ' locked' : ''}${cur === h.id ? ' on' : ''}" data-id="${h.id}" style="--d:${(i + 1) * 50}ms">
+      <span class="e">${h.e}</span><b>${n < h.need ? '⭐ ' + h.need : h.en}</b></button>`).join('');
+  $('#hats').querySelectorAll('.hat').forEach(b => b.onclick = () => {
+    const h = HATS.find(x => x.id === b.dataset.id);
+    if (h && n < h.need) { Sfx.pop(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+    Sfx.star(); Store.set({ hat: b.dataset.id || null });
+    renderWardrobe(); Panda.set($('#wardPanda'), 'happy');
+  });
+}
+function openWardrobe() {
+  TTS.stop(); renderWardrobe(); show('wardrobe');
+  Panda.set($('#wardPanda'), 'happy');
+  guideVoice('hats');
 }
 
 /* =====================================================================
@@ -1740,7 +1968,10 @@ function init() {
   $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
   $('#mapBtn').onclick = () => { Sfx.pop(); goMap(); };
   $('#backBtn').onclick = () => { Sfx.pop(); renderThemes(); };
-  $('#againBtn').onclick = () => { Sfx.pop(); startLevel(LEVEL._t, LEVEL._m); };
+  $('#againBtn').onclick = () => { Sfx.pop(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
+  $('#memBtn').onclick = () => { Sfx.pop(); startMemory(); };
+  $('#hatBtn').onclick = () => { Sfx.pop(); openWardrobe(); };
+  $('#wardBack').onclick = () => { Sfx.pop(); renderThemes(); };
   $('#nextLvlBtn').onclick = () => { Sfx.pop(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
 
   // kaydırma / yakınlaştırma kilidi
