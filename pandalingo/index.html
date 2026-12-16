@@ -1180,7 +1180,7 @@ const Clips = {
     this.el.muted = true; this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
     this.el.play().catch(() => {}).finally(() => { this.el.muted = false; });
   },
-  stop() { if (this.el) { try { this.el.pause(); } catch (_) {} } },
+  stop() { if (this.pend) this.pend(); if (this.el) { try { this.el.pause(); } catch (_) {} } },
   /** Görevin seslerini arka planda indir: ilk dokunuşta bekleme olmasın */
   warm(list) {
     const seen = new Set();
@@ -1191,18 +1191,23 @@ const Clips = {
     const src = this.map[this.key(text, tr)];
     if (!src) return Promise.resolve(null);
     const el = this.mk();
+    if (this.pend) this.pend();   // yarıda kalan önceki çalma hemen bitsin (zamanlayıcısı bu sesin dinleyicilerini silmesin)
     return new Promise(res => {
       let done = false;
-      const fin = v => { if (done) return; done = true; el.onended = el.onerror = el.onplaying = null; clearTimeout(to); res(v); };
+      const fin = v => {
+        if (done) return; done = true; clearTimeout(to);
+        if (this.pend === cancel) { this.pend = null; el.onended = el.onerror = el.onplaying = null; }
+        res(v);
+      };
+      const cancel = () => fin(isCurrent());
+      this.pend = cancel;
       el.onended = () => fin(isCurrent());
       el.onerror = () => fin(null);
       // 4 sn içinde başlamazsa (yavaş ağ / iOS takılması) cihaz sesine düş; başladıysa süresi kadar bekle
-      const giveUp = () => { try { el.pause(); } catch (_) {} fin(null); };
-      // hâlâ iniyorsa (cihaz meşgul / ağ yavaş) bir kez 3 sn daha bekle
-      let to = setTimeout(() => { if (el.readyState >= 1 || el.networkState === 2) to = setTimeout(giveUp, 3000); else giveUp(); }, 4000);
+      let to = setTimeout(() => { try { el.pause(); } catch (_) {} fin(null); }, 4000);
       el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => fin(isCurrent()), ((el.duration || 8) + 1.5) * 1000); };
       el.src = src; el.currentTime = 0;
-      el.play().catch(() => fin(null));
+      el.play().catch(e => { if (this.pend === cancel && e.name !== 'AbortError') fin(null); });
     });
   },
 };
