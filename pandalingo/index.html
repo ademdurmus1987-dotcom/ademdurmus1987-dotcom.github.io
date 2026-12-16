@@ -341,11 +341,166 @@ img{-webkit-user-drag:none}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
 
+
+/* =========================================================
+   7. JUICY UI — 3D şeker / oyuncak katmanı (ışık sol üstten)
+   ========================================================= */
+:root{
+  --ink:#3d3556; --ink2:#6e6585;
+  --cream:#fff9ef; --cream2:#fff1dc; --cream-d:#ecd3b2;
+  --pink:#ff7fb1; --pink-d:#e0568e;
+  --blue:#4fb6f0; --blue-d:#2a8fcd;
+  --green:#58c86c; --green-d:#36a14c;
+  --yellow:#ffcd3c; --yellow-d:#e3a512;
+  --orange:#ff9a45; --orange-d:#e0721d;
+  --th:.9vmin;                                   /* 3D kalınlık */
+  --spring:cubic-bezier(.34,1.9,.45,1);
+  --drop:0 1.7vmin 2.4vmin rgba(110,70,40,.17);
+}
+
+/* --- katmanlı sahne --- */
+body{background:
+  radial-gradient(38vmax 30vmax at 12% 4%, rgba(255,247,206,.95), rgba(255,247,206,0) 70%),
+  linear-gradient(180deg,#9fdcff 0%,#c9ecff 45%,#eaf8ff 78%,#f3fbff 100%)}
+#scene{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#scene svg{position:absolute;left:0;bottom:0;width:100%;height:34dvh;display:block}
+.bush{position:absolute;bottom:7.5dvh;width:var(--w);height:calc(var(--w)*.55);z-index:1}
+.bush i{position:absolute;bottom:0;border-radius:50%;background:radial-gradient(circle at 34% 30%,#9ce88a 0,#5cbf5e 48%,#3f9e4c 100%);box-shadow:inset 0 -.6vmin 0 rgba(30,90,40,.25)}
+.bush i:nth-child(1){left:0;width:50%;height:78%}
+.bush i:nth-child(2){left:24%;width:56%;height:100%}
+.bush i:nth-child(3){right:0;width:46%;height:70%}
+.cloud{background:linear-gradient(180deg,#fff 55%,#e9f4fd);box-shadow:inset 0 -.5vw 0 rgba(170,205,235,.35)}
+.flower{position:absolute;bottom:4.5dvh;width:1.6vmin;height:1.6vmin;border-radius:50%;background:var(--c);box-shadow:0 0 0 .5vmin #fff inset,0 .3vmin 0 rgba(0,0,0,.08);z-index:1}
+
+/* --- ortak 3D yüzeyler --- */
+.big-btn,.pill-btn,.next-btn,.round-btn,.ear,.mic,.replay,#starBox,.pill.on{position:relative}
+/* renkli şeker düğmeler */
+.big-btn,.pill-btn,.next-btn,.ear,.mic,.replay{
+  --c:var(--green);--cd:var(--green-d);color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),var(--c);
+  box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.55),inset 0 -.55vmin 0 rgba(0,0,0,.1),0 var(--th) 0 var(--cd),var(--drop);
+  text-shadow:0 .25vmin 0 rgba(0,0,0,.14);
+}
+.big-btn::before,.pill-btn::before,.next-btn::before,.round-btn::before,.ear::before,.mic::before,.replay::before,.balloon::before,.mcard .back::before{
+  content:"";position:absolute;left:14%;right:14%;top:7%;height:30%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0))
+}
+.pill-btn{--c:var(--blue);--cd:var(--blue-d)}
+.pill-btn.go,.big-btn,.next-btn{--c:var(--green);--cd:var(--green-d)}
+#nextLvlBtn{--c:var(--orange);--cd:var(--orange-d)}
+#mapBtn{--c:var(--pink);--cd:var(--pink-d)}
+.ear,.replay{--c:var(--blue);--cd:var(--blue-d)}
+.mic{--c:var(--pink);--cd:var(--pink-d)}
+.mic.listening{--c:#ff5d93}
+.mic.said{--c:var(--green);--cd:var(--green-d)}
+.mic.glow{animation:micGlow 1.2s ease-in-out infinite}
+@keyframes micGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,127,177,.0))}50%{filter:drop-shadow(0 0 2.4vmin rgba(255,127,177,.85))}}
+.replay{width:max(56px,7vmin);height:max(56px,7vmin);font-size:max(26px,3.6vmin)}
+
+/* krem kartlar */
+.lvl,.card,.opt,.speak .hero,.lw-top .art,.mcard .front,.slot,#stageCard .box,.round-btn,#starBox,.pill,#bubble,#hint{
+  background:linear-gradient(180deg,#fffefb 0%,var(--cream) 55%,var(--cream2) 100%);
+  box-shadow:inset 0 .4vmin 0 #fff,inset 0 -.55vmin 0 rgba(214,170,120,.22),0 var(--th) 0 var(--cream-d),var(--drop);
+}
+.pill{--th:.5vmin;color:var(--ink2);background:rgba(255,249,239,.7)}
+.pill.on{color:var(--ink)}
+.pill.done{background:linear-gradient(180deg,#f1fff3,#dff6e4);color:var(--green-d)}
+#starBox{--cream-d:#efc65a;background:linear-gradient(180deg,#fffdf2,#fff3c4)}
+#hint{--th:.45vmin;color:var(--ink2)}
+.lvl.review{--cream-d:#efc65a;background:linear-gradient(180deg,#fffdf0,#fff1bd)}
+.round-btn{--th:.7vmin}
+.lvl,.card,.opt{border-radius:calc(var(--radius) * 1.15)}
+.slot{--th:.7vmin;color:var(--ink)}
+.slot.blank{background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 .55vmin #9fd0ef,inset 0 .8vmin 1.2vmin rgba(60,120,170,.15);color:var(--green-d)}
+.slot.blank.hot{background:#fff6cf;box-shadow:inset 0 0 0 .8vmin var(--yellow),0 0 2.4vmin rgba(255,205,60,.6)}
+.slot.filled{background:linear-gradient(180deg,#f4fff5,#d9f6df);--cream-d:#9fd8ab}
+.mcard .back{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--blue),#7a8cf0);box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.5),0 var(--th) 0 var(--blue-d),var(--drop);overflow:hidden}
+.mcard.matched .front{box-shadow:inset 0 0 0 .6vmin var(--green),0 var(--th) 0 var(--green-d),var(--drop)}
+.balloon{box-shadow:inset -1.4vmin -1.8vmin 0 rgba(0,0,0,.12),inset 1vmin 1vmin 0 rgba(255,255,255,.22),0 1.4vmin 2vmin rgba(110,70,40,.18)}
+.balloon::before{left:18%;right:auto;width:30%;top:12%;height:26%;transform:rotate(-25deg)}
+.card .tick,.lvl.played::after{box-shadow:inset 0 .35vmin 0 rgba(255,255,255,.5),0 .5vmin 0 var(--green-d)}
+#bubble{--th:.6vmin}
+#bubble::after{border-top-color:var(--cream2)}
+
+/* resimler: aynı ışık, yumuşak gölge */
+.art .emoji,.art svg{filter:drop-shadow(0 1.6cqmin 1.4cqmin rgba(90,60,30,.22))}
+.sil svg,.sil .emoji{filter:brightness(0);opacity:.45}
+
+/* yazılar: net, taşmasız */
+.logo span{text-shadow:0 .045em 0 #fff,0 .1em 0 rgba(61,53,86,.18)}
+.lvl b,#map h2,.speak .word,#done h2{text-wrap:balance;overflow-wrap:anywhere}
+.lvl b{color:var(--ink)}
+
+/* --- dokunma: squash & stretch (yay ile geri döner) --- */
+.big-btn,.pill-btn,.next-btn,.round-btn,.ear,.mic,.replay,.lvl,.card,.opt,.mcard,.speak .hero,.lw-top .art{
+  transition:scale .5s var(--spring),translate .5s var(--spring),box-shadow .35s ease,filter .3s;
+}
+.big-btn:active,.pill-btn:active,.next-btn:active,.round-btn:active,.ear:active,.mic:active,.replay:active,.lvl:active,.card:active,.mcard:active,.speak .hero:active,.lw-top .art:active,.pressed{
+  scale:1.04 .9;translate:0 .55vmin;--th:.25vmin;
+  transition:scale .07s ease-out,translate .07s ease-out,box-shadow .07s ease-out;
+}
+.big-btn:active,.pill-btn:active,.next-btn:active,.round-btn:active,.ear:active,.mic:active,.replay:active,.lvl:active{transform:none}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.boing{animation:boing .55s var(--spring)!important}
+@keyframes boing{0%{transform:scale(1)}25%{transform:scale(1.08,.86)}55%{transform:scale(.95,1.07)}100%{transform:scale(1)}}
+
+/* sürükle: kalkış (esneme) + büyüme + yumuşak gölge */
+.drag{transition:filter .25s}
+.drag.dragging{filter:drop-shadow(0 3vmin 2.4vmin rgba(90,60,30,.28));rotate:-3deg;animation:pickup .45s var(--spring)!important}
+@keyframes pickup{0%{scale:1}30%{scale:1.1 .88}65%{scale:.95 1.07}100%{scale:1}}
+.drag.back{transition:transform .5s var(--spring),rotate .3s,filter .25s}
+.settle{animation:settle .6s var(--spring)!important}
+@keyframes settle{0%{transform:scale(1.35,.7)}40%{transform:scale(.88,1.14)}70%{transform:scale(1.05,.96)}100%{transform:scale(1)}}
+.spk{position:absolute;font-style:normal;pointer-events:none;line-height:1}
+.tap-hint{position:absolute;right:-1vmin;bottom:-1vmin;width:5.4vmin;height:5.4vmin;min-width:40px;min-height:40px;border-radius:50%;display:grid;place-items:center;font-size:2.8vmin;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--blue);box-shadow:inset 0 .35vmin 0 rgba(255,255,255,.5),0 .5vmin 0 var(--blue-d);z-index:3}
+.speak .hero,.lw-top .art{position:relative;cursor:pointer}
+
+/* --- iPad yatay yerleşim: üst çubuk / çalışma alanı / alt yönlendirme bandı --- */
+#game.on{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#hud{height:auto;min-height:64px;padding:max(1.4dvh,env(safe-area-inset-top)) 2.4vw .6dvh}
+.hgroup{display:flex;gap:1.2vw;align-items:center}
+.round-btn{width:max(60px,min(9dvh,80px));height:max(60px,min(9dvh,80px));font-size:max(28px,min(4.4dvh,38px));color:var(--ink)}
+#play{min-height:0}
+#gamePanda{height:min(50dvh,100%)}
+#pandaZone{padding-bottom:1dvh;min-height:0}
+#area{min-height:0}
+#band{display:flex;justify-content:center;align-items:center;min-height:max(54px,8.5dvh);padding:.6dvh 3vw max(1.2dvh,env(safe-area-inset-bottom))}
+#hint{margin:0;min-height:0;padding:.35em 1.2em;font-size:clamp(16px,2.7dvh,26px);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#map .map-head .round-btn{flex:none}
+.levels{padding-bottom:16dvh}
+#done .row{gap:2.4vw 2vw}
+.pill-btn,.big-btn,.next-btn{min-height:60px}
+.mute-btn.off{opacity:.6}
+#bubble{top:auto;bottom:calc(min(50dvh,100%) * .8 + 1dvh)}
+#bubble.thought{bottom:calc(min(50dvh,100%) * .86 + 4.5vmin)}
+@media (prefers-reduced-motion:reduce){.drag.dragging{animation:none!important}}
+.mic.listening,.mic.said{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),var(--c);box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.55),inset 0 -.55vmin 0 rgba(0,0,0,.1),0 var(--th) 0 var(--cd),var(--drop)}
+
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
 
+<div id="scene" aria-hidden="true">
+  <svg viewBox="0 0 1000 200" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeedc"/><stop offset="1" stop-color="#b3e2c6"/></linearGradient>
+      <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e39a"/><stop offset="1" stop-color="#84d17c"/></linearGradient>
+      <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd474"/><stop offset="1" stop-color="#5dbb5e"/></linearGradient>
+    </defs>
+    <path d="M0 112 C120 62 250 70 360 102 C470 134 560 58 700 66 C830 74 905 104 1000 92 V200 H0Z" fill="url(#gFar)"/>
+    <path d="M0 146 C150 108 265 118 385 138 C520 160 625 116 760 122 C880 128 950 140 1000 134 V200 H0Z" fill="url(#gMid)"/>
+    <path d="M0 162 C260 150 740 150 1000 162 V200 H0Z" fill="url(#gGround)"/>
+    <path d="M0 162 C260 150 740 150 1000 162" fill="none" stroke="#b6f0a4" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="bush" style="left:-2vw;--w:17vw"><i></i><i></i><i></i></div>
+  <div class="bush" style="left:13vw;--w:9vw;bottom:6.5dvh"><i></i><i></i><i></i></div>
+  <div class="bush" style="right:-3vw;--w:19vw"><i></i><i></i><i></i></div>
+  <div class="bush" style="right:15vw;--w:8vw;bottom:6.8dvh"><i></i><i></i><i></i></div>
+  <i class="flower" style="left:24vw;--c:#ff8fbd"></i><i class="flower" style="left:31vw;bottom:3dvh;--c:#ffd84d"></i>
+  <i class="flower" style="right:27vw;--c:#ffffff"></i><i class="flower" style="right:34vw;bottom:2.6dvh;--c:#ff9a45"></i>
+</div>
 <div class="cloud" style="top:7vh;width:16vw;height:5vw;animation-duration:70s"></div>
 <div class="cloud" style="top:22vh;width:11vw;height:3.4vw;animation-duration:95s;animation-delay:-40s"></div>
 
@@ -365,7 +520,7 @@ img{-webkit-user-drag:none}
   <div class="map-head">
     <button class="round-btn" id="backBtn" aria-label="Back">⬅️</button>
     <h2 id="mapTitle"></h2>
-    <span class="spacer"></span>
+    <button class="round-btn mute-btn" aria-label="Sound effects">🔔</button>
   </div>
   <div class="levels scroll" id="levels"></div>
 </section>
@@ -373,7 +528,7 @@ img{-webkit-user-drag:none}
 <!-- OYUN -->
 <section id="game" class="screen">
   <header id="hud">
-    <button class="round-btn" id="homeBtn" aria-label="Home">🏠</button>
+    <div class="hgroup"><button class="round-btn" id="homeBtn" aria-label="Home">🏠</button><button class="round-btn mute-btn" aria-label="Sound effects">🔔</button></div>
     <div id="stages"></div>
     <div id="starBox"><span>⭐</span><span id="starNum">0</span></div>
   </header>
@@ -385,10 +540,10 @@ img{-webkit-user-drag:none}
     <div id="area">
       <div id="rounds"></div>
       <div id="stage"></div>
-      <div id="hint"></div>
     </div>
     <div id="stageCard"><div class="box"><div class="ic"></div><b></b><i></i></div></div>
   </main>
+  <footer id="band"><div id="hint"></div></footer>
 </section>
 
 <!-- BİTİŞ -->
@@ -1121,41 +1276,47 @@ const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
 
 /* =====================================================================
-   SES: Web Audio efektleri (hata sesi YOK)
+   SES EFEKTLERİ: kayıtlı foley sesleri (sfx/, Kenney CC0) — sert hata sesi YOK
    ===================================================================== */
 const Sfx = {
-  ctx: null,
+  ctx: null, buf: {}, loading: false,
+  VOL: { tap: .5, tap2: .5, lift: .55, settle: .75, reward: .5, star: .45, again: .5, flip: .45, win: .6 },
   init() {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!this.ctx && C) this.ctx = new C();
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    if (this.ctx) { // iOS kilidini aç: sessiz tampon çal
-      const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
-      s.buffer = b; s.connect(this.ctx.destination); s.start(0);
-    }
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource(); // iOS kilidi
+    s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+    this.load();
   },
-  note(f, at, dur, type = 'triangle', vol = .16, toF) {
-    const c = this.ctx; if (!c) return;
-    const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (toF) o.frequency.exponentialRampToValueAtTime(toF, t + dur);
-    g.gain.setValueAtTime(.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + .02);
-    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  load() {
+    if (this.loading || !this.ctx) return; this.loading = true;
+    Object.keys(this.VOL).forEach(n => fetch(`sfx/${n}.wav`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(a => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).then(b => { this.buf[n] = b; }).catch(() => {}));
   },
-  pop() { this.note(520, 0, .12, 'sine', .18, 900); },
-  success() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.note(f, i * .09, .28, 'triangle', .17));
-    this.note(2093, .38, .35, 'sine', .07); this.note(2637, .46, .4, 'sine', .05);
+  muted() { return !!Store.get().sfxOff; },
+  play(n, vol = 1, rate = 1) {
+    const c = this.ctx, b = this.buf[n];
+    if (!c || !b || this.muted()) return;
+    if (c.state === 'suspended') c.resume();
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.playbackRate.value = rate; g.gain.value = this.VOL[n] * vol;
+    s.connect(g); g.connect(c.destination); s.start();
   },
-  star() { this.note(1568, 0, .18, 'sine', .1); this.note(2093, .07, .3, 'sine', .08); },
-  fanfare() {
-    [[523.25, 0], [659.25, .14], [783.99, .28], [1046.5, .42], [783.99, .62], [1046.5, .76]]
-      .forEach(([f, t], i) => this.note(f, t, i === 5 ? .7 : .22, 'triangle', .18));
-    [261.63, 329.63, 392].forEach(f => this.note(f, .76, .8, 'sine', .07));
-  },
+  pop()     { this.play(Math.random() < .5 ? 'tap' : 'tap2', 1, .94 + Math.random() * .12); },  // her dokunuş biraz farklı
+  lift()    { this.play('lift'); },
+  settle()  { this.play('settle'); },
+  success() { this.play('reward'); },
+  star()    { this.play('star', 1, .97 + Math.random() * .08); },
+  again()   { this.play('again'); },
+  flip()    { this.play('flip'); },
+  fanfare() { this.play('win'); },
 };
+function setMute(off) {
+  Store.set({ sfxOff: off });
+  document.querySelectorAll('.mute-btn').forEach(b => { b.textContent = off ? '🔕' : '🔔'; b.classList.toggle('off', off); b.setAttribute('aria-pressed', off); });
+}
 
 /* =====================================================================
    SES: Konuşma sentezi (TTS)
@@ -1399,6 +1560,20 @@ function confetti(x, y, n = 42) {
     anim.onfinish = () => p.remove();
   }
 }
+/** küçük parıltı patlaması (doğru yuvaya oturunca) */
+function sparkle(x, y, n = 12) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'); p.className = 'spk';
+    p.textContent = i % 3 ? '✨' : '⭐'; p.style.left = x + 'px'; p.style.top = y + 'px';
+    p.style.fontSize = (2.4 + Math.random() * 2.2) + 'vmin'; FX.appendChild(p);
+    const a = (i / n) * Math.PI * 2 + Math.random() * .4, d = 50 + Math.random() * 70;
+    p.animate([
+      { transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 },
+      { transform: `translate(-50%,-50%) translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1.1)`, opacity: 1, offset: .55 },
+      { transform: `translate(-50%,-50%) translate(${Math.cos(a) * d * 1.2}px,${Math.sin(a) * d * 1.2 + 14}px) scale(.4)`, opacity: 0 },
+    ], { duration: 700 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => p.remove();
+  }
+}
 const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
 let runStars = 0;
@@ -1460,6 +1635,7 @@ async function success(t, from) {
 }
 /** Yanlış cevap: CEZA YOK — nesne sallanır, adını söyler, panda nazikçe tekrar ister */
 async function tryAgain(t, node, name) {
+  Sfx.again();
   if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
   if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
   return (await guide('again', 'thinking')) && alive(t);
@@ -1481,7 +1657,7 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     node.style.animation = 'none';   // açılış animasyonu transform'u ezmesin: nesne parmağı takip etsin
     id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
     try { node.setPointerCapture(id); } catch (_) {}
-    node.classList.remove('back', 'shake'); node.classList.add('dragging');
+    node.classList.remove('back', 'shake'); node.classList.add('dragging'); Sfx.lift();
     zone.classList.add('target');
   });
   node.addEventListener('pointermove', e => {
@@ -1498,7 +1674,8 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     let kept = false;
     if (!moved) onTap && onTap();
     else if (e.type !== 'pointercancel' && inZone(pt, zone, pad)) kept = onDrop(pt) === true;
-    if (!kept) { node.classList.add('back'); node.style.transform = ''; }
+    if (kept) Sfx.settle();
+    else { node.classList.add('back'); node.style.transform = ''; }
   };
   node.addEventListener('pointerup', end);
   node.addEventListener('pointercancel', end);
@@ -1610,6 +1787,7 @@ function roundFind(w, t) {
             if (!wrong) Weak.hit(w);
             stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
             flyTo(node, gamePanda());
+            setTimeout(() => { if (alive(t)) { const c = centerOf(gamePanda()); sparkle(c.x, c.y - 40); } }, 430);
             bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
             success(t).then(() => alive(t) && res());
             return true;
@@ -1640,7 +1818,7 @@ async function stageSpeak(t) {
 function roundSpeak(w, t, isRetry = false) {
   return new Promise(async res => {
     stageEl.innerHTML = `<div class="speak">
-      <div class="hero">${artHTML(w)}</div>
+      <div class="hero" role="button" aria-label="Listen">${artHTML(w)}<span class="tap-hint">🔊</span></div>
       <div class="word${w.text.length > 14 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish && w.tr ? `<div class="tr">${w.tr}</div>` : ''}
       <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
       <div class="ctrls">
@@ -1676,6 +1854,7 @@ function roundSpeak(w, t, isRetry = false) {
     };
 
     ear.onclick = async () => { if (busy) return; Sfx.pop(); busy = true; await pandaSay(w.text, 'encourage'); busy = false; };
+    stageEl.querySelector('.hero').onclick = () => ear.onclick();
     mic.onclick = async () => {
       if (busy || finished) return;
       if (!Mic.usable()) { Sfx.pop(); return win(); }      // çevrimdışı yedek: kendin söyle ve onayla
@@ -1747,12 +1926,13 @@ function roundLetters(w, t) {
     });
     const line = placed ? parts.join('') : `<span class="pre">${w.text}</span>${slots}`;
     stageEl.innerHTML = `<div class="letters">
-      <div class="lw-top">${artHTML(w)}</div>
+      <div class="lw-top">${artHTML(w).replace(/<\/div>$/, '<span class="tap-hint">🔊</span></div>')}</div>
       <div class="slots${w.text.length > 14 ? ' long' : ''}">${line}</div>
       <div class="balloons">${letters.map((l, i) =>
         `<div class="bw" data-l="${l}"><div class="balloon" style="--c:${colors[(i + sp.length) % colors.length]};--d:-${i * .7}s">${l}</div><div class="string"></div></div>`).join('')}</div>
     </div>`;
     const blank = stageEl.querySelector('.blank');
+    stageEl.querySelector('.lw-top .art').onclick = () => { Sfx.pop(); TTS.say(w.text); };
     const gap = [...sp].map((c, i) => i === mi ? '_' : c).join(' ');
     const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<br><small style="letter-spacing:.2em;color:#5b6b80;white-space:nowrap;display:inline-block">${gap}</small>` });
     ask();
@@ -1770,8 +1950,8 @@ function roundLetters(w, t) {
             stageEl.querySelectorAll('.bw').forEach(n => n.dataset.locked = 1);
             node.querySelector('.balloon').classList.add('pop-out');
             node.style.opacity = '0';
-            blank.textContent = ans; blank.classList.remove('blank'); blank.classList.add('filled');
-            const from = centerOf(blank);
+            blank.textContent = ans; blank.classList.remove('blank'); blank.classList.add('filled', 'settle');
+            const from = centerOf(blank); sparkle(from.x, from.y);
             (async () => {
               bubble(sp); await TTS.say(sp);
               if (!alive(t)) return;
@@ -1803,6 +1983,7 @@ const Store = {
   key: 'pandalingo.v1',
   get() { try { return JSON.parse(localStorage.getItem(this.key)) || { best: {} }; } catch (_) { return { best: {} }; } },
   setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); this.save(s); },
+  set(o) { this.save({ ...this.get(), ...o }); },
   save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
 };
 const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
@@ -1971,7 +2152,7 @@ async function startMemory() {
   await new Promise(res => stageEl.querySelectorAll('.mcard').forEach(node => node.addEventListener('click', async () => {
     if (lock || node.classList.contains('open') || !alive(t)) return;
     const c = cards[node.dataset.k];
-    Sfx.pop(); node.classList.add('open'); open.push(node);
+    Sfx.flip(); node.classList.add('open'); open.push(node);
     TTS.say(words[c.i].text);
     if (open.length < 2) return;
     const [a, b] = open; open = [];
@@ -1980,7 +2161,7 @@ async function startMemory() {
       setPose('happy'); confetti(centerOf(b).x, centerOf(b).y, 24); Sfx.star();
       if (matched === words.length) { lock = true; await wait(900); res(); }
     } else {
-      lock = true; setPose('thinking');
+      lock = true; setPose('thinking'); Sfx.again();
       await wait(1100);
       a.classList.remove('open'); b.classList.remove('open'); lock = false; setPose('encourage');
     }
@@ -2015,6 +2196,9 @@ function init() {
     $('#playBtn').disabled = false;
   };
   $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
+  setMute(!!Store.get().sfxOff);
+  document.querySelectorAll('.mute-btn').forEach(b => b.onclick = () => { setMute(!Sfx.muted()); Sfx.pop(); });
+  document.addEventListener('touchstart', () => {}, { passive: true });   // iOS: :active basma efekti
   $('#mapBtn').onclick = () => { Sfx.pop(); goMap(); };
   $('#backBtn').onclick = () => { Sfx.pop(); renderThemes(); };
   $('#againBtn').onclick = () => { Sfx.pop(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
