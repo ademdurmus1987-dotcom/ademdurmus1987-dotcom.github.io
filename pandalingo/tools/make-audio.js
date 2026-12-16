@@ -5,7 +5,7 @@
  *   node tools/make-audio.js                 # eksik sesleri üret
  *   node tools/make-audio.js --list          # sadece seslendirilecek metinleri say
  *   node tools/make-audio.js --sample        # ses denemesi: audio/_samples/ altına birkaç örnek
- *   VOICE_EN=en-US-Chirp3-HD-Leda VOICE_TR=tr-TR-Chirp3-HD-Leda node tools/make-audio.js
+ *   VOICE_EN=en-US-Chirp3-HD-Aoede VOICE_TR=tr-TR-Chirp3-HD-Kore node tools/make-audio.js   # varsayılan sesler (yayındaki dosyalar bunlarla üretildi)
  *
  * API anahtarı koda yazılmaz: istek X-Goog-Api-Key başlığıyla gider, değeri ortam sağlar
  * (GOOGLE_TTS_KEY ortam değişkeni ya da ağ katmanındaki gizli anahtar).
@@ -19,8 +19,8 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'audio');
 const URL_GAME = process.env.GAME_URL || 'http://localhost:8765/';
 const VOICE = {
-  en: process.env.VOICE_EN || 'en-US-Chirp3-HD-Leda',
-  tr: process.env.VOICE_TR || 'tr-TR-Chirp3-HD-Leda',
+  en: process.env.VOICE_EN || 'en-US-Chirp3-HD-Aoede',
+  tr: process.env.VOICE_TR || 'tr-TR-Chirp3-HD-Kore',
 };
 const RATE = { en: +(process.env.RATE_EN || 0.85), tr: +(process.env.RATE_TR || 0.95) };
 const KEY = process.env.GOOGLE_TTS_KEY || 'injected-by-proxy';
