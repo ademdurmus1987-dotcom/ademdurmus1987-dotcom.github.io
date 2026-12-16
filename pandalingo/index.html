@@ -1332,7 +1332,7 @@ function roundFind(w, t) {
     const others = shuffle(LEVEL.words.filter(x => x !== w)).slice(0, SETTINGS.findOptions - 1);
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
-      `<div class="opt" data-i="${i}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
+      `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
     // aynı şekilli seçenek varsa ("Red Ball" / "Blue Ball") ya da görev siluetsizse soru işareti göster
     const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
     // Gölge ilk denemede gösterilmez (çocuk tahmin etmesin); bir yanlıştan sonra ipucu olur.
