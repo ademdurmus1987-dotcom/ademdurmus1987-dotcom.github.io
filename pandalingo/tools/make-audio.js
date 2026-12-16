@@ -1,0 +1,114 @@
+/**
+ * PandaLingo — hazır ses dosyalarını üretir (Google Cloud Text-to-Speech).
+ *
+ * Kullanım (pandalingo klasöründe, oyun http://localhost:8765 adresinde açıkken):
+ *   node tools/make-audio.js                 # eksik sesleri üret
+ *   node tools/make-audio.js --list          # sadece seslendirilecek metinleri say
+ *   node tools/make-audio.js --sample        # ses denemesi: audio/_samples/ altına birkaç örnek
+ *   VOICE_EN=en-US-Chirp3-HD-Leda VOICE_TR=tr-TR-Chirp3-HD-Leda node tools/make-audio.js
+ *
+ * API anahtarı koda yazılmaz: istek X-Goog-Api-Key başlığıyla gider, değeri ortam sağlar
+ * (GOOGLE_TTS_KEY ortam değişkeni ya da ağ katmanındaki gizli anahtar).
+ * Çıktı: audio/en/*.mp3, audio/tr/*.mp3 ve audio/manifest.json
+ */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'audio');
+const URL_GAME = process.env.GAME_URL || 'http://localhost:8765/';
+const VOICE = {
+  en: process.env.VOICE_EN || 'en-US-Chirp3-HD-Leda',
+  tr: process.env.VOICE_TR || 'tr-TR-Chirp3-HD-Leda',
+};
+const RATE = { en: +(process.env.RATE_EN || 0.85), tr: +(process.env.RATE_TR || 0.95) };
+const KEY = process.env.GOOGLE_TTS_KEY || 'injected-by-proxy';
+const args = new Set(process.argv.slice(2));
+
+/** Oyunun söyleyebileceği tüm metinleri oyunun kendisinden topla */
+async function collect() {
+  const { chromium } = require('playwright');
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.goto(URL_GAME);
+  const items = await p.evaluate(() => {
+    const out = [];
+    const add = (lang, text) => { if (text && String(text).trim()) out.push([lang, String(text).trim()]); };
+    for (const th of LEVELS) {
+      add('en', th.title);
+      for (const m of th.missions) {
+        add('en', m.title);
+        for (const w of m.words) { add('en', w.text); add('en', spellOf(w)); add('tr', w.tr); }
+      }
+    }
+    for (const [en, tr] of Object.values(GUIDE)) { add('en', en); add('tr', tr); }
+    PRAISE.en.forEach(x => add('en', x)); PRAISE.tr.forEach(x => add('tr', x));
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(l => add('en', l));
+    return out;
+  });
+  await b.close();
+  const seen = new Set();
+  return items.filter(([l, t]) => { const k = l + '|' + t; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+async function synth(lang, text, voice) {
+  const isLetter = /^[a-z]$/.test(text);
+  const body = {
+    input: { text: isLetter ? text.toUpperCase() + '.' : text },
+    voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: voice },
+    audioConfig: { audioEncoding: 'MP3', speakingRate: RATE[lang], sampleRateHertz: 24000 },
+  };
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY },
+      body: JSON.stringify(body),
+    });
+    if (r.ok) return Buffer.from((await r.json()).audioContent, 'base64');
+    const msg = await r.text();
+    if (r.status === 429 || r.status >= 500) { await new Promise(s => setTimeout(s, 1500 * attempt)); continue; }
+    throw new Error(`${r.status} ${msg.slice(0, 300)}`);
+  }
+  throw new Error('çok fazla yeniden deneme');
+}
+
+(async () => {
+  if (args.has('--sample')) {
+    const dir = path.join(OUT, '_samples'); fs.mkdirSync(dir, { recursive: true });
+    const voices = (process.env.SAMPLE_VOICES || 'en-US-Chirp3-HD-Leda,en-US-Chirp3-HD-Puck,tr-TR-Chirp3-HD-Leda,tr-TR-Chirp3-HD-Puck').split(',');
+    for (const v of voices) {
+      const lang = v.startsWith('tr') ? 'tr' : 'en';
+      const text = lang === 'tr' ? 'Süper! Şimdi sıra sende, sen söyle!' : 'Red Apple. Three Pencils. The cat is on the bed.';
+      fs.writeFileSync(path.join(dir, v + '.mp3'), await synth(lang, text, v));
+      console.log('örnek', v);
+    }
+    return;
+  }
+  const items = await collect();
+  const chars = items.reduce((n, [, t]) => n + t.length, 0);
+  console.log(`${items.length} metin, ${chars} karakter (en: ${items.filter(i => i[0] === 'en').length}, tr: ${items.filter(i => i[0] === 'tr').length})`);
+  if (args.has('--list')) return;
+
+  const manPath = path.join(OUT, 'manifest.json');
+  const manifest = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : {};
+  let made = 0, failed = 0;
+  for (const [lang, text] of items) {
+    const key = `${lang}|${text}`;
+    const name = crypto.createHash('sha1').update(`${VOICE[lang]}|${RATE[lang]}|${key}`).digest('hex').slice(0, 12) + '.mp3';
+    const rel = `audio/${lang}/${name}`;
+    const abs = path.join(ROOT, rel);
+    if (manifest[key] === rel && fs.existsSync(abs)) continue;
+    try {
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, await synth(lang, text, VOICE[lang]));
+      manifest[key] = rel; made++;
+      if (made % 20 === 0) { fs.writeFileSync(manPath, JSON.stringify(manifest, null, 1)); console.log(`… ${made}`); }
+    } catch (e) { failed++; console.error('HATA', key, e.message); if (failed >= 3 && !made) process.exit(1); }
+  }
+  // artık kullanılmayan dosyaları manifestten çıkar
+  const keep = new Set(items.map(([l, t]) => `${l}|${t}`));
+  for (const k of Object.keys(manifest)) if (!keep.has(k)) delete manifest[k];
+  fs.writeFileSync(manPath, JSON.stringify(manifest, null, 1));
+  console.log(`bitti: ${made} yeni, ${failed} hata, manifestte ${Object.keys(manifest).length}`);
+})();
