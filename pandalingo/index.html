@@ -660,7 +660,7 @@ const GUIDE = {
   choose:  ['Choose a game!', 'Bir oyun seç!'],
   tap:     ['Tap and listen!', 'Resimlere dokun ve dinle!'],
   play:    ["Let's play!", 'Hadi oynayalım!'],
-  again:   ["Hmm, let's try again!", 'Hımm, bir daha deneyelim!'],
+  again:   ["Let's try again!", 'Bir daha deneyelim!'],
   turn:    ['Your turn!', 'Şimdi sıra sende, sen söyle!'],
   sayBtn:  ['Say it out loud, then tap the green button!', 'Yüksek sesle söyle, sonra yeşil düğmeye dokun!'],
   listenA: ['Good try! Listen again.', 'İyi denedin! Bir daha dinle.'],
@@ -1001,6 +1001,11 @@ const Clips = {
     this.el.play().catch(() => {}).finally(() => { this.el.muted = false; });
   },
   stop() { if (this.el) { try { this.el.pause(); } catch (_) {} } },
+  /** Görevin seslerini arka planda indir: ilk dokunuşta bekleme olmasın */
+  warm(list) {
+    const seen = new Set();
+    list.forEach(([text, tr]) => { const src = this.map[this.key(text, tr)]; if (src && !seen.has(src)) { seen.add(src); fetch(src).catch(() => {}); } });
+  },
   /** true: bitti, false: araya başka ses girdi, null: dosya yok/çalınamadı */
   play(text, tr, isCurrent) {
     const src = this.map[this.key(text, tr)];
@@ -1009,10 +1014,12 @@ const Clips = {
     const el = this.el;
     return new Promise(res => {
       let done = false;
-      const fin = v => { if (done) return; done = true; el.onended = el.onerror = null; clearTimeout(to); res(v); };
+      const fin = v => { if (done) return; done = true; el.onended = el.onerror = el.onplaying = null; clearTimeout(to); res(v); };
       el.onended = () => fin(isCurrent());
       el.onerror = () => fin(null);
-      const to = setTimeout(() => fin(isCurrent()), 12000);
+      // 4 sn içinde başlamazsa (yavaş ağ / iOS takılması) cihaz sesine düş; başladıysa süresi kadar bekle
+      let to = setTimeout(() => { try { el.pause(); } catch (_) {} fin(null); }, 4000);
+      el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => fin(isCurrent()), ((el.duration || 8) + 1.5) * 1000); };
       el.src = src; el.currentTime = 0;
       el.play().catch(() => fin(null));
     });
@@ -1365,7 +1372,7 @@ async function stageExplore(t) {
       let fin = await TTS.say(w.text);
       if (fin && first && SETTINGS.sayTurkish && w.tr && (TTS.trVoice || Clips.has(w.tr, true))) { await wait(250); fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
       if (!alive(t)) return;
-      if (fin && first && seen.size === words.length) res();
+      if (fin && seen.size === words.length) res(); // son ses yarıda kesilse de bir sonraki dokunuş bitirir
     }));
   });
   if (!alive(t)) return;
@@ -1511,6 +1518,7 @@ function roundSpeak(w, t, isRetry = false) {
       }
       paint();
       if (await tryAgain(t)) prompt();
+      else if (alive(t) && !finished) { mic.classList.add('glow'); busy = false; }
     };
     paint();
     prompt();
@@ -1677,6 +1685,11 @@ async function startLevel(ti, mi) {
   $('#stages').innerHTML = STAGES.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
   show('game');
   setPose('idle');
+  Clips.ready.then(() => Clips.warm([
+    ...LEVEL.words.flatMap(w => [[w.text], [spellOf(w)], [w.tr, true]]),
+    ...Object.values(GUIDE).flatMap(([en, tr]) => [[en], [tr, true]]),
+    ...PRAISE.en.map(x => [x]), ...PRAISE.tr.map(x => [x, true]),
+  ]));
   for (let i = 0; i < STAGES.length; i++) {
     if (!alive(t)) return;
     document.querySelectorAll('.pill').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('done', k < i); });

@@ -410,8 +410,6 @@
  "tr|Resimlere dokun ve dinle!": "audio/tr/a91a0dd13b39.mp3",
  "en|Let's play!": "audio/en/a604f82f61e9.mp3",
  "tr|Hadi oynayalım!": "audio/tr/1804ffa7ecf9.mp3",
- "en|Hmm, let's try again!": "audio/en/b7f402201604.mp3",
- "tr|Hımm, bir daha deneyelim!": "audio/tr/0a768d476a61.mp3",
  "en|Your turn!": "audio/en/7765fd778354.mp3",
  "tr|Şimdi sıra sende, sen söyle!": "audio/tr/36c7bffbb17d.mp3",
  "en|Say it out loud, then tap the green button!": "audio/en/2172190c4564.mp3",
@@ -470,5 +468,7 @@
  "en|w": "audio/en/f60887d1cab2.mp3",
  "en|x": "audio/en/d0818ee01f47.mp3",
  "en|y": "audio/en/1ec38dd1f166.mp3",
- "en|z": "audio/en/95ae9653dad5.mp3"
+ "en|z": "audio/en/95ae9653dad5.mp3",
+ "en|Let's try again!": "audio/en/94ee3a05b7af.mp3",
+ "tr|Bir daha deneyelim!": "audio/tr/b4a6600e8ef2.mp3"
 }
