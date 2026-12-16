@@ -309,29 +309,10 @@ img{-webkit-user-drag:none}
 
 #done{flex-direction:row;align-items:center;justify-content:center;gap:5vw}
 #done .panda{height:66vh;aspect-ratio:.8}
-/* ödül: pandanın şapkası (Panda.hat konumlar) */
-.panda > .acc{pointer-events:none;z-index:2}
-.acc i{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-82%) rotate(var(--r,0deg));filter:drop-shadow(0 .4vmin .3vmin rgba(0,0,0,.25))}
-.newhat{display:none;margin:.4em 0 .2em;font-size:clamp(18px,3.4vmin,30px);font-weight:700;color:var(--green-d);animation:popIn .5s cubic-bezier(.3,1.6,.5,1) both}
-.newhat.show{display:block}
-.newhat span{font-size:1.8em;vertical-align:middle}
+/* video modu: hareket videodan gelir, CSS animasyonu kapalı */
+.panda.vid > *{animation:none!important}
 /* tekrar kartı */
 .lvl.review{background:#fff6d6;box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 0 0 .6vmin var(--yellow) inset}
-/* gardırop */
-#wardrobe{flex-direction:row;align-items:center;justify-content:center;gap:4vw;padding:2vh 3vw}
-#wardrobe .panda{height:62vh;aspect-ratio:.8;flex:none}
-#wardrobe .side{display:flex;flex-direction:column;align-items:center;gap:2vh;max-width:56vw}
-#wardrobe h2{margin:0;font-size:clamp(26px,5.4vmin,56px);text-align:center;line-height:1.1}
-#wardrobe h2 small{display:block;font-size:.45em;color:var(--ink2);font-weight:500}
-.hats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vmin}
-.hat{background:var(--card);border-radius:var(--radius);padding:1.4vmin 1vmin;text-align:center;box-shadow:0 1vmin 0 rgba(0,0,0,.08);min-width:14vmin;position:relative;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
-.hat .e{display:block;font-size:9vmin;line-height:1.15}
-.hat b{display:block;font-size:clamp(13px,2.2vmin,20px);color:var(--ink2);font-weight:600}
-.hat.locked .e{filter:grayscale(1) brightness(1.15);opacity:.35}
-.hat.locked::after{content:"🔒";position:absolute;top:1vmin;right:1vmin;font-size:3.4vmin}
-.hat.on{box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 0 0 .7vmin var(--green) inset}
-.hat:active{transform:scale(.95)}
-.mytotal{font-size:clamp(20px,3.8vmin,36px);font-weight:700;background:#fff;border-radius:999px;padding:.2em .9em;box-shadow:0 .6vh 0 rgba(0,0,0,.08)}
 /* hafıza oyunu */
 .memory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vmin;width:min(100%,92vmin);margin:auto}
 .mcard{aspect-ratio:1;border-radius:var(--radius);position:relative;perspective:600px;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
@@ -384,7 +365,7 @@ img{-webkit-user-drag:none}
   <div class="map-head">
     <button class="round-btn" id="backBtn" aria-label="Back">⬅️</button>
     <h2 id="mapTitle"></h2>
-    <button class="round-btn" id="hatBtn" aria-label="Hats">🎩</button>
+    <span class="spacer"></span>
   </div>
   <div class="levels scroll" id="levels"></div>
 </section>
@@ -417,7 +398,6 @@ img{-webkit-user-drag:none}
     <h2>You did it!</h2>
     <p class="tr">Harika iş çıkardın!</p>
     <div class="got">⭐ <span id="doneStars">0</span></div>
-    <div class="newhat" id="newHat"></div>
     <div class="row">
       <button class="pill-btn go" id="memBtn">🃏 Bonus</button>
       <button class="pill-btn" id="againBtn">🔁 Again</button>
@@ -427,16 +407,6 @@ img{-webkit-user-drag:none}
   </div>
 </section>
 
-<!-- GARDIROP (ödül şapkaları) -->
-<section id="wardrobe" class="screen">
-  <div class="panda" id="wardPanda" data-pose="happy"></div>
-  <div class="side">
-    <h2>My Hats <small>Şapkalarım</small></h2>
-    <div class="mytotal">⭐ <span id="wardStars">0</span></div>
-    <div class="hats" id="hats"></div>
-    <button class="round-btn" id="wardBack" aria-label="Back">⬅️</button>
-  </div>
-</section>
 
 <div id="rotate"><div class="ic">📱</div>Lütfen iPad'i yan çevir<br><small>Please turn your iPad sideways</small></div>
 <div id="fx"></div>
@@ -742,9 +712,7 @@ const GUIDE = {
   speak:   ['Listen and say it!', 'Dinle ve sen de söyle!'],
   letters: ['Find the missing letter!', 'Eksik harfi bul!'],
   review:  ["Let's practice the tricky words!", 'Hadi zor kelimeleri tekrar edelim!'],
-  newHat:  ['Wow! You got a new hat!', 'Vay! Yeni bir şapka kazandın!'],
   memory:  ['Find the pairs!', 'Eşlerini bul!'],
-  hats:    ['Choose a hat!', 'Bir şapka seç!'],
 };
 const PRAISE = {
   en: ['Great job!', 'Yes! You got it!', 'Awesome!', 'Super!', 'Well done!', 'Wow, amazing!'],
@@ -1008,39 +976,147 @@ const Panda = {
   set(node, pose) {
     if (!node) return;
     node.dataset.pose = pose;
+    if (PV.ok && node.closest('.screen.on')) { PV.attach(node, pose); return; }
+    node.classList.remove('vid');
     const src = this.imgs[pose];
     if (src) {
       let img = node.querySelector('img');
       if (!img) { node.innerHTML = '<img alt="panda" draggable="false">'; img = node.firstChild; }
       if (img.getAttribute('src') !== src) img.src = src;
     } else node.innerHTML = pandaSVG(pose);
-    this.hat(node);
     // animasyonu yeniden başlat
     [...node.children].forEach(c => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
   },
-  /** Başın tepesi (resim genişliği/yüksekliği oranı) ve eğim: her pozun PNG'sine göre ölçüldü */
-  HEAD: { idle: [.425, .075, -4], happy: [.49, .085, 0], thinking: [.53, .045, -10], encourage: [.48, .08, -3] },
-  hat(node) {
-    let acc = node.querySelector(':scope > .acc');
-    const id = Store.get().hat, h = HATS.find(x => x.id === id);
-    if (!h) { if (acc) acc.remove(); return; }
-    if (!acc) { acc = document.createElement('span'); acc.className = 'acc'; acc.innerHTML = '<i></i>'; node.appendChild(acc); }
-    const i = acc.firstChild; i.textContent = h.e;
-    const img = node.querySelector('img');
-    const place = () => {
-      const W = node.clientWidth, H = node.clientHeight; if (!W || !H) return;
-      const [hx, hy, r] = this.HEAD[node.dataset.pose] || this.HEAD.idle;
-      let rw = W, rh = H, ox = 0, oy = 0;
-      if (img && img.naturalWidth) { const k = Math.min(W / img.naturalWidth, H / img.naturalHeight); rw = img.naturalWidth * k; rh = img.naturalHeight * k; ox = (W - rw) / 2; oy = H - rh; }
-      else if (img) { img.addEventListener('load', place, { once: true }); }
-      i.style.left = (ox + hx * rw) + 'px'; i.style.top = (oy + hy * rh) + 'px';
-      i.style.fontSize = (rh * .24) + 'px'; i.style.setProperty('--r', r + 'deg');
-    };
-    place();
-  },
-  refreshHats() { document.querySelectorAll('.panda').forEach(n => this.hat(n)); },
 };
-addEventListener('resize', () => Panda.refreshHats());
+
+/* =====================================================================
+   PANDA VİDEOLARI — yeşili önceden silinmiş klipler (tools/make-video.py):
+   üst yarı renk, alt yarı saydamlık; WebGL birleştirir. Yüklenemezse PNG pozlar kalır.
+   ===================================================================== */
+const PV = {
+  ok: false, meta: null, urls: {}, node: null, base: 'idle', want: null,
+  vids: [], cur: null, nxt: null, mix: 1, mixStart: 0, talkN: 0, talkOff: null, raf: 0,
+  init() {
+    const v = document.createElement('video');
+    if (!window.WebGLRenderingContext || !v.canPlayType('video/mp4')) return;
+    this.ready = (async () => {
+      try {
+        const r = await fetch('vid/meta.json'); if (!r.ok) return;
+        this.meta = await r.json();
+        // klipleri blob olarak indir: Safari'de aralıklı istek sorunu olmaz, çevrimdışı önbelleğe de girer
+        await Promise.all(Object.entries(this.meta.clips).map(async ([k, c]) => {
+          const q = await fetch(c.src); if (!q.ok) throw new Error(k);
+          this.urls[k] = URL.createObjectURL(await q.blob());
+        }));
+        if (!this.setupGL()) return;
+        this.ok = true;
+        const n = document.querySelector('.screen.on .panda'); if (n) Panda.set(n, n.dataset.pose || 'idle');
+      } catch (e) { this.ok = false; }
+    })();
+  },
+  setupGL() {
+    const c = this.canvas = document.createElement('canvas');
+    c.width = this.meta.w; c.height = this.meta.h;
+    const gl = this.gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return false;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 uv;uniform sampler2D t0,t1;uniform float m;
+      vec4 px(sampler2D t){vec3 c=texture2D(t,vec2(uv.x,uv.y*.5)).rgb;float a=texture2D(t,vec2(uv.x,.5+uv.y*.5)).r;
+        a=clamp((a-.03)/.94,0.,1.);return vec4(c*a,a);}
+      void main(){gl_FragColor=mix(px(t0),px(t1),m);}`));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    this.tex = [0, 1].map(i => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      return t;
+    });
+    gl.uniform1i(gl.getUniformLocation(pr, 't0'), 0); gl.uniform1i(gl.getUniformLocation(pr, 't1'), 1);
+    this.uMix = gl.getUniformLocation(pr, 'm');
+    this.vids = [0, 1].map(() => {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+      return v;
+    });
+    return true;
+  },
+  /** poz → klip: bitiş ekranında kutlama, girişte el sallama */
+  clipFor(node, pose) {
+    if (node.id === 'donePanda') return 'celebrate';
+    if (node.id === 'startPanda') return 'hello';
+    return { happy: 'happy', thinking: 'thinking' }[pose] || 'idle';
+  },
+  attach(node, pose) {
+    if (this.node !== node || this.canvas.parentNode !== node) {
+      node.querySelectorAll(':scope > img, :scope > svg').forEach(e => e.remove());
+      node.prepend(this.canvas); this.node = node;
+    }
+    node.classList.add('vid');
+    this.base = this.clipFor(node, pose);
+    this.update();
+    this.loop();
+  },
+  /** konuşma: ses çalarken 'talk' klibi (yalnızca bekleme/teşvik pozunda) */
+  talk(on) {
+    if (!this.ok) return;
+    clearTimeout(this.talkOff);
+    if (on) { this.talking = true; this.update(); }
+    else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 350); // kelime araları titremesin
+  },
+  update() {
+    if (!this.ok || !this.node) return;
+    const name = this.talking && this.base === 'idle' ? 'talk' : this.base;
+    if (name === this.want) return;
+    this.want = name;
+    if (this.nxt) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; }
+    const free = this.vids.find(v => v !== (this.cur && this.cur.v) && v !== (this.nxt && this.nxt.v)) || this.vids[1];
+    const v = free, entry = { name, v };
+    v.loop = !!this.meta.clips[name].loop;
+    v.src = this.urls[name]; v.currentTime = 0;
+    const go = () => {
+      if (this.want !== name) return;
+      if (!this.cur) { this.cur = entry; this.mix = 1; return; }
+      this.nxt = entry; this.mixStart = performance.now();
+    };
+    v.addEventListener('playing', go, { once: true });
+    v.play().catch(() => {});
+  },
+  loop() {
+    if (this.raf) return;
+    const step = now => {
+      this.raf = 0;
+      if (!this.node || !this.node.closest('.screen.on') || document.hidden) return;
+      this.draw(now);
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  },
+  draw(now) {
+    const gl = this.gl; if (!this.cur) return;
+    let m = 0;
+    if (this.nxt) {
+      m = Math.min(1, (now - this.mixStart) / 160);
+      if (m >= 1) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; m = 0; }
+    }
+    const up = (i, v) => { if (v.readyState >= 2) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } };
+    up(0, this.cur.v);
+    if (this.nxt) up(1, this.nxt.v);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(this.uMix, m);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  },
+  pause() { this.vids.forEach(v => v.pause()); },
+  resume() { if (this.ok && this.cur) { this.cur.v.play().catch(() => {}); this.loop(); } },
+};
 const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
 
@@ -1092,8 +1168,15 @@ const Clips = {
     .then(m => { Clips.map = m || {}; Object.keys(Clips.map).forEach(k => Clips.langs.add(k.split('|')[0])); }),
   key: (text, tr) => (tr ? 'tr|' : 'en|') + String(text).trim(),
   has(text, tr) { return !!this.map[this.key(text, tr)]; },
+  mk() {
+    if (this.el) return this.el;
+    const el = this.el = new Audio(); el.preload = 'auto';
+    el.addEventListener('playing', () => { if (!el.muted) PV.talk(true); });
+    ['pause', 'ended', 'emptied', 'error'].forEach(ev => el.addEventListener(ev, () => PV.talk(false)));
+    return el;
+  },
   unlock() { // iOS: ilk dokunuşta ses öğesini aç
-    if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; }
+    this.mk();
     this.el.muted = true; this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
     this.el.play().catch(() => {}).finally(() => { this.el.muted = false; });
   },
@@ -1107,15 +1190,16 @@ const Clips = {
   play(text, tr, isCurrent) {
     const src = this.map[this.key(text, tr)];
     if (!src) return Promise.resolve(null);
-    if (!this.el) this.el = new Audio();
-    const el = this.el;
+    const el = this.mk();
     return new Promise(res => {
       let done = false;
       const fin = v => { if (done) return; done = true; el.onended = el.onerror = el.onplaying = null; clearTimeout(to); res(v); };
       el.onended = () => fin(isCurrent());
       el.onerror = () => fin(null);
       // 4 sn içinde başlamazsa (yavaş ağ / iOS takılması) cihaz sesine düş; başladıysa süresi kadar bekle
-      let to = setTimeout(() => { try { el.pause(); } catch (_) {} fin(null); }, 4000);
+      const giveUp = () => { try { el.pause(); } catch (_) {} fin(null); };
+      // hâlâ iniyorsa (cihaz meşgul / ağ yavaş) bir kez 3 sn daha bekle
+      let to = setTimeout(() => { if (el.readyState >= 1 || el.networkState === 2) to = setTimeout(giveUp, 3000); else giveUp(); }, 4000);
       el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => fin(isCurrent()), ((el.duration || 8) + 1.5) * 1000); };
       el.src = src; el.currentTime = 0;
       el.play().catch(() => fin(null));
@@ -1168,7 +1252,8 @@ const TTS = {
       u.rate = rate; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = 1;
       let done = false;
       const fin = () => { if (done) return; done = true; clearTimeout(to); res(id === this.seq); };
-      u.onend = fin; u.onerror = fin;
+      u.onstart = () => PV.talk(true);
+      u.onend = u.onerror = () => { PV.talk(false); fin(); };
       const to = setTimeout(fin, est + 2500); // iOS bazen onend göndermez
       speechSynthesis.speak(u);
     });
@@ -1713,23 +1798,9 @@ const Store = {
   key: 'pandalingo.v1',
   get() { try { return JSON.parse(localStorage.getItem(this.key)) || { best: {} }; } catch (_) { return { best: {} }; } },
   setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); this.save(s); },
-  set(o) { this.save({ ...this.get(), ...o }); Panda.refreshHats(); },
   save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
 };
 const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
-const totalStars = () => Object.values(Store.get().best).reduce((a, b) => a + b, 0);
-
-/** ÖDÜL: toplam yıldızla açılan şapkalar */
-const HATS = [
-  { id: 'cap',    e: '🧢', need: 10,  en: 'Cap' },
-  { id: 'bow',    e: '🎀', need: 25,  en: 'Bow' },
-  { id: 'flower', e: '🌸', need: 45,  en: 'Flower' },
-  { id: 'sun',    e: '👒', need: 70,  en: 'Sun Hat' },
-  { id: 'top',    e: '🎩', need: 100, en: 'Top Hat' },
-  { id: 'grad',   e: '🎓', need: 140, en: 'Smart Hat' },
-  { id: 'crown',  e: '👑', need: 190, en: 'Crown' },
-];
-const hatsFor = n => HATS.filter(h => n >= h.need);
 
 /** TEKRAR: zorlanılan kelimeler. Yanlışta 2 puan; başka bir oyundaki her temiz doğru 1 düşer, 0'da listeden çıkar. */
 const WORD_INDEX = {};
@@ -1761,7 +1832,8 @@ function reviewMission() {
 
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  requestAnimationFrame(() => Panda.refreshHats());   // gizli ekranda ölçülemeyen şapka yerini düzelt
+  const pn = document.querySelector(`#${id} .panda`);
+  if (pn && PV.ok) Panda.set(pn, pn.dataset.pose || 'idle');
 }
 function themeStats(th) {
   const best = Store.get().best; let got = 0, max = 0, done = 0;
@@ -1866,12 +1938,7 @@ async function runMission(mission) {
 async function finishLevel(t) {
   await wait(900); // son yıldızın uçması için
   if (!alive(t)) return;
-  const before = hatsFor(totalStars()).length;
   if (!LEVEL.review) Store.setBest(LEVEL.id, runStars);
-  const got = hatsFor(totalStars()).slice(before);
-  if (got.length) Store.set({ hat: got[got.length - 1].id });       // yeni şapkayı hemen tak
-  $('#newHat').innerHTML = got.length ? `New hat! Yeni şapka! <span>${got.map(h => h.e).join(' ')}</span>` : '';
-  $('#newHat').classList.toggle('show', !!got.length);
   $('#doneStars').textContent = runStars;
   $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
   $('#memBtn').style.display = LEVEL.words.length >= 4 ? '' : 'none';
@@ -1880,7 +1947,7 @@ async function finishLevel(t) {
   Sfx.fanfare();
   const burst = () => confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
-  if (await guideVoice('hooray') && got.length && alive(t)) guideVoice('newHat');
+  guideVoice('hooray');
 }
 
 /* =====================================================================
@@ -1918,30 +1985,7 @@ async function startMemory() {
   await guide('hooray', 'happy');
   if (!alive(t)) return;
   $('#memBtn').style.display = 'none';
-  $('#newHat').classList.remove('show');
   show('done');
-}
-
-/* =====================================================================
-   GARDIROP — şapka seç
-   ===================================================================== */
-function renderWardrobe() {
-  const n = totalStars(), cur = Store.get().hat;
-  $('#wardStars').textContent = n;
-  $('#hats').innerHTML = `<button class="hat${!cur ? ' on' : ''}" data-id="" style="--d:0ms"><span class="e">🐼</span><b>No hat</b></button>` +
-    HATS.map((h, i) => `<button class="hat${n < h.need ? ' locked' : ''}${cur === h.id ? ' on' : ''}" data-id="${h.id}" style="--d:${(i + 1) * 50}ms">
-      <span class="e">${h.e}</span><b>${n < h.need ? '⭐ ' + h.need : h.en}</b></button>`).join('');
-  $('#hats').querySelectorAll('.hat').forEach(b => b.onclick = () => {
-    const h = HATS.find(x => x.id === b.dataset.id);
-    if (h && n < h.need) { Sfx.pop(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-    Sfx.star(); Store.set({ hat: b.dataset.id || null });
-    renderWardrobe(); Panda.set($('#wardPanda'), 'happy');
-  });
-}
-function openWardrobe() {
-  TTS.stop(); renderWardrobe(); show('wardrobe');
-  Panda.set($('#wardPanda'), 'happy');
-  guideVoice('hats');
 }
 
 /* =====================================================================
@@ -1970,15 +2014,14 @@ function init() {
   $('#backBtn').onclick = () => { Sfx.pop(); renderThemes(); };
   $('#againBtn').onclick = () => { Sfx.pop(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
   $('#memBtn').onclick = () => { Sfx.pop(); startMemory(); };
-  $('#hatBtn').onclick = () => { Sfx.pop(); openWardrobe(); };
-  $('#wardBack').onclick = () => { Sfx.pop(); renderThemes(); };
   $('#nextLvlBtn').onclick = () => { Sfx.pop(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
 
   // kaydırma / yakınlaştırma kilidi
   ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag, .scroll')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) TTS.stop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { TTS.stop(); PV.pause(); } else PV.resume(); });
+  PV.init();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
