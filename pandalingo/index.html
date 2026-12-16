@@ -188,17 +188,17 @@ img{-webkit-user-drag:none}
 /* --- Aşama 1: Keşif --- */
 .explore{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2.6vmin;max-width:100%}
 .card{
-  width:min(17vw,28vh);background:var(--card);border-radius:var(--radius);padding:1.6vmin 1.6vmin .6vmin;
+  width:var(--cw,min(17vw,28vh));container-type:inline-size;background:var(--card);border-radius:var(--radius);padding:1.6vmin 1.6vmin .6vmin;
   box-shadow:0 1vmin 0 rgba(0,0,0,.08),0 1.6vmin 3vmin rgba(40,80,120,.1);position:relative;
   animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)
 }
 .card .label{
-  font-size:clamp(17px,3.4vmin,32px);font-weight:600;text-align:center;height:1.5em;line-height:1.5em;
+  font-size:clamp(11px,14.5cqw,32px);font-weight:600;text-align:center;height:1.5em;line-height:1.5em;
   opacity:0;transform:translateY(.3em);transition:all .35s;white-space:nowrap
 }
-.card .label.long{margin-top:.6vmin;font-size:clamp(13px,2.4vmin,22px);white-space:normal;height:2.6em;line-height:1.3em;display:grid;place-items:center}
+.card .label.long{margin-top:.6vmin;font-size:clamp(10px,10.5cqw,22px);white-space:normal;height:2.6em;line-height:1.3em;display:grid;place-items:center}
 .card.seen .label{opacity:1;transform:none;animation:glow 1.4s ease-out}
-.card .tr{font-size:clamp(12px,2.1vmin,19px);font-weight:500;color:#7a8794;text-align:center;line-height:1.25;min-height:1.25em;opacity:0;transition:opacity .35s .15s}
+.card .tr{font-size:clamp(9px,9.5cqw,19px);font-weight:500;color:#7a8794;text-align:center;line-height:1.25;min-height:1.25em;opacity:0;transition:opacity .35s .15s}
 .card.seen .tr{opacity:1}
 #bubble small.tr{display:block;font-size:.62em;font-weight:500;color:#7a8794;margin-top:.3em}
 .speak .tr{font-size:clamp(15px,2.8vmin,26px);color:#7a8794;text-align:center;margin-top:.4vmin}
@@ -418,6 +418,7 @@ const SETTINGS = {
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
   showTurkish: true,   // Keşif ve Telaffuz'da Türkçe anlamı göster
+  guideTurkish: true,  // pandanın yönlendirme/övgü cümleleri Türkçe (öğrenilen kelimeler hep İngilizce)
   sayTurkish: true,    // Keşif'te ilk dokunuşta İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
 };
 
@@ -653,7 +654,30 @@ const LEVELS = [
   },
 ];
 
-const PRAISE = ['Great job!','Yes! You got it!','Awesome!','Super!','Well done!','Wow, amazing!'];
+/** Pandanın yönlendirme cümleleri: [İngilizce, Türkçe]. SETTINGS.guideTurkish ile dil seçilir. */
+const GUIDE = {
+  hello:   ["Hello! I'm Panda. Let's play!", 'Merhaba! Ben Panda. Hadi oynayalım!'],
+  choose:  ['Choose a game!', 'Bir oyun seç!'],
+  tap:     ['Tap and listen!', 'Resimlere dokun ve dinle!'],
+  play:    ["Let's play!", 'Hadi oynayalım!'],
+  again:   ["Hmm, let's try again!", 'Hımm, bir daha deneyelim!'],
+  turn:    ['Your turn!', 'Şimdi sıra sende, sen söyle!'],
+  sayBtn:  ['Say it out loud, then tap the green button!', 'Yüksek sesle söyle, sonra yeşil düğmeye dokun!'],
+  listenA: ['Good try! Listen again.', 'İyi denedin! Bir daha dinle.'],
+  later:   ["Let's try this one again later!", 'Bunu birazdan yine deneyeceğiz!'],
+  okNext:  ["That's okay! We'll practice it again.", 'Sorun değil! Bunu yine çalışırız.'],
+  hooray:  ['Hooray! You did it! Great job!', 'Yaşasın! Başardın! Aferin sana!'],
+  explore: ["Let's explore!", 'Hadi keşfedelim!'],
+  find:    ['Listen and find!', 'Dinle ve bul!'],
+  speak:   ['Listen and say it!', 'Dinle ve sen de söyle!'],
+  letters: ['Find the missing letter!', 'Eksik harfi bul!'],
+};
+const PRAISE = {
+  en: ['Great job!', 'Yes! You got it!', 'Awesome!', 'Super!', 'Well done!', 'Wow, amazing!'],
+  tr: ['Süper!', 'Aferin sana!', 'Harikasın!', 'Çok güzel!', 'Bravo!', 'Müthiş!', 'Evet, buldun!'],
+};
+/** Türkçe yönlendirme açık ve cihazda Türkçe ses varsa true */
+const guideTr = () => SETTINGS.guideTurkish && !!(TTS.trVoice || !TTS.ok);
 
 /* =====================================================================
    YARDIMCILAR
@@ -1157,7 +1181,18 @@ const alive = t => t === RUN;
 async function pandaSay(text, pose = 'idle', opt = {}) {
   setPose(pose);
   if (opt.html !== false) bubble(opt.html || text, opt.kind);
-  return TTS.say(opt.speak || text);
+  return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: 1.05 } : {});
+}
+/** Yönlendirme cümlesi söyle (GUIDE anahtarı ya da [en,tr]) */
+function guide(key, pose = 'encourage', opt = {}) {
+  const [en, tr] = Array.isArray(key) ? key : GUIDE[key];
+  const useTr = guideTr();
+  return pandaSay(useTr ? tr : en, pose, { ...opt, tr: useTr });
+}
+/** Sadece ses (balon değişmeden) */
+function guideVoice(key) {
+  const [en, tr] = GUIDE[key]; const useTr = guideTr();
+  return TTS.say(useTr ? tr : en, useTr ? { tr: true, rate: 0.95, pitch: 1.05 } : {});
 }
 
 /** Doğru cevap: mutlu panda + konfeti + melodi + yıldız */
@@ -1166,14 +1201,15 @@ async function success(t, from) {
   setPose('happy'); Sfx.success();
   confetti(from ? from.x : pc.x, from ? from.y : pc.y - 60);
   addStar(from || pc);
-  await pandaSay(pick(PRAISE), 'happy');
+  const useTr = guideTr();
+  await pandaSay(pick(useTr ? PRAISE.tr : PRAISE.en), 'happy', { tr: useTr });
   if (alive(t)) setPose('idle');
 }
 /** Yanlış cevap: CEZA YOK — nesne sallanır, adını söyler, panda nazikçe tekrar ister */
 async function tryAgain(t, node, name) {
   if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
   if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
-  return (await pandaSay("Hmm, let's try again!", 'thinking')) && alive(t);
+  return (await guide('again', 'thinking')) && alive(t);
 }
 
 /* =====================================================================
@@ -1236,7 +1272,18 @@ const nextButton = (label = '▶') => new Promise(res => {
   b.className = 'next-btn'; b.textContent = label; b.setAttribute('aria-label', 'Next');
   b.onclick = () => { Sfx.pop(); res(); };
   stageEl.appendChild(b);
+  fitExplore();
 });
+/** Keşif kartlarını küçük ekranlarda (telefon) alana sığacak kadar küçültür */
+function fitExplore() {
+  const ex = stageEl.querySelector('.explore'); if (!ex) return;
+  ex.style.removeProperty('--cw');
+  const others = [...stageEl.children].filter(c => c !== ex).reduce((h, c) => h + c.offsetHeight + 16, 0);
+  const avail = stageEl.clientHeight - others - 8;
+  let w = ex.querySelector('.card').offsetWidth;
+  for (let i = 0; i < 20 && ex.offsetHeight > avail && w > 64; i++) { w *= 0.93; ex.style.setProperty('--cw', w + 'px'); }
+}
+addEventListener('resize', () => fitExplore());
 
 /* 1) KEŞİF — dokun, dinle, metni gör */
 async function stageExplore(t) {
@@ -1245,7 +1292,8 @@ async function stageExplore(t) {
   hint('Resimlere dokun ve dinle 👆');
   stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
     `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish ? `<div class="tr">${w.tr}</div>` : ''}<span class="tick">✓</span></button>`).join('')}</div>`;
-  pandaSay('Tap and listen!', 'idle');
+  fitExplore();
+  guide('tap', 'idle');
   const seen = new Set();
   await new Promise(res => {
     stageEl.querySelectorAll('.card').forEach(card => card.addEventListener('click', async () => {
@@ -1263,7 +1311,7 @@ async function stageExplore(t) {
   if (!alive(t)) return;
   await success(t);
   if (!alive(t)) return;
-  pandaSay("Let's play!", 'encourage');
+  guide('play');
   hint('');
   await nextButton('▶ Next');
 }
@@ -1284,10 +1332,12 @@ function roundFind(w, t) {
     const others = shuffle(LEVEL.words.filter(x => x !== w)).slice(0, SETTINGS.findOptions - 1);
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
-      `<div class="opt" data-i="${i}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
+      `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
     // aynı şekilli seçenek varsa ("Red Ball" / "Blue Ball") ya da görev siluetsizse soru işareti göster
     const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
-    const thought = () => bubble(`${silOk ? artHTML(w, true) : '<div class="qmark">❓</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
+    // Gölge ilk denemede gösterilmez (çocuk tahmin etmesin); bir yanlıştan sonra ipucu olur.
+    let wrong = 0;
+    const thought = () => bubble(`${silOk && wrong > 0 ? artHTML(w, true) : '<div class="qmark">👂</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
     const ask = async () => {
       setPose('encourage'); thought();
       bubbleEl.querySelector('.replay').onclick = () => { Sfx.pop(); TTS.say(w.text); };
@@ -1305,10 +1355,11 @@ function roundFind(w, t) {
             finished = true;
             stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
             flyTo(node, gamePanda());
-            bubble(w.text);
+            bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
             success(t).then(() => alive(t) && res());
             return true;
           }
+          wrong++;
           tryAgain(t, node, o.text).then(go => go && !finished && ask());
           return false;
         },
@@ -1320,15 +1371,18 @@ function roundFind(w, t) {
 
 /* 3) SÖYLE — mikrofon (SpeechRecognition) ya da "Dinle ve Tekrar Et" yedeği */
 async function stageSpeak(t) {
-  const words = LEVEL.words;
-  for (let r = 0; r < words.length; r++) {
+  const queue = LEVEL.words.map(w => ({ w, retry: false }));
+  for (let r = 0; r < queue.length; r++) {
     if (!alive(t)) return;
-    setRounds(r, words.length);
-    await roundSpeak(words[r], t);
+    setRounds(r, queue.length);
+    const ok = await roundSpeak(queue[r].w, t, queue[r].retry);
+    if (!alive(t)) return;
+    // söyleyemediği kelime aşamanın sonunda bir kez daha gelir
+    if (!ok && !queue[r].retry) queue.push({ w: queue[r].w, retry: true });
   }
-  setRounds(words.length, words.length);
+  setRounds(queue.length, queue.length);
 }
-function roundSpeak(w, t) {
+function roundSpeak(w, t, isRetry = false) {
   return new Promise(async res => {
     stageEl.innerHTML = `<div class="speak">
       <div class="hero">${artHTML(w)}</div>
@@ -1355,14 +1409,14 @@ function roundSpeak(w, t) {
       if (!(await pandaSay(w.text, 'encourage')) || !alive(t)) { busy = false; return; }
       await wait(150);
       if (!alive(t) || finished) return;
-      await pandaSay('Your turn!', 'encourage', { html: `${w.text} 🗣️` });
+      await guide('turn', 'encourage', { html: `${w.text} 🗣️` });
       if (!alive(t) || finished) return;
       mic.classList.add('glow'); busy = false;
     };
     const win = async () => {
       finished = true; busy = true; mic.classList.remove('glow', 'listening');
       await success(t, centerOf(mic));
-      if (alive(t)) res();
+      if (alive(t)) res(true);
     };
 
     ear.onclick = async () => { if (busy) return; Sfx.pop(); busy = true; await pandaSay(w.text, 'encourage'); busy = false; };
@@ -1379,17 +1433,20 @@ function roundSpeak(w, t) {
       if (r.ok) return win();
       if (r.fallback) {                                       // izin yok / internet yok → yedek moda geç
         Mic.mode = 'fallback'; paint();
-        await pandaSay('Say it out loud, then tap the green button!', 'encourage', { html: `${w.text} 🗣️ ✅` });
+        await guide('sayBtn', 'encourage', { html: `${w.text} 🗣️ ✅` });
         mic.classList.add('glow'); busy = false; return;
       }
       tries++;
       stageEl.querySelectorAll('.tries i').forEach((d, i) => d.classList.toggle('used', i < tries));
-      if (tries >= SETTINGS.speakTries) {                     // 2 deneme kuralı: moral bozmadan geç
+      if (tries >= SETTINGS.speakTries) {                     // 2 deneme bitti: yıldız YOK, moral bozmadan geç
         finished = true;
-        const from = centerOf(mic);
-        setPose('encourage'); Sfx.success(); confetti(from.x, from.y, 26); addStar(from);
-        await pandaSay('Great effort!', 'happy');
-        if (alive(t)) { setPose('idle'); res(); }
+        await guide('listenA', 'encourage', { html: `${w.text} 👂` });
+        if (!alive(t)) return;
+        await pandaSay(w.text, 'encourage');
+        if (!alive(t)) return;
+        await wait(200);
+        await guide(isRetry ? 'okNext' : 'later', 'encourage', { html: `${w.text} 💪` });
+        if (alive(t)) { setPose('idle'); res(false); }
         return;
       }
       paint();
@@ -1474,10 +1531,10 @@ function roundLetters(w, t) {
 }
 
 const STAGES = [
-  { icon: '🔍', en: 'Explore',       tr: 'Keşfet',      line: "Let's explore!",          fn: stageExplore },
-  { icon: '👂', en: 'Listen & Find', tr: 'Dinle ve Bul', line: 'Listen and find!',        fn: stageFind },
-  { icon: '🎤', en: 'Say It',        tr: 'Söyle',       line: 'Listen and say it!',      fn: stageSpeak },
-  { icon: '🔤', en: 'Letters',       tr: 'Harfler',     line: 'Find the missing letter!', fn: stageLetters },
+  { icon: '🔍', en: 'Explore',       tr: 'Keşfet',      line: 'explore', fn: stageExplore },
+  { icon: '👂', en: 'Listen & Find', tr: 'Dinle ve Bul', line: 'find', fn: stageFind },
+  { icon: '🎤', en: 'Say It',        tr: 'Söyle',       line: 'speak', fn: stageSpeak },
+  { icon: '🔤', en: 'Letters',       tr: 'Harfler',     line: 'letters', fn: stageLetters },
 ];
 
 /* =====================================================================
@@ -1533,7 +1590,7 @@ function renderMissions(ti) {
 function goMap() {
   RUN++; TTS.stop(); hideBubble();
   if (LEVEL) renderMissions(LEVEL._t); else renderThemes();
-  TTS.say('Choose a game!');
+  guideVoice('choose');
 }
 /** Sıradaki görev: aynı temada bir sonraki, yoksa sonraki temanın ilki */
 function nextOf(ti, mi) {
@@ -1547,7 +1604,7 @@ async function showStageCard(s) {
   c.querySelector('b').textContent = s.en;
   c.querySelector('i').textContent = s.tr;
   c.classList.add('show');
-  await pandaSay(s.line, 'encourage');
+  await guide(s.line);
   await wait(300);
   c.classList.remove('show');
 }
@@ -1583,7 +1640,7 @@ async function finishLevel(t) {
   Sfx.fanfare();
   const burst = () => confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
-  TTS.say('Hooray! You did it! Great job!');
+  guideVoice('hooray');
 }
 
 /* =====================================================================
@@ -1604,7 +1661,7 @@ function init() {
     await Mic.init();
     await Panda.ready;
     renderThemes();
-    TTS.say("Hello! I'm Panda. Let's play!");
+    guideVoice('hello');
     $('#playBtn').disabled = false;
   };
   $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
