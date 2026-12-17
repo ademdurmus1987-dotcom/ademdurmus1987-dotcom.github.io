@@ -75,3 +75,7 @@
 #skills .recovered{color:#12639c}
 #skills .miss{color:#93500a}
 @media(max-width:600px){#progressBtn{padding:5px 8px;font-size:13px}#map:has(#backBtn.hide) h2{font-size:17px}}
+
+#skills .dueDate{color:#00694e;font-weight:700}
+#levels .lvl.review{background:linear-gradient(#fffefa,#ffe29a);outline:2px solid #ec9614}
+#levels .lvl.review .tnum{position:static;display:block}
