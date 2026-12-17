@@ -689,3 +689,21 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
 .card:has(.illustrated) .label{align-self:end}
 .card:has(.illustrated) .tr{align-self:start}
 }
+
+#start.greeting{gap:2vw;text-align:center}
+.greeting .logo{font-size:min(8vw,9vh);white-space:nowrap}
+.greeting>div:last-child{width:51vw}
+.greeting .sub{margin:4vh 0;color:#254360;font-size:min(3.4vw,4.5vh)}
+.greeting strong{display:block;overflow-wrap:anywhere;font-size:1.32em;color:#115174;margin-bottom:.25em;text-shadow:0 .05em white}
+.greeting #playBtn{font-size:min(5vw,6vh)}
+.greeting .note{font-size:min(2.3vw,2.8vh);color:#24455c}
+@media(orientation:portrait){
+ #start.greeting{flex-direction:column}
+ #start.greeting .panda{height:38dvh;translate:0}
+ .greeting>div:last-child{width:94vw}
+ .greeting .logo{font-size:12vw}
+ .greeting .sub{font-size:5vw;margin:2vh 0}
+ .greeting #playBtn{font-size:7vw}
+ .greeting .note{font-size:3.6vw}
+}
+.skipWelcome{position:absolute;right:max(3vw,env(safe-area-inset-right));top:max(3vh,env(safe-area-inset-top));padding:.55em 1em;border-radius:2em;background:#ffffffcf;color:#194d6b;font-size:clamp(18px,3vh,30px);font-weight:600;min-height:44px}

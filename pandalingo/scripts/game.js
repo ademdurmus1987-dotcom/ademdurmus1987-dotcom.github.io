@@ -16,7 +16,7 @@ const PANDA_IMAGES = {
 const SETTINGS = {
   lang: 'en-US',
   rate: 0.82,          // çocuk hızı
-  pitch: 1.17,
+  pitch: 0.98,
   findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
@@ -1024,36 +1024,9 @@ function setMute(off) {
 // Pitch-shift short mono speech grains, aligning overlaps to preserve duration.
 const PandaVoice = {
   cache:new Map(),
-  shape(ctx,input){
-    const x=input.getChannelData(0), n=x.length, rate=input.sampleRate;
-    const out=ctx.createBuffer(1,n,rate), y=out.getChannelData(0);
-    const hop=Math.round(rate*.024), blend=Math.round(rate*.012);
-    const radius=Math.round(rate*.005), stride=Math.max(1,Math.round(rate/12000));
-    for(let i=0;i<n;i+=hop){
-      const ratio=1.155+.024*Math.sin(2*Math.PI*i/(rate*.68))+.036*Math.sin(Math.PI*i/n);
-      let start=i, best=-Infinity;
-      if(i && i+blend*ratio+radius<n){
-        for(let k=i-radius;k<=i+radius;k+=stride){
-          let xy=0,xx=1e-8;
-          for(let j=0;j<blend;j+=stride*2){
-            const a=x[k+Math.floor(j*ratio)];
-            xy+=a*y[i+j];xx+=a*a;
-          }
-          const score=xy/Math.sqrt(xx)-.0003*Math.abs(k-i)/radius;
-          if(score>best){best=score;start=k;}
-        }
-      }
-      for(let j=0;j<hop+blend && i+j<n;j++){
-        const pos=start+j*ratio, k=Math.floor(pos);
-        const v=k+1<n?x[k]+(x[k+1]-x[k])*(pos-k):0;
-        const fade=i && j<blend ? .5-.5*Math.cos(Math.PI*j/blend):1;
-        y[i+j]+=fade*(v-y[i+j]);
-      }
-    }
-    return out;
-  },
   async play(src,current){
     const ctx=Sfx.ctx;
+    if(ctx && ctx.state!=='running') await Promise.race([ctx.resume(),wait(300)]);
     if(ctx?.state!=='running')return null;
     let buf=this.cache.get(src);
     if(!buf){
@@ -1061,22 +1034,31 @@ const PandaVoice = {
       if(!response.ok || !current())return null;
       const raw=await ctx.decodeAudioData(await response.arrayBuffer());
       if(!current() || raw.duration>15)return null;
-      buf=this.shape(ctx,raw);
+      buf=raw;
       if(this.cache.size>=16)this.cache.delete(this.cache.keys().next().value);
       this.cache.set(src,buf);
     }
     if(!current() || ctx.state!=='running')return null;
     return new Promise(resolve=>{
       const node=ctx.createBufferSource(), warmth=ctx.createBiquadFilter();
-      node.buffer=buf;warmth.type='highshelf';warmth.frequency.value=5300;warmth.gain.value=-2;
-      node.connect(warmth);warmth.connect(ctx.destination);
+      // Oyun V2: 22400/24000 pitch, soft upper mids and treble.
+      node.buffer=buf;
+      node.playbackRate.value=22400/24000;
+      const filter=(type,hz,gain)=>{
+        const band=ctx.createBiquadFilter();
+        band.type=type;band.frequency.value=hz;band.gain.value=gain;
+        return band;
+      };
+      warmth.type='highshelf';warmth.frequency.value=5100;warmth.gain.value=-4.5;
+      node.connect(filter('peaking',480,1.5)).connect(filter('peaking',3300,-2.2))
+        .connect(warmth).connect(ctx.destination);
       const stop=()=>{
         if(this.stop!==stop)return;
         this.stop=null;node.onended=null;clearTimeout(timer);
         try{node.stop()}catch{}
         node.disconnect();warmth.disconnect();PV.talk(false);resolve(current());
       };
-      const timer=setTimeout(stop,buf.duration*1000+1200);
+      const timer=setTimeout(stop,buf.duration/node.playbackRate.value*1000+1200);
       node.onended=stop;node.start();this.stop=stop;PV.talk(true);
     });
   }
@@ -1199,7 +1181,7 @@ const TTS = {
         res(id === this.seq);
       };
       this.cancelSpeech = () => fin();
-      u.onstart = () => { if (!done && id === this.seq) PV.talk(true); };
+      u.onstart = () => { if (!done && id === this.seq) PV.talk(true); if(!done && id===this.seq)opt.onSpeaking?.(); };
       u.onend = () => fin();
       u.onerror = () => fin(true);
       const to = setTimeout(() => { fin(true); speechSynthesis.cancel(); }, est + 2500);
@@ -1265,7 +1247,7 @@ const Mic = {
       let rec;
       try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
       rec.lang = SETTINGS.lang; rec.interimResults = false;
-      rec.maxAlternatives = 1; rec.continuous = false;
+      rec.maxAlternatives = 3; rec.continuous = false;
       let finished=false, timer;
       const finish = (err=null, heard=[]) => {
         if(finished) return;
@@ -1285,8 +1267,8 @@ const Mic = {
       };
       rec.onresult=e=>{
         const result=e.results[e.resultIndex || 0];
-        const text=result?.[0]?.transcript?.trim();
-        if(result?.isFinal !== false && text) finish(null,[text]);
+        const choices=Array.from(result || [], a=>a.transcript?.trim()).filter(Boolean);
+        if(result?.isFinal !== false && choices.length) finish(null,choices);
       };
       rec.onerror=e=>finish(e.error);
       rec.onend=()=>finish('no-speech');
@@ -2487,6 +2469,62 @@ function installTouchFeedback() {
   }, {passive:true});
 }
 installTouchFeedback();
+function welcome(){
+  const fragment=new URLSearchParams(location.hash.slice(1));
+  const clean=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/[^\p{L} '-]/gu,'').slice(0,28);
+  let name=clean(fragment.get('ad'));
+  try {
+    if(fragment.has('ad')){
+      localStorage.setItem('pl.welcome',name);
+      history.replaceState(null,'',location.pathname+location.search);
+    } else name=clean(localStorage.getItem('pl.welcome'));
+  } catch {}
+  const hello='Hoş geldin, '+(name||'arkadaşım')+'!';
+  const start=$('#start'), btn=$('#playBtn'), note=$('#start .note');
+  start.classList.add('greeting');
+  $('#start .sub').innerHTML='<strong></strong>Hadi İngilizce öğrenelim!';
+  $('#start strong').textContent=hello;
+  if(!TTS.ok)btn.style.visibility='hidden';
+  btn.textContent='Dinle';
+  btn.setAttribute('aria-label','Karşılamayı dinle');
+  note.textContent='Ana sayfa birazdan açılacak';
+  const unlock=()=>{
+    try{ Sfx.init(); }catch{}
+    try{ Clips.unlock(); }catch{}
+    try{ TTS.unlock(); }catch{}
+  };
+  // The first lesson tap may be the first gesture after automatic entry.
+  document.addEventListener('click',unlock,{capture:true,once:true});
+  let finished=false;
+  function enter(){
+    if(finished)return;
+    finished=true;clearTimeout(timer);TTS.stop();renderThemes();
+  }
+  const skip=document.createElement('button');
+  skip.className='skipWelcome';skip.textContent='Geç ›';skip.onclick=enter;
+  start.append(skip);
+  let timer=setTimeout(enter,5200);
+  const phrase=hello+' Hadi İngilizce öğrenelim!';
+  if(TTS.ok){
+    try{
+      TTS.pickVoice();
+      TTS.say(phrase,{tr:true,rate:.94,onSpeaking:()=>{
+        if(finished || btn.dataset.playing)return;
+        btn.dataset.playing='yes';
+        btn.style.visibility='hidden';
+        clearTimeout(timer);timer=setTimeout(enter,6500);
+      }}).then(ok=>{if(ok && btn.dataset.playing && !finished)enter();});
+    }catch{}
+  }
+  btn.onclick=()=>{
+    if(btn.dataset.playing || !TTS.ok)return enter();
+    btn.dataset.playing='yes';
+    btn.style.visibility='hidden';
+    clearTimeout(timer);timer=setTimeout(enter,7000);
+    TTS.say(hello+' Hadi İngilizce öğrenelim!',{tr:true,rate:.94})
+      .then(enter,enter);
+  };
+}
 function init() {
   Learning.mount();
   Haptics.mount();
@@ -2532,7 +2570,6 @@ function init() {
     } else {
       renderThemes();
       TTS.stop();
-      TTS.say(GUIDE.hello[1],{tr:true,rate:.95});
     }
     $('#playBtn').disabled = false;
   };
@@ -2552,6 +2589,8 @@ function init() {
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Mic.stop(); Sfx.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
   PV.init();
+  const params=new URLSearchParams(location.search);
+  if(!['practice','lesson','scene'].some(k=>params.has(k))) welcome();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
 }
