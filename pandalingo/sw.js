@@ -1,5 +1,5 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v32';
+const CACHE = 'pandalingo-v31';
 const CORE = ['./audio/tr/a237f7b9d2ea.mp3','./art/studio-0.webp','./art/studio-1.webp',
   ...'market supplies closet neighbors welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
