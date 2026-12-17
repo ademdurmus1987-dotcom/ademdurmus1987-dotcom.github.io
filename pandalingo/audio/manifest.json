@@ -239,8 +239,6 @@
  "tr|Hayvanat bahçesi": "audio/tr/ef187e80d643.mp3",
  "en|Let's go to the park!": "audio/en/f4ad2b372af8.mp3",
  "tr|Hadi parka gidelim!": "audio/tr/3431530bdd3e.mp3",
- "en|Hello! I'm Panda. Let's play!": "audio/en/d20b0bbeee99.mp3",
- "tr|Merhaba! Ben Panda. Hadi oynayalım!": "audio/tr/aaa6d4c01274.mp3",
  "en|Choose a game!": "audio/en/b3b295ae2517.mp3",
  "tr|Bir oyun seç!": "audio/tr/e9e949861d8a.mp3",
  "en|Tap and listen!": "audio/en/7a785020961a.mp3",
@@ -708,5 +706,7 @@
  "tr|Bisiklet": "audio/tr/cb6b80b83e42.mp3",
  "en|Park": "audio/en/d3ea5c3c80b2.mp3",
  "tr|Park": "audio/tr/607e184be20c.mp3",
- "en|Zoo": "audio/en/98088daa5783.mp3"
+ "en|Zoo": "audio/en/98088daa5783.mp3",
+ "en|Hi, friend! I'm PandaLingo. Let's learn English together!": "audio/en/94a66904b863.mp3",
+ "tr|Merhaba arkadaşım! Ben PandaLingo. Hadi birlikte İngilizce öğrenelim!": "audio/tr/a237f7b9d2ea.mp3"
 }
