@@ -1344,7 +1344,7 @@ function guideVoice(key) {
 /** Doğru cevap: mutlu panda + konfeti + melodi + yıldız */
 async function success(t, from) {
   const pc = centerOf(gamePanda());
-  setPose('happy'); Sfx.playSuccess();
+  setPose('happy'); Haptics.play('success'); Sfx.playSuccess();
   confetti(from ? from.x : pc.x, from ? from.y : pc.y - 60);
   addStar(from || pc);
   const useTr = guideTr();
@@ -2038,7 +2038,7 @@ function openTalk(ti){
       b.onclick=()=>{
         const ok=free||answer===choices[0];
         if(!ok){Sfx.playTryAgain();info.textContent='Resme tekrar bak ve dinle.';ask.onclick();return;}
-        Sfx.playSuccess();TTS.say(answer);b.classList.add('picked');
+        Haptics.play('success'); Sfx.playSuccess();TTS.say(answer);b.classList.add('picked');
         info.textContent='Şimdi sen de sesli söyle!';
         d.querySelectorAll('.replies button').forEach(el=>el.disabled=true);
         next.hidden=false;
@@ -2085,7 +2085,7 @@ function openScene(key){
     Store.set({activities:{...records,[key]:record}});
   }
   function finish(){
-    TTS.stop();Sfx.playFanfare();Panda.set(panda,'happy');
+    TTS.stop();Haptics.play('finish'); Sfx.playFanfare();Panda.set(panda,'happy');
     saveScene(true);
     rack.replaceChildren();goal.hidden=true;panda.classList.remove('activeGoal');
     el('scenePrompt').innerHTML='<strong>Harika! Turu tamamladın.</strong><small>İlk denemede ipucusuz: '+first+' / '+order.length+'</small><div class="sceneActions"><button class="reviewScene">Pekiştir · '+pending.size+' kelime</button><button class="replayScene">Tam tur</button></div>';
@@ -2138,7 +2138,7 @@ function openScene(key){
       }
       locked=true;if(!assisted){first++;if(pending.delete(name))saveScene();}
       rack.querySelectorAll('button').forEach(n=>n.dataset.locked='1');
-      TTS.stop();Sfx.playSuccess();Panda.set(panda,'happy');
+      TTS.stop();Haptics.play('success'); Sfx.playSuccess();Panda.set(panda,'happy');
       status.textContent='✓ '+name+' · '+word.tr;
       flyTo(b,zone,.35);
       timer=setTimeout(()=>{if(d.open && ticket===turn){index++;draw();}},950);
@@ -2280,7 +2280,7 @@ async function finishLevel(t) {
   Panda.set($('#donePanda'), 'happy');
   show('done');
   if(LEVEL.voiceOnly && !runStars){Panda.set($('#donePanda'),'encourage');return;}
-  Sfx.playFanfare();
+  Haptics.play('finish'); Sfx.playFanfare();
   const burst = () => alive(t) && confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
   guideVoice('hooray');
@@ -2307,7 +2307,7 @@ async function startMemory() {
     if (open.length < 2) return;
     const [a, b] = open; open = [];
     if (cards[a.dataset.k].i === cards[b.dataset.k].i) {
-      a.classList.add('matched'); b.classList.add('matched'); matched++;
+      a.classList.add('matched'); b.classList.add('matched'); matched++; Haptics.play('success');
       setPose('happy'); confetti(centerOf(b).x, centerOf(b).y, 24); Sfx.playCoin();
       if (matched === words.length) { lock = true; await wait(900); res(); }
     } else {
@@ -2317,7 +2317,7 @@ async function startMemory() {
     }
   })));
   if (!alive(t)) return;
-  hint(''); setPose('happy'); Sfx.playSuccess();
+  hint(''); setPose('happy'); Haptics.play('success'); Sfx.playSuccess();
   await guide('hooray', 'happy');
   if (!alive(t)) return;
   $('#memBtn').style.display = 'none';
@@ -2334,6 +2334,43 @@ function gold(node) {
   sparkle(p.x,p.y,7);
   node.animate([{filter:'none'},{filter:'drop-shadow(0 0 12px #ffbe14) brightness(1.08)',offset:.35},{filter:'none'}],{duration:580});
 }
+const Haptics={
+  enabled:true, until:0, priority:0,
+  patterns:{tap:38,card:52,success:[48,50,65],finish:[55,55,60,55,90]},
+  play(kind){
+    if(!this.enabled||document.hidden||typeof navigator.vibrate!=='function')return;
+    const priority=kind==='finish'?3:kind==='success'?2:1;
+    const now=performance.now();
+    if(now<this.until && priority<=this.priority)return;
+    const pattern=this.patterns[kind];
+    try{
+      if(navigator.vibrate(pattern)){
+        this.until=now+[].concat(pattern).reduce((a,b)=>a+b,0);
+        this.priority=priority;
+      }
+    }catch{}
+  },
+  mount(){
+    if(typeof navigator.vibrate!=='function')return;
+    this.enabled=!Store.get().vibrationOff;
+    const button=document.createElement('button');
+    button.id='vibrateBtn';button.className='round-btn';
+    button.setAttribute('aria-label','Titreşim');
+    const paint=()=>{
+      button.setAttribute('aria-pressed',String(this.enabled));
+      button.textContent=this.enabled?'📳':'📴';
+      button.title=this.enabled?'Titreşim açık':'Titreşim kapalı';
+    };
+    button.onclick=()=>{
+      this.enabled=!this.enabled;Store.set({vibrationOff:!this.enabled});paint();
+      this.until=0;
+      if(this.enabled)this.play('card');
+      else try{navigator.vibrate(0);}catch{}
+    };
+    paint();$('#map .mute-btn').before(button);
+  }
+};
+
 function installTouchFeedback() {
   const held = new Map();
   const release=e=>{
@@ -2357,9 +2394,15 @@ function installTouchFeedback() {
   document.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
     if(Sfx.ctx?.state==='suspended') Sfx.init();
-    if(reduced.matches) return;
     const el = e.target.closest('button,.drag,.speak .hero,.lw-top .art');
     if (!el || el.disabled || el.dataset.locked) return;
+    if(el.id!=='vibrateBtn' && !el.matches('.mcard.open')){
+      const kind=el.matches('.drag,.lvl,.card,.mcard,.speak .hero')?'card':'tap';
+      if(navigator.userActivation?.hasBeenActive===false && e.pointerType==='touch'){
+        el.addEventListener('click',()=>Haptics.play(kind),{once:true});
+      }else Haptics.play(kind);
+    }
+    if(reduced.matches) return;
     if(!el.matches('.drag')){
       release(e);
       if(el.matches('.lvl,.card,.speak .hero')){
@@ -2380,6 +2423,7 @@ function installTouchFeedback() {
 installTouchFeedback();
 function init() {
   Learning.mount();
+  Haptics.mount();
   const refreshDay=()=>{
     const map=$('#map');
     if(map.classList.contains('on') && $('#backBtn').classList.contains('hide') &&

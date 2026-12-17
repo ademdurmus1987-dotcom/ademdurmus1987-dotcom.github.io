@@ -156,3 +156,7 @@ body{background:radial-gradient(ellipse 42% 58% at 12% 3%,#fff9d6,transparent 80
 @media(max-height:560px){#levels .lvl,.explore .card{--depth:4px}}
 
 @media(prefers-reduced-motion:no-preference){.explore,#levels,.speak{perspective:1300px}}
+#map #vibrateBtn{margin-left:0;margin-right:1.6vw}
+#map:has(#vibrateBtn) #mapTitle{margin-inline:auto}
+#map:has(#backBtn:not(.hide)) #vibrateBtn{display:none}
+#map #vibrateBtn[aria-pressed=false]{filter:grayscale(.85)}
