@@ -478,6 +478,92 @@ body{background:
 .mic.listening,.mic.said{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),var(--c);box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.55),inset 0 -.55vmin 0 rgba(0,0,0,.1),0 var(--th) 0 var(--cd),var(--drop)}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Jöle yüzeyler — ışık, iç kenar ve alt dudak */
+:is(.big-btn,.pill-btn,.next-btn,.ear,.mic,.replay,.mic.listening,.mic.said){
+  background:radial-gradient(ellipse at 50% 105%,#ffffff65,transparent 53%),
+    linear-gradient(#ffffff55,transparent 42%,#17035417 88%),var(--c);
+  box-shadow:inset 0 2px 2px #fffd,inset 0 -4px 5px #2e18442b,inset 0 0 0 2px #fff6,
+    0 var(--th) 0 var(--cd),0 calc(var(--th) + 5px) 12px #46355a33;
+  text-shadow:0 2px 2px #16234466;
+}
+#playBtn{--c:#0cb874;--cd:#087862;border-radius:999px;letter-spacing:.035em}
+:is(.big-btn,.pill-btn,.next-btn,.ear,.mic,.replay,.round-btn)::before{
+  inset:6% 9% auto;height:34%;
+  background:radial-gradient(ellipse at 13% 34%,#fff 0 3%,transparent 6%),linear-gradient(#fffb,#fff1);
+  border-radius:50% 50% 40% 40% / 76% 76% 28% 28%;
+}
+.levels{gap:clamp(14px,3vmin,26px);padding:10px 4vw max(32px,env(safe-area-inset-bottom));min-height:0}
+.lvl,.card,.opt,.round-btn,.speak .hero,.lw-top .art{
+  --tint:#fff2d6;--lip:#dcaa75;
+  background:radial-gradient(ellipse at 30% 0%,white,transparent 68%),linear-gradient(#fffefa,var(--tint));
+  box-shadow:inset 0 0 0 2px #fffd,inset 0 -5px 9px #61326712,0 var(--th) var(--lip),0 9px 15px #453f7726;
+}
+.lvl{--th:5px;border-radius:clamp(21px,5vmin,34px);padding:12px 7px}
+.lvl[data-theme="0"]{--tint:#c6edff;--lip:#62a4dc}
+.lvl[data-theme="1"]{--tint:#ffe6ae;--lip:#ebaa49}
+.lvl[data-theme="2"]{--tint:#c0f6e3;--lip:#46b69c}
+.lvl[data-theme="3"]{--tint:#ffd4e4;--lip:#e980aa}
+.lvl[data-theme="4"]{--tint:#e1d7ff;--lip:#a68ada}
+.lvl[data-theme="5"]{--tint:#d9f5b6;--lip:#83bb56}
+.lvl .bigic{filter:drop-shadow(0 3px 2px #38205430)}
+.lvl .tnum{color:#354369;font-weight:700}
+.lvl .bar{height:7px;background:#3631541a;box-shadow:inset 0 1px 2px #35255530}
+.lvl .bar i{background:linear-gradient(#80ec9a,#0bb478)}
+.lvl .best{font-size:clamp(14px,2.2vmin,20px)}
+.lvl.played,.card.seen{--tint:#ccf9dc;--lip:#55b784}
+.lvl.extra{grid-column:1/-1;padding:10px}
+.lvl.extra .prev,.lvl.extra .bar{display:none}
+.lvl.extra b,.lvl.extra i,.lvl.extra .best{display:inline-block;margin:3px 6px}
+button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
+.card .label,.card .label.long{white-space:normal;height:auto;min-height:1.4em;overflow-wrap:anywhere;font-size:clamp(10px,12cqw,26px);line-height:1.2}
+.card .tr{overflow-wrap:anywhere;color:#52607a}
+.mcard .front{overflow-wrap:anywhere;font-size:clamp(11px,2.8vmin,24px)}
+.dayTile{width:94%;text-align:center;color:#34466e;font-size:38cqmin;font-weight:800;line-height:1.1}
+.dayTile small{display:block;font-size:23cqmin}
+.dayTile em{display:flex;gap:2%;margin-top:8%}
+.dayTile i{flex:1;height:12cqmin;border-radius:30%;background:#ced6e5}
+.dayTile i.today{background:#eb4878;box-shadow:0 2px #af3162}
+@media(max-width:680px){
+ .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lvl .prev{height:12vmin}
+ .lvl .bigic{font-size:11vmin}
+ .lvl b{font-size:clamp(15px,4vw,19px)}
+ #map h2{font-size:clamp(19px,5.6vw,26px);min-width:0}
+ .map-head .spacer{width:60px}
+ .card{width:var(--cw,27vw)}
+ .opt{width:17vw}
+}
+.gelFlash{position:fixed;z-index:1000;pointer-events:none;border-radius:50%;background:radial-gradient(#fffc,#fff5 52%,transparent 70%);animation:gelRipple .34s ease-out forwards}
+@keyframes gelRipple{from{transform:scale(.18)}to{transform:scale(1.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ button,.opt,.drag,.speak .hero,.lw-top .art{transition:none!important;scale:1!important;translate:none!important}
+}
+
+.lvl::before{
+ content:"";position:absolute;inset:3px 4px auto;height:34%;border-radius:inherit;
+ background:linear-gradient(170deg,#fff9,#fff0 80%);pointer-events:none
+}
+.lvl>.prev{position:relative}
+.lvl::after{content:"";position:absolute;top:8px;left:9%;width:15%;height:5px;background:#fff;border-radius:100%;transform:rotate(-6deg);pointer-events:none}
+.lvl:active,.card:active,.round-btn:active{--th:1px;filter:saturate(1.25)}
+@media(orientation:landscape) and (max-height:480px){
+ .levels{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:5px 3vw 24px}
+ #map{gap:1vh}
+ #map .round-btn{width:46px;height:46px;font-size:24px}
+ .lvl{padding:6px 5px}
+ .lvl .prev{height:8vmin}
+ .lvl .prev .art{width:8vmin;height:8vmin}
+ .lvl .bigic{font-size:7vmin}
+ .lvl .tnum{position:absolute;top:9px;left:7%;font-size:11px}
+ .lvl b{font-size:clamp(14px,3.9vmin,18px)}
+ .lvl .best,.lvl i{font-size:12px}
+ .lvl .bar{height:5px}
+ .card{width:var(--cw,min(17vw,28vh))}
+}
+
+.lvl.extra .tnum{position:static;display:inline-block;margin-right:8px}
+.dayTile em i{margin:0}
 </style>
 </head>
 <body>
@@ -563,7 +649,7 @@ body{background:
 </section>
 
 
-<div id="rotate"><div class="ic">📱</div>Lütfen iPad'i yan çevir<br><small>Please turn your iPad sideways</small></div>
+<div id="rotate"><div class="ic">📱</div>Cihazını yan çevir<br><small>Please turn your device sideways</small></div>
 <div id="fx"></div>
 
 <script>
@@ -771,7 +857,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 't5', icon: '🏠', title: 'Homes & Neighbourhoods', titleTr: 'Evler ve Mahalle',
+    id: 't5', icon: '🏠', title: 'Homes, Houses & Neighbourhoods', titleTr: 'Evler ve Mahalleler',
     missions: [
       { id: 't5-rooms', title: 'My House', titleTr: 'Evim', words: [
         W('Big House', '🏠', { sounds: ['haus', 'house'] }),
@@ -848,6 +934,59 @@ const LEVELS = [
     ],
   },
 ];
+
+
+// Görev kimlikleri eski yıldız ve tekrar kayıtlarıyla uyumlu kalır.
+const bonus = {id:'extra', icon:'🎒', title:'Extra Practice', titleTr:'Ek alıştırmalar', missions:[]};
+function moveLesson(id, target) {
+  const source = LEVELS.find(th => th.missions.some(m => m.id === id)).missions;
+  target.missions.push(...source.splice(source.findIndex(m => m.id === id), 1));
+}
+moveLesson('t4-clothes', LEVELS[2]);
+for (const id of ['t3-feel1','t3-feel2','t4-toys','t6-nature','t6-animals','t6-city']) moveLesson(id, bonus);
+LEVELS.push(bonus);
+function lesson(theme, key, title, titleTr, rows) {
+  LEVELS[theme-1].missions.push({
+    id:'t'+theme+'-'+key, title, titleTr, sil:false,
+    words:rows.map(([text,tr,art,spell]) => W(text,art,{tr,spell}))
+  });
+}
+lesson(1,'places','At My School','Okulun bölümleri',[
+  ['Library','Kütüphane','📚'],['Canteen','Kantin','🥪'],['Playground','Oyun alanı','🛝'],['Garden','Bahçe','🌳'],['Sports hall','Spor salonu','🏀']
+]);
+lesson(1,'week','Days of the Week','Haftanın günleri',
+  ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i) =>
+    [day,['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'][i],'day'+i]));
+lesson(1,'days','Special Days','Bayramlar',[
+  ["Children’s Day",'23 Nisan Çocuk Bayramı','23 Nis','day'],['Republic Day','29 Ekim Cumhuriyet Bayramı','29 Eki','republic'],
+  ['Victory Day','30 Ağustos Zafer Bayramı','30 Ağu','victory'],['Youth Day','19 Mayıs Gençlik ve Spor Bayramı','19 May','youth']
+]);
+lesson(2,'devices','In Our Class','Sınıf araçları',[
+  ['Computer','Bilgisayar','🖥️'],['Tablet','Tablet','📱'],['Clock','Saat','🕒'],['Chair','Sandalye','🪑']
+]);
+const teens = ['Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
+const teenTr = ['On bir','On iki','On üç','On dört','On beş','On altı','On yedi','On sekiz','On dokuz','Yirmi'];
+for (const i of [0,5]) lesson(2,'num'+(3+i/5),'Numbers '+(11+i)+'–'+(15+i),'Sayılar '+(11+i)+'–'+(15+i),
+  teens.slice(i,i+5).map((word,k)=>[word,teenTr[i+k],String(11+i+k)]));
+lesson(3,'weather','Weather','Hava durumu',[
+  ['It is hot.','Hava sıcak.','🥵'],['It is cold.','Hava soğuk.','🥶'],['It is raining.','Yağmur yağıyor.','🌧️'],['It is snowing.','Kar yağıyor.','🌨️']
+]);
+lesson(3,'birthday','My Birthday','Doğum günüm',[
+  ['I am seven.','Yedi yaşındayım.','7️⃣'],['I am eight.','Sekiz yaşındayım.','8️⃣'],['A gift','Bir hediye','🎁'],['Happy birthday!','İyi ki doğdun!','🎂']
+]);
+lesson(4,'looks','Family Portrait','Ailemi tanıtıyorum',[
+  ['Dad is tall.','Babam uzun boylu.','👨📏'],['My blond sister','Sarı saçlı kız kardeşim','👱‍♀️','blond'],
+  ['My baby brother','Bebek erkek kardeşim','👶','baby'],['My beautiful mum','Güzel annem','👩🌷','mum']
+]);
+lesson(6,'veg','Vegetables','Sebzeler',[
+  ['Carrots','Havuçlar','🥕🥕'],['Potatoes','Patatesler','🥔🥔'],['Broccoli','Brokoli','🥦'],['Garlic','Sarımsak','🧄'],['Cucumbers','Salatalıklar','🥒🥒']
+]);
+lesson(6,'table','At the Table','Sofrada',[
+  ['Bread','Ekmek','🍞'],['Chicken','Tavuk eti','🍗'],['Fish','Balık','🐟'],['Eggs','Yumurtalar','🥚🥚'],['Meat','Et','🥩']
+]);
+lesson(6,'meals','Meal Time','Öğünler',[
+  ['Breakfast','Kahvaltı','🌅🍳'],['Lunch','Öğle yemeği','☀️🥪'],['Dinner','Akşam yemeği','🌙🍽️'],['I like milk.','Sütü severim.','😋🥛']
+]);
 
 /** Pandanın yönlendirme cümleleri: [İngilizce, Türkçe]. SETTINGS.guideTurkish ile dil seçilir. */
 const GUIDE = {
@@ -1033,6 +1172,14 @@ function graphemes(t) {
 }
 /** Tek bir çizim: yerleşik SVG ya da emoji */
 function innerArt(a) {
+  if (/^day[0-6]$/.test(a.art)) {
+    const i = +a.art[3];
+    return '<span class="dayTile">'+['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'][i]+'<em>'+Array.from({length:7},(_,k)=>'<i class="'+(i===k?'today':'')+'"></i>').join('')+'</em></span>';
+  }
+  if (/^\d{2}( |$)/.test(a.art)) {
+    const [n,month] = a.art.split(' ');
+    return '<span class="dayTile">'+n+(month?'<small>'+month+'</small>':'')+'</span>';
+  }
   if (ART[a.art]) return `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[a.art](a.color || '#999')}</svg>`;
   const e = a.art || '❓', n = graphemes(e);
   return `<span class="emoji" style="font-size:${Math.round(78 / Math.pow(n, .8))}cqmin">${e}</span>`;
@@ -1472,9 +1619,9 @@ const Mic = {
 /* =====================================================================
    ÇOCUK TOLERANSLI EŞLEŞTİRME (fuzzy matching)
    ===================================================================== */
-const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', ...teens.map(t=>t.toLowerCase())];
 function norm(s) {
-  return String(s).replace(/\b(10|[0-9])\b/g, d => ' ' + DIGITS[+d] + ' ').toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+  return String(s).replace(/\b(20|1[0-9]|[0-9])\b/g, d => ' ' + DIGITS[+d] + ' ').toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
     .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 // sesli harfleri tek sese indirger, benzer ünsüzleri birleştirir
@@ -1524,6 +1671,7 @@ function matchKeys(word) {
  *  ("One Bag" için "bag" ya da "six bag" kabul edilmez; "one bag" / "1 bag" / "van beg" edilir) */
 function isMatch(transcripts, word) {
   const full = norm(word.text).replace(/ /g, '');
+  if (teens.includes(word.text)) return transcripts.some(t => norm(t).split(' ').includes(full));
   const keys = matchKeys(word);
   for (const t of transcripts) {
     const n = norm(t); if (!n) continue;
@@ -1672,7 +1820,7 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     id = null; node.classList.remove('dragging'); zone.classList.remove('target', 'hot');
     const pt = { x: e.clientX, y: e.clientY };
     let kept = false;
-    if (!moved) onTap && onTap();
+    if (e.type !== 'pointercancel' && !moved) onTap && onTap();
     else if (e.type !== 'pointercancel' && inZone(pt, zone, pad)) kept = onDrop(pt) === true;
     if (kept) Sfx.settle();
     else { node.classList.add('back'); node.style.transform = ''; }
@@ -1768,7 +1916,7 @@ function roundFind(w, t) {
     const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
     // Gölge ilk denemede gösterilmez (çocuk tahmin etmesin); bir yanlıştan sonra ipucu olur.
     let wrong = 0;
-    const thought = () => bubble(`${silOk && wrong > 0 ? artHTML(w, true) : '<div class="qmark">👂</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
+    const thought = () => bubble(`${!TTS.ok && !Clips.has(w.text,false) ? artHTML(w) : silOk && wrong > 0 ? artHTML(w, true) : '<div class="qmark">👂</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
     const ask = async () => {
       setPose('encourage'); thought();
       bubbleEl.querySelector('.replay').onclick = () => { Sfx.pop(); TTS.say(w.text); };
@@ -2028,7 +2176,7 @@ function themeStats(th) {
 }
 /** 1. ekran: 6 tema */
 function renderThemes() {
-  $('#mapTitle').innerHTML = 'Choose a theme <small>Bir tema seç</small>';
+  $('#mapTitle').innerHTML = 'Choose a theme <small>2. sınıf · Bir tema seç</small>';
   $('#backBtn').classList.add('hide');
   const rv = reviewMission();
   $('#levels').innerHTML = (rv ? `<button class="lvl review" id="reviewCard" style="--d:0ms">
@@ -2036,9 +2184,9 @@ function renderThemes() {
       <span class="tnum">🔁 ${rv.words.length} words</span><b>Review</b><i>Tekrar zamanı</i>
     </button>` : '') + LEVELS.map((th, i) => {
     const s = themeStats(th);
-    return `<button class="lvl" data-i="${i}" style="--d:${i * 60}ms">
+    return `<button class="lvl ${th===bonus?'extra':''}" data-theme="${i}" data-i="${i}" style="--d:${i * 60}ms">
       <div class="prev"><span class="bigic">${th.icon}</span></div>
-      <span class="tnum">Theme ${i + 1}</span><b>${th.title}</b><i>${th.titleTr}</i>
+      <span class="tnum">${th===bonus?'🎒 Bonus':'Theme '+(i+1)}</span><b>${th.title}</b><i>${th.titleTr}</i>
       <div class="bar"><i style="width:${Math.round(100 * s.done / th.missions.length)}%"></i></div>
       <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
     </button>`;
@@ -2054,7 +2202,7 @@ function renderMissions(ti) {
   $('#mapTitle').innerHTML = `${th.icon} ${th.title} <small>${th.titleTr}</small>`;
   $('#backBtn').classList.remove('hide');
   $('#levels').innerHTML = th.missions.map((m, mi) => `
-    <button class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 60}ms">
+    <button data-theme="${ti}" class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 60}ms">
       <div class="prev">${m.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
       <b>${m.title}</b><i>${m.titleTr}</i>
       <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
@@ -2071,7 +2219,7 @@ function goMap() {
 /** Sıradaki görev: aynı temada bir sonraki, yoksa sonraki temanın ilki */
 function nextOf(ti, mi) {
   if (mi + 1 < LEVELS[ti].missions.length) return [ti, mi + 1];
-  if (ti + 1 < LEVELS.length) return [ti + 1, 0];
+  if (ti + 1 < LEVELS.length && LEVELS[ti+1] !== bonus) return [ti + 1, 0];
   return null;
 }
 async function showStageCard(s) {
@@ -2177,6 +2325,22 @@ async function startMemory() {
 /* =====================================================================
    BAŞLAT
    ===================================================================== */
+
+function installTouchFeedback() {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || reduced.matches) return;
+    const el = e.target.closest('button,.drag,.speak .hero,.lw-top .art');
+    if (!el || el.disabled || el.dataset.locked) return;
+    const size = Math.min(76,el.clientHeight,el.clientWidth);
+    const flash = document.createElement('span');
+    flash.className = 'gelFlash';
+    flash.style.cssText = 'width:'+size+'px;height:'+size+'px;left:'+(e.clientX-size/2)+'px;top:'+(e.clientY-size/2)+'px';
+    document.body.append(flash);
+    setTimeout(()=>flash.remove(),380);
+  }, {passive:true});
+}
+installTouchFeedback();
 function init() {
   $('.logo').innerHTML = [...'PandaLingo'].map((ch, i) =>
     `<span style="color:${['#2f3a4a', '#5aaee8', '#46c167', '#ff7aa2', '#ffb627'][i % 5]};animation-delay:${i * .08}s">${ch}</span>`).join('');
