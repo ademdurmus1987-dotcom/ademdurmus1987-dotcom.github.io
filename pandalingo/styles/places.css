@@ -3,10 +3,6 @@
 .art>.model.ready{opacity:1}
 .art>.model.ready+svg{visibility:hidden}
 .sil>.model.ready{filter:brightness(0);opacity:.45}
-.explore .card:has(.illustrated):not(.seen){
- background:linear-gradient(155deg,#fff 10%,#fffbeb 68%,#ffedbd);
- box-shadow:inset 0 0 0 3px white,0 5px 0 #dda160,0 10px 16px #2d50762e
-}
 .card:has(.illustrated) .tick{top:-4px;right:-4px}
 @media(min-height:561px) and (orientation:landscape){
  .explore .card:has(.illustrated) .art{width:min(95%,17dvh);margin:auto}
@@ -130,3 +126,33 @@
 #skills #retryVoice[hidden]{display:none}
 #skills #retryVoice:active{transform:translateY(3px) scale(.96);box-shadow:0 1px #491c81}
 @media(max-width:700px){#skills header{font-size:18px}#skills header button{padding-inline:9px}}
+
+/* V27 | enamel faces, coloured rims and soft contact shadows */
+body{background:radial-gradient(ellipse 42% 58% at 12% 3%,#fff9d6,transparent 80%),linear-gradient(#75ccff,#c0ebff 44%,#f3fcff 80%)}
+#scene .bush i{background:radial-gradient(ellipse at 31% 19%,#c6f994,#72da6a 38%,#39aa58 72%,#228252);box-shadow:inset 0 .45vmin .6vmin #efffab66,inset 0 -1vmin 1.6vmin #116c4944}
+#scene .bush{filter:drop-shadow(0 .8vmin .5vmin #185f403b)}
+#levels .lvl,.explore .card:not(.seen),.explore .card.seen,#game .opt,#game .speak .hero,#game .lw-top .art{
+ --rim:var(--lip,#e5a149);--shade:var(--tint,#ffeabc);--lift:var(--depth,6px);
+ background:radial-gradient(ellipse at 24% 0%,#fff 4%,transparent 66%),linear-gradient(168deg,#fff 4%,#fffdf9 39%,var(--shade) 97%);
+ box-shadow:inset 0 0 0 3px #fffffff2,inset 0 -7px 9px #a553251a,0 0 0 2px var(--rim),0 var(--lift) 0 2px var(--rim),0 calc(var(--lift) + 2px) 0 2px color-mix(in srgb,var(--rim),#482a48 24%),0 calc(var(--lift) + 8px) 13px -3px #2835564a,0 20px 30px -9px #234e7a30
+}
+#levels .lvl.review,.explore .card.seen{--shade:#ffe694;--rim:#ef9e16}
+#levels .lvl:not(.extra) .prev{background:radial-gradient(ellipse 31% 16% at 50% 92%,#34234c30,transparent 97%),radial-gradient(ellipse 47% 74% at 50% 48%,var(--shade),transparent 98%)}
+#levels .lvl .bar{height:7px;background:#38345826;box-shadow:inset 0 2px 3px #28204a40,0 2px #fffd}
+#levels .lvl .bar i{background:linear-gradient(#caff80,#48db7e 45%,#07a673);box-shadow:inset 0 1px white}
+:is(.lvl .prev,.card,.opt,.speak .hero)>.art{filter:drop-shadow(0 .55vmin .34vmin #44284038)}
+#playBtn,#game :is(.next-btn,.mic,.ear,.round-btn),#done .pill-btn,#daily .pill-btn{
+ background:radial-gradient(ellipse 58% 31% at 50% 105%,#fffd,transparent),linear-gradient(176deg,var(--hi),var(--mid) 48%,var(--lo) 87%);
+ box-shadow:inset 0 3px 2px #ffffffe6,inset 0 -5px 5px #39145040,inset 0 0 0 3px #fff5,0 var(--depth) var(--btn-bottom),0 calc(var(--depth) + 7px) 14px -3px #19234759
+}
+#playBtn::before,#game :is(.next-btn,.mic,.ear,.round-btn)::before,#done .pill-btn::before{background:radial-gradient(ellipse 6% 23% at 14% 40%,#fff,transparent),linear-gradient(#ffffffde,#fff5 80%,transparent);height:43%}
+:is(#lessonActions,#skills,#talk,#playScene) button.squish:not(.drag,.repeatLine),#progressBtn.squish{box-shadow:inset 0 3px 3px #fff7,0 1px 0 #20386a,0 3px 5px #31204338!important;transform:none!important}
+@media(prefers-reduced-motion:no-preference){
+ :is(.lvl,.card,.speak .hero).squish{rotate:var(--lean);filter:saturate(1.13) brightness(1.04)}
+ :is(.lvl,.card,.speak .hero).squish .art{scale:.94;filter:drop-shadow(0 1px 1px #44284033)}
+ :is(.lvl .prev,.card,.speak .hero)>.art{transition:scale .36s var(--bounce),filter .22s}
+ .drag.dragging{filter:drop-shadow(0 2.8vmin 1.3vmin #2b1a4966) brightness(1.07)}
+}
+@media(max-height:560px){#levels .lvl,.explore .card{--depth:4px}}
+
+@media(prefers-reduced-motion:no-preference){.explore,#levels,.speak{perspective:1300px}}

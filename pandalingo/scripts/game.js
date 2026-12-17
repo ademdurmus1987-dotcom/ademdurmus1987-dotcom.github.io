@@ -2337,7 +2337,13 @@ function gold(node) {
 function installTouchFeedback() {
   const held = new Map();
   const release=e=>{
-    held.get(e.pointerId)?.classList.remove('squish');
+    const el=held.get(e.pointerId);
+    if(!el)return;
+    const tilt=el.style.getPropertyValue('--lean');
+    el.classList.remove('squish');
+    if(tilt && el.isConnected && !reduced.matches && el.animate){
+      el.animate([{rotate:tilt},{rotate:'0deg'}],{duration:350,easing:'cubic-bezier(.25,1.7,.45,1)'});
+    }
     held.delete(e.pointerId);
   };
   for (const kind of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(kind,release,true);
@@ -2355,13 +2361,19 @@ function installTouchFeedback() {
     const el = e.target.closest('button,.drag,.speak .hero,.lw-top .art');
     if (!el || el.disabled || el.dataset.locked) return;
     if(!el.matches('.drag')){
-      release(e);held.set(e.pointerId,el);el.classList.add('squish');
+      release(e);
+      if(el.matches('.lvl,.card,.speak .hero')){
+        const r=el.getBoundingClientRect();
+        const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+        el.style.setProperty('--lean',[-y,x,x*.12,Math.min(7,Math.hypot(x,y)*12)+'deg'].join(' '));
+      }
+      held.set(e.pointerId,el);el.classList.add('squish');
     }
     const size = Math.min(76,el.clientHeight,el.clientWidth);
     const flash = document.createElement('span');
     flash.className = 'gelFlash';
     flash.style.cssText = 'width:'+size+'px;height:'+size+'px;left:'+(e.clientX-size/2)+'px;top:'+(e.clientY-size/2)+'px';
-    document.body.append(flash);
+    (el.closest('dialog[open]')||document.body).append(flash);
     setTimeout(()=>flash.remove(),380);
   }, {passive:true});
 }
