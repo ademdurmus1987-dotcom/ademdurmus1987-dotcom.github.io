@@ -397,7 +397,7 @@ illustratedLesson(6,'greens','Vegetable Basket','Sebze sepeti','market',[
 
 prepareCards(LEVELS);
 const GUIDE = {
-  hello:   ["Hi, friend! I'm PandaLingo. Let's learn English together!", 'Merhaba arkadaşım! Ben PandaLingo. Hadi birlikte İngilizce öğrenelim!'],
+  hello:   ["Welcome, Alya Deniz! Your dad made this app to help you learn English. I'm PandaLingo! Let's learn together!", 'Hoş geldin Alya Deniz! Bu uygulamayı baban, senin İngilizce öğrenmen için yaptı. Ben PandaLingo! Hadi birlikte öğrenelim!'],
   choose:  ['Choose a game!', 'Bir oyun seç!'],
   tap:     ['Tap and listen!', 'Resimlere dokun ve dinle!'],
   play:    ["Let's play!", 'Hadi oynayalım!'],
@@ -1168,7 +1168,9 @@ const TTS = {
     this.stop();
     const id = this.seq;
     if (Clips.has(text, opt.tr)) {
-      const shaped=await PandaVoice.play(Clips.map[Clips.key(text,opt.tr)],()=>id===this.seq).catch(()=>null);
+      const src=Clips.map[Clips.key(text,opt.tr)];
+      // audio/panda/ kayıtları zaten panda sesine dönüştürüldü; tarayıcıda yeniden inceltilmez
+      const shaped=src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
       if(id!==this.seq)return false;
       if(shaped!==null)return shaped;
       const r = await Clips.play(text, opt.tr, () => id === this.seq).catch(() => null);
