@@ -17,7 +17,6 @@ const SETTINGS = {
   lang: 'en-US',
   rate: 0.82,          // çocuk hızı
   pitch: 1.17,
-  pandaRate: 1.09, // about 1.5 semitones on the original Google recordings
   findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
@@ -1022,6 +1021,67 @@ function setMute(off) {
    ===================================================================== */
 /** Hazır ses kayıtları: audio/manifest.json → { "en|Red Apple": "audio/en/xxxx.mp3", "tr|Süper!": ... }
  *  Dosya yoksa ya da çalınamazsa cihazın kendi sesine (speechSynthesis) düşülür. */
+// Pitch-shift short mono speech grains, aligning overlaps to preserve duration.
+const PandaVoice = {
+  cache:new Map(),
+  shape(ctx,input){
+    const x=input.getChannelData(0), n=x.length, rate=input.sampleRate;
+    const out=ctx.createBuffer(1,n,rate), y=out.getChannelData(0);
+    const hop=Math.round(rate*.024), blend=Math.round(rate*.012);
+    const radius=Math.round(rate*.005), stride=Math.max(1,Math.round(rate/12000));
+    for(let i=0;i<n;i+=hop){
+      const ratio=1.155+.024*Math.sin(2*Math.PI*i/(rate*.68))+.036*Math.sin(Math.PI*i/n);
+      let start=i, best=-Infinity;
+      if(i && i+blend*ratio+radius<n){
+        for(let k=i-radius;k<=i+radius;k+=stride){
+          let xy=0,xx=1e-8;
+          for(let j=0;j<blend;j+=stride*2){
+            const a=x[k+Math.floor(j*ratio)];
+            xy+=a*y[i+j];xx+=a*a;
+          }
+          const score=xy/Math.sqrt(xx)-.0003*Math.abs(k-i)/radius;
+          if(score>best){best=score;start=k;}
+        }
+      }
+      for(let j=0;j<hop+blend && i+j<n;j++){
+        const pos=start+j*ratio, k=Math.floor(pos);
+        const v=k+1<n?x[k]+(x[k+1]-x[k])*(pos-k):0;
+        const fade=i && j<blend ? .5-.5*Math.cos(Math.PI*j/blend):1;
+        y[i+j]+=fade*(v-y[i+j]);
+      }
+    }
+    return out;
+  },
+  async play(src,current){
+    const ctx=Sfx.ctx;
+    if(ctx?.state!=='running')return null;
+    let buf=this.cache.get(src);
+    if(!buf){
+      const response=await fetch(src,{signal:AbortSignal.timeout(2500)});
+      if(!response.ok || !current())return null;
+      const raw=await ctx.decodeAudioData(await response.arrayBuffer());
+      if(!current() || raw.duration>15)return null;
+      buf=this.shape(ctx,raw);
+      if(this.cache.size>=16)this.cache.delete(this.cache.keys().next().value);
+      this.cache.set(src,buf);
+    }
+    if(!current() || ctx.state!=='running')return null;
+    return new Promise(resolve=>{
+      const node=ctx.createBufferSource(), warmth=ctx.createBiquadFilter();
+      node.buffer=buf;warmth.type='highshelf';warmth.frequency.value=5300;warmth.gain.value=-2;
+      node.connect(warmth);warmth.connect(ctx.destination);
+      const stop=()=>{
+        if(this.stop!==stop)return;
+        this.stop=null;node.onended=null;clearTimeout(timer);
+        try{node.stop()}catch{}
+        node.disconnect();warmth.disconnect();PV.talk(false);resolve(current());
+      };
+      const timer=setTimeout(stop,buf.duration*1000+1200);
+      node.onended=stop;node.start();this.stop=stop;PV.talk(true);
+    });
+  }
+};
+
 const Clips = {
   map: {}, el: null, langs: new Set(),
   ready: fetch('audio/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
@@ -1048,8 +1108,8 @@ const Clips = {
     list.forEach(([text, tr]) => { const src = this.map[this.key(text, tr)]; if (src && !seen.has(src)) { seen.add(src); fetch(src).catch(() => {}); } });
   },
   /** true: bitti, false: araya başka ses girdi, null: dosya yok/çalınamadı */
-  play(text, tr, isCurrent, welcome=false) {
-    const src = welcome ? 'audio/panda-welcome.mp3' : this.map[this.key(text, tr)];
+  play(text, tr, isCurrent) {
+    const src = this.map[this.key(text, tr)];
     if (!src) return Promise.resolve(null);
     const el = this.mk();
     if (this.pend) this.pend();   // yarıda kalan önceki çalma hemen bitsin (zamanlayıcısı bu sesin dinleyicilerini silmesin)
@@ -1069,14 +1129,6 @@ const Clips = {
       el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => { el.pause(); fin(null); }, ((Number.isFinite(el.duration) ? el.duration : 8) + 1.5) * 1000); };
       try {
         el.src = src;
-        // Keep the original recording on engines without pitch control.
-        try {
-          const prop = ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].find(k=>k in el);
-          if (prop) {
-            el[prop] = false;
-            if (el[prop] === false) el.playbackRate = welcome ? 1 : SETTINGS.pandaRate;
-          }
-        } catch (_) {}
         el.play().catch(() => { if (this.pend === cancel) fin(null); });
       } catch (_) { fin(null); }
     });
@@ -1105,6 +1157,7 @@ const TTS = {
   },
   stop() {
     this.seq++;
+    PandaVoice.stop?.();
     Clips.stop();
     if (this.cancelSpeech) this.cancelSpeech();
     if (this.ok) { try { speechSynthesis.cancel(); } catch (_) { this.ok = false; } }
@@ -1115,6 +1168,9 @@ const TTS = {
     this.stop();
     const id = this.seq;
     if (Clips.has(text, opt.tr)) {
+      const shaped=await PandaVoice.play(Clips.map[Clips.key(text,opt.tr)],()=>id===this.seq).catch(()=>null);
+      if(id!==this.seq)return false;
+      if(shaped!==null)return shaped;
       const r = await Clips.play(text, opt.tr, () => id === this.seq).catch(() => null);
       if (r !== null) return r;
       if (id !== this.seq) return false;
@@ -1972,7 +2028,7 @@ function renderThemes() {
   document.querySelector('#lessonActions')?.remove();
   dailyPanel();
   $('#map').dataset.day=studyDay();
-  $('#mapTitle').innerHTML = 'Choose a theme <small>2. sınıf · Bir tema seç</small>';
+  $('#mapTitle').innerHTML = 'Bir tema seç <small>2. sınıf İngilizce</small>';
   $('#backBtn').classList.add('hide');
   const rv = reviewMission();
   $('#levels').innerHTML = (rv ? `<button class="lvl review" id="reviewCard" style="--d:0ms">
@@ -2476,11 +2532,7 @@ function init() {
     } else {
       renderThemes();
       TTS.stop();
-      const token=TTS.seq;
-      const current=()=>token===TTS.seq && $('#map').classList.contains('on');
-      Clips.play('',false,current,true).then(result=>{
-        if(result===null && current())guideVoice('hello');
-      });
+      TTS.say(GUIDE.hello[1],{tr:true,rate:.95});
     }
     $('#playBtn').disabled = false;
   };
