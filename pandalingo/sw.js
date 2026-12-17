@@ -4,7 +4,7 @@ const CORE = ['./', './index.html', './manifest.webmanifest',
   './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './audio/manifest.json'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(path => new Request(path,{cache:'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
     let response = audio && await cache?.match(key);
     if (!response) {
       try {
-        const result = await fetch(key);
+        const result = await fetch(key, request.mode === 'navigate' ? {cache:'no-store'} : {});
         if (result.status === 200) {
           const target = request.mode === 'navigate' ? './' : key;
           if (cache) await cache.put(target, result.clone()).catch(() => {});

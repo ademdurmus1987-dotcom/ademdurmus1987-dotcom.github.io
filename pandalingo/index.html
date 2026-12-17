@@ -648,7 +648,6 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
 @keyframes listenCue{50%{filter:brightness(1.09) drop-shadow(0 0 7px #ff81ca)}}
 .skipVoice{font-size:clamp(14px,2.1vmin,21px);background:#fff;color:#374571;min-height:44px;padding:4px 12px;border-radius:24px;box-shadow:0 3px #6d96b5}
 .ctrls{gap:1.5vw;justify-content:center}
-.speak:has(.skipVoice:not([hidden])) .mic span{display:none}
 #hint{max-width:96vw}
 .lvl,.card,.opt,.speak .hero,.lw-top .art,.mcard .front{
  --depth:6px;
@@ -701,6 +700,18 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
 #startPanda{translate:0 8dvh}
 #startPanda::before{content:"";position:absolute;bottom:1%;left:17%;width:66%;height:6%;border-radius:50%;background:radial-gradient(ellipse,#20452855,transparent 71%)}
 @media(max-height:560px){#playBtn{font-size:clamp(26px,7dvh,38px)}}
+.art.illustrated svg{overflow:hidden}
+#game .mic svg{width:1.3em;height:1.3em;flex:none;filter:drop-shadow(0 2px 1px #780b49)}
+#game .mic{min-width:60px}
+#game .mic .meter{width:52px;height:10px;background:#8b1547;border-radius:20px;overflow:hidden}
+.meter i{display:block;height:100%;background:#afff5b;transform:scaleX(var(--level,0));transform-origin:left}
+@media(max-width:680px){#game .mic span{font-size:13px}.ctrls{gap:6px}.skipVoice{padding:3px 6px}}
+@media(max-height:560px){.card:has(.illustrated){display:grid;grid-template-columns:41% 59%;align-items:center;align-content:center;min-height:22dvh}
+.card:has(.illustrated) .art{grid-row:1/3;width:100%}
+.card:has(.illustrated) :is(.label,.tr){font-size:clamp(10px,7.2cqw,14px);overflow-wrap:anywhere;line-height:1.1}
+.card:has(.illustrated) .label{align-self:end}
+.card:has(.illustrated) .tr{align-self:start}
+}
 </style>
 </head>
 <body>
@@ -1306,7 +1317,110 @@ function graphemes(t) {
   try { return [...new Intl.Segmenter().segment(t)].length; } catch (_) { return Math.max(1, Math.round([...t].length / 1.5)); }
 }
 /** Tek bir çizim: yerleşik SVG ya da emoji */
+// Dersin her aşamasında aynı görsel kullanılır. Mekânları tek nesneyle temsil etme.
+function lessonScenes(){
+  const R=(x,y,w,h,c,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+  const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const P=(d,c='none',s='none',w=2)=>`<path d="${d}" fill="${c}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const E=(x,y,n,t)=>`<text x="${x}" y="${y}" font-size="${n}" text-anchor="middle" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">${t}</text>`;
+  const rows=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const navy='#37547b',white='#fffdf4',red='#ef475a',blue='#2597e5',green='#20aa78',gold='#ffbc35',wood='#aa562f';
+  const floor=R(2,9,96,83,'#ffd58c',12)+R(2,8,96,57,'#9be1f6',10)+R(2,50,96,15,'#9be1f6',0)+R(2,62,96,4,white);
+  const windowAt=x=>R(x,15,27,24,white,3)+R(x+3,18,21,18,'#45b5ec')+P('M'+(x+13)+' 18v18m-10-9h20','none',white);
+  const shelf=(x,y)=>R(x,y,35,55,wood,3)+rows(3,j=>R(x+3,y+4+j*17,29,14,'#673e35')+rows(5,k=>{
+    const h=10+(k+j)%4;return R(x+4+k*5.5,y+18+j*17-h,4.7,h,[red,gold,blue,green,'#ad78ed'][(j+k)%5],.7)+R(x+4+k*5.5,y+15+j*17,4.7,1.4,white,0);
+  }));
+  const table=(x,y,w)=>R(x+4,y+3,5,16,wood)+R(x+w-9,y+3,5,16,wood)+R(x,y,w,7,'#db7841')+R(x,y,w,4,gold);
+  const chair=(x,y,c)=>R(x,y,17,17,c,4)+R(x,y+13,18,5,navy)+R(x+2,y+16,3,10,navy)+R(x+13,y+16,3,10,navy);
+  const sky=R(2,7,96,85,'#91e0ff',14)+C(78,22,10,'#ffe258')+R(2,51,96,41,'#78ce4e',11)+R(2,59,96,6,'#4aba53');
+  const tree=(x,y)=>R(x-3,y,6,25,wood)+C(x,y,14,'#16895d')+C(x-6,y-3,10,'#37b653')+C(x+4,y-6,10,'#62d452');
+  const bench=R(34,52,35,14,wood)+R(31,65,41,6,'#ffad45')+R(36,71,4,9,wood)+R(63,71,4,9,wood);
+  const garden=sky+tree(20,37)+rows(7,i=>R(37+i*8,39,5,25,white))+R(35,46,63,4,white)+R(35,55,63,4,white)+P('M52 60L63 60L77 92H37Z','#ffe1a0')+rows(6,i=>{
+    const x=[12,24,37,73,87,18][i],y=[66,73,63,64,73,55][i];
+    return R(x-1,y,3,13,'#167049')+C(x,y,6,[red,'#a64ae6',white][i%3])+C(x,y,2.4,gold);
+  });
+  const park=sky+tree(18,39)+tree(81,44)+bench+P('M5 85 Q48 76 94 86','none','#ffe19b',7);
+  const gym=floor+R(2,49,96,15,blue)+rows(3,i=>R(9+i*33,14,16,19,white)+R(11+i*33,16,12,15,'#65c7ff'))+
+    P('M9 87L24 65H76L91 87Z M50 65V87','none',white,2)+
+    '<ellipse cx="50" cy="76" rx="12" ry="5" fill="none" stroke="white" stroke-width="2"/>'+
+    R(30,19,40,25,navy)+R(33,22,34,19,white)+R(42,30,16,11,red)+R(44,32,12,7,white)+
+    P('M39 42L43 55H57L61 42M45 42L50 55L55 42','none',white,2.5)+R(36,39,28,5,'#fb5124')+E(78,89,23,'🏀');
+  const kitchen=floor+windowAt(36)+R(6,12,23,61,white,4)+R(7,32,21,2,navy)+R(22,38,3,10,navy)+R(67,12,27,23,wood)+R(69,14,11,18,'#ffac47')+R(82,14,10,18,'#ffac47')+
+    R(30,47,64,28,green)+R(29,44,66,6,white)+R(59,50,31,25,navy)+R(62,57,25,14,'#7397ab')+C(66,53,1.6,red)+C(73,53,1.6,gold)+E(73,46,23,'🍲')+R(36,50,2,25,white)+E(32,90,24,'🥣');
+  const scenes={
+    Library:floor+shelf(6,13)+shelf(59,13)+R(43,14,14,42,white)+C(50,24,6,blue)+P('M50 20v4l3 1','none',white,1.4)+chair(14,57,green)+chair(69,57,green)+table(24,67,52)+E(50,70,29,'📖'),
+    Canteen:floor+R(9,16,82,44,'#476080')+R(14,22,72,32,'#ffebba')+E(28,47,21,'🥪')+E(50,46,20,'🍎')+E(72,47,21,'🥛')+rows(8,i=>R(6+i*11,13,11,16,i%2?white:red,3))+R(7,49,86,17,green)+R(5,48,90,5,white)+chair(8,64,red)+chair(74,64,red)+table(25,71,49)+E(50,73,20,'🍽️'),
+    Playground:sky+P('M8 77L20 32H46L52 76M20 32L32 77','none',navy,4)+P('M25 34V59M40 34V59','none',wood)+R(22,58,21,6,red)+R(53,31,6,49,blue)+R(73,31,6,49,blue)+P('M46 32L65 15L86 32Z',red)+R(50,46,31,6,gold)+P('M66 51C65 65 52 82 34 82','none','#df5423',11)+P('M66 49C65 63 52 80 34 80','none','#ffbc26',7)+rows(4,i=>R(76,52+7*i,13,3,blue))+R(88,48,3,33,blue),
+    Garden:garden,'Sports Hall':gym,
+    'My Room':floor+windowAt(52)+shelf(7,14)+table(44,57,49)+E(60,57,22,'📖')+E(81,54,20,'💡')+chair(56,59,red)+E(21,87,25,'🧸'),
+    'The Kitchen':kitchen,
+    'My Bedroom':floor+windowAt(59)+R(9,30,59,41,wood,5)+R(11,40,55,28,white,6)+R(14,42,23,10,'#ffe8ad',4)+R(40,42,23,10,'#ffe8ad',4)+R(8,53,61,28,'#635add',6)+R(8,52,61,9,'#b3a8ff',4)+R(73,58,21,21,wood)+E(83,59,24,'💡')+C(36,70,5,gold),
+    'The Bathroom':floor+rows(5,i=>P('M'+(11+i*19)+' 10V61','none',white,1))+rows(3,i=>R(3,20+i*15,94,1,white))+
+      P('M17 60V26Q17 12 33 23','none',navy,4)+P('M25 29Q34 14 43 29Z',navy)+P('M29 33l-3 9M35 33v10M41 33l3 9','none',blue,3)+C(76,30,15,white)+C(76,30,12,'#6cc4df')+R(14,55,72,26,white,12)+R(9,52,82,8,'#d8f9ff',4)+C(47,49,6,white)+C(57,51,8,white)+E(34,54,17,'🦆'),
+    'Living Room':floor+R(26,13,48,26,navy)+R(30,16,40,19,'#5173ad')+R(47,38,6,8,navy)+R(16,44,68,31,red,8)+R(12,58,76,16,'#fc7a62',6)+R(8,53,12,20,red,5)+R(80,53,12,20,red,5)+R(24,48,13,13,gold,4)+R(64,48,13,13,gold,4)+table(31,71,38),
+    'Big Park':park,"Let's go to the park!":park+E(35,83,48,'🏃')+P('M53 38h22m-9-8 9 8-9 8','none',red,5),
+    'The Zoo':sky+R(8,24,8,58,wood)+R(84,24,8,58,wood)+R(5,10,90,23,wood,7)+'<text x="50" y="28" font-family="sans-serif" font-size="20" font-weight="900" text-anchor="middle" fill="#fff4bc">ZOO</text>'+E(31,73,34,'🦁')+E(66,71,39,'🦒')+rows(9,i=>R(6+i*10,66,5,21,'#edb366'))+R(5,71,90,5,wood),
+    'Red Bike':C(23,65,18,navy)+C(23,65,14,white)+C(78,65,18,navy)+C(78,65,14,white)+P('M23 65L39 38H69L47 65ZM47 65L36 30M78 65L65 23H76','none','#ec273a',5)+P('M29 29h14M72 23h7','none',navy,5)+C(47,65,5,'#b71431'),
+    'Yellow Kite':P('M51 58Q72 69 48 78T63 94','none',navy)+P('M50 5L82 30L50 66L18 30Z','#ffe333','#e6940a',3)+P('M50 6V66M19 30H81','none','#ee9c0c')+P('M44 71l17 9v-9l-17 9Z',red),
+    'Blue Bird':P('M31 53L4 43L21 68Z','#1272d0')+C(49,56,30,blue)+C(67,35,22,'#3aaeff')+P('M86 32L99 39L85 44Z',gold)+C(74,30,5,navy)+C(75,28,2,white)+P('M17 54Q68 30 55 66Q34 79 17 54Z','#1663cf')+P('M44 85v6M60 85v6','none',gold,4),
+    'Cold Water':P('M23 16H77L70 87H30Z','#dbfbff','#3795bf',4)+P('M29 34Q47 44 72 33L66 82H34Z','#4bc8ff')+E(50,54,36,'🧊'),
+    'Sit down.':chair(31,50,blue)+P('M42 42V63H63V83H73','none',navy,9)+R(32,37,20,25,red,7)+C(42,26,12,'#ffc28f')+P('M71 15v28m-9-9 9 9 9-9','none',green,6),
+    'Stand up.':E(38,85,77,'🧍')+P('M76 64V24m-9 9 9-9 9 9','none',green,6)
+  };
+  const duo=(a,b)=>E(35,72,51,a)+E(73,59,37,b);
+  for(const [text,a,b] of [
+    ['Hi!','😃','👋'],['Bye bye!','🚶','👋'],['Good morning!','🌅','🙋'],['Good Student','🧒','⭐'],
+    ['What is your name?','🪪','❓'],['My name is Panda.','🐼','🪪'],['How are you?','🤔','❓'],
+    ['I am fine.','😊','👍'],
+    ['I am seven.','🧒','7️⃣'],['I am eight.','🧒','8️⃣'],
+    ['Look, rain!','🌧️','👀'],['Sweet Grapes','🍇','😋'],
+    ['Listen!','👂','🎵']
+  ]) scenes[text]=duo(a,b);
+  scenes['Big Ears']=E(25,67,44,'👂')+'<g transform="translate(100 0) scale(-1 1)">'+E(25,67,44,'👂')+'</g>';
+  scenes['My Shoes']=E(34,53,49,'👟')+E(62,79,49,'👟');
+  scenes['Dad is tall.']=E(34,87,78,'🧍‍♂️')+E(76,87,37,'🧍')+P('M68 12h20M78 12v31m-6-6 6 6 6-6','none',blue,3);
+  for(const [part,picture] of Object.entries({head:'🧒',nose:'👃',ear:'👂',eye:'👁️',mouth:'👄',hand:'✋'})){
+    scenes['Touch your '+part+'.']=E(43,67,65,picture)+E(73,90,43,'👈')+C(54,67,4,red);
+  }
+  scenes['Touch your head.']=E(45,86,64,'🧒')+E(66,36,36,'👇')+C(60,35,3,red);
+  scenes['The cat is on the bed.']=R(5,29,9,59,wood)+R(85,56,9,32,wood)+R(10,59,78,19,wood)+R(12,53,74,16,'#65cbff',5)+R(14,48,24,9,white,4)+E(56,56,50,'🐈');
+  scenes['The ball is on the table.']=R(14,59,10,33,wood)+R(76,59,10,33,wood)+R(5,55,90,13,'#9b5934',4)+R(5,54,90,7,'#eba159',3)+C(50,32,22,red)+P('M29 25Q46 39 70 26M55 11Q40 23 56 53','none',white,3);
+  scenes['The book is in the bag.']=R(12,25,76,63,'#1c68ba',14)+R(18,29,64,40,'#103563',10)+R(31,7,40,55,'#dd5921',4)+R(32,6,40,52,gold,4)+R(37,8,33,5,white)+R(38,17,4,31,'#df771a')+R(45,21,21,9,white)+R(12,44,76,47,'#229ef4',10)+R(24,56,52,25,'#1452a8',7)+R(32,61,36,3,white);
+  scenes['The fish is in the bowl.']=P('M28 20Q-10 53 26 88H74Q110 53 72 20Z','#cef0ff','#4fa4cd',4)+P('M18 42Q49 34 82 42Q93 63 72 84H28Q7 65 18 42','#66cffa')+R(21,14,58,9,'#439ecd',4)+C(27,44,3,white)+C(32,32,4,white)+E(50,74,39,'🐠');
+  scenes['The bird is on the tree.']=R(39,43,12,49,wood)+P('M45 71L22 53M48 62L79 44','none',wood,8)+C(26,43,23,green)+C(47,30,25,'#37b959')+C(60,53,17,'#8dd53b')+P('M46 64Q72 52 92 54','none',wood,5)+E(76,55,35,'🐦');
+  scenes['Little Fish']=E(50,66,45,'🐟');
+  scenes['Little Robot']=E(50,72,51,'🤖');
+  scenes['Big Watermelon']=C(48,46,39,'#098d52')+P('M29 14Q5 46 31 79M45 10Q30 48 46 82M59 11Q79 46 61 82','none','#87ce59',6)+E(70,88,46,'🍉');
+  scenes['My Shirt']=P('M34 10L12 18L3 44L21 52L27 39V91H73V39L79 52L97 44L88 18L66 10Z','#5ac3ff',navy,3)+P('M34 10L50 23L66 10L71 23L60 34L50 23L40 34L29 23Z',white,navy,2)+P('M50 24V89','none',navy)+rows(4,i=>C(55,39+i*13,2,white));
+  scenes['My Puzzle']=R(10,10,80,80,'#faaf37',7)+R(10,10,40,40,blue,4)+R(50,50,40,40,green,4)+R(10,50,40,40,red,4)+C(50,29,8,blue)+C(30,50,8,red)+C(50,72,8,green)+C(70,50,8,gold);
+  scenes.Tablet=R(6,14,88,72,navy,8)+R(11,19,78,58,'#68d6ff',4)+C(50,81,3,white)+rows(8,i=>R(16+18*(i%4),25+20*Math.floor(i/4),13,13,[red,green,gold,blue,white,'#ad66ec',red,green][i],3))+R(25,67,50,4,white);
+  scenes.Fish=C(50,50,45,'#94d2ed')+C(50,50,40,white)+C(50,50,34,'#d7eafa')+P('M13 51Q38 19 69 47L82 37V65L69 56Q38 81 13 51Z','#cc7439',wood)+C(25,49,2,navy)+P('M39 41L34 56M50 42L45 58M60 45L56 58','none','#ffe7ab',3)+E(63,37,21,'🍋');
+  scenes['Short Tree']=R(44,63,12,26,wood)+C(50,55,26,'#30af5b')+C(34,58,17,'#4dc568')+C(63,56,17,'#67cd4b');
+  scenes['Tall Tree']=R(46,36,9,55,wood)+C(50,29,24,'#30af5b')+C(34,36,17,'#4dc568')+C(63,34,17,'#67cd4b');
+  scenes['One Bag']=E(43,77,61,'🎒')+C(77,22,16,blue)+P('M71 20l7-6v16','none',white,4);
+  scenes['Look!']=E(41,60,57,'👀')+E(76,72,21,'⭐')+P('M42 64L60 69','none',blue,3);
+  const family=E(28,47,42,'👩')+E(70,47,42,'👨')+E(32,84,35,'👧')+E(66,84,35,'👦');
+  scenes['My Family']=family;
+  scenes['I love my family.']=family+E(50,61,29,'❤️');
+  scenes['This is my mom.']=E(33,68,54,'👩')+E(75,77,34,'🧒')+E(31,27,24,'👇');
+  scenes['This is my dad.']=E(33,68,54,'👨')+E(75,77,34,'🧒')+E(31,27,24,'👇');
+  scenes['My Brother']=E(33,72,52,'👦')+E(76,78,34,'👧')+E(33,30,26,'👇');
+  scenes['My Sister']=E(33,72,52,'👧')+E(76,78,34,'👦')+E(33,30,26,'👇');
+  scenes['My Baby Brother']=E(33,72,51,'👶')+E(76,78,34,'👧')+E(33,30,26,'👇');
+  scenes['My Blond Sister']=E(33,72,51,'👱‍♀️')+E(76,78,34,'👦')+E(33,30,26,'👇');
+  scenes['My Beautiful Mom']=E(43,77,62,'👩')+E(74,35,34,'🌷');
+  scenes['My Mom']=E(48,77,61,'👩')+E(78,31,24,'❤️');
+  scenes['My Dad']=E(48,77,61,'👨')+E(78,31,24,'❤️');
+  scenes['I am hungry.']=E(36,67,52,'😋')+E(75,79,36,'🍽️');
+  scenes['I am tired.']=E(44,75,58,'😩')+E(79,44,25,'🪫');
+  scenes['Toy Train']=E(35,63,42,'🚂')+E(75,63,38,'🚃')+P('M8 71H92M16 78H85','none',wood,4);
+  scenes['Big Dog']=E(50,84,78,'🐕');
+  return scenes;
+}
+const SCENES=lessonScenes();
+
 function innerArt(a) {
+  if (SCENES[a.text]) return `<svg viewBox="0 0 100 100" aria-hidden="true">${SCENES[a.text]}</svg>`;
   if (/^day[0-6]$/.test(a.art)) {
     const i = +a.art[3];
     return '<span class="dayTile">'+['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'][i]+'<em>'+Array.from({length:7},(_,k)=>'<i class="'+(i===k?'today':'')+'"></i>').join('')+'</em></span>';
@@ -1320,6 +1434,7 @@ function innerArt(a) {
   return `<span class="emoji" style="font-size:${Math.round(78 / n)}cqmin">${e}</span>`;
 }
 function artBody(w) {
+  if (SCENES[w.text]) return innerArt(w);
   if (w.scene) {
     const sc = w.scene;
     return `<div class="scene ${sc.type} ${sc.at || ''}"><div class="sc-base">${innerArt(sc.base)}</div><div class="sc-item">${innerArt(sc.item)}</div></div>`;
@@ -1331,9 +1446,9 @@ function artBody(w) {
   if (w.size) return `<div class="sz ${w.size}">${innerArt(w)}</div>`;
   return innerArt(w);
 }
-function artHTML(w, sil = false) { return `<div class="art${sil ? ' sil' : ''}">${artBody(w)}</div>`; }
+function artHTML(w, sil = false) { return `<div class="art${SCENES[w.text] ? " illustrated" : ""}${sil ? ' sil' : ''}">${artBody(w)}</div>`; }
 /** Siluet karşılaştırması için şekil anahtarı */
-const shapeKey = w => w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
+const shapeKey = w => SCENES[w.text] ? w.text : w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
 
 /* =====================================================================
    PANDA (SVG yedek + PNG desteği)
@@ -1773,6 +1888,47 @@ const Mic = {
   reason(){return !SR ? 'unsupported' : navigator.onLine === false ? 'offline' : '';},
   usable(){return !this.reason();},
   stop(){this.cancel?.();},
+  // Tarayıcı konuşma tanımayı sunmadığında yalnızca yerel ses düzeyini ölç.
+  // Ses depolanmaz, gönderilmez ve sözcük doğrulaması yerine sayılmaz.
+  meter(button,icon){
+    this.stop();
+    return new Promise(resolve=>{
+      let stream,ctx,frame,timeout,closed=false,sound=false;
+      const close=(err=null)=>{
+        if(closed) return;
+        closed=true; clearTimeout(timeout); cancelAnimationFrame(frame);
+        stream?.getTracks().forEach(t=>t.stop());
+        if(ctx) ctx.close().catch(()=>{});
+        this.cancel=null;
+        resolve({practice:!err,err,sound,heard:[]});
+      };
+      this.cancel=()=>close('aborted');
+      timeout=setTimeout(()=>close('start-failed'),15000);
+      try{
+        if(!navigator.mediaDevices?.getUserMedia) return close('unsupported');
+        ctx=new (window.AudioContext||window.webkitAudioContext)();
+        ctx.resume().catch(()=>close('start-failed'));
+        navigator.mediaDevices.getUserMedia({audio:true}).then(input=>{
+          if(closed){input.getTracks().forEach(t=>t.stop());return;}
+          stream=input;
+          const analyser=ctx.createAnalyser();
+          analyser.fftSize=512;
+          ctx.createMediaStreamSource(stream).connect(analyser);
+          const data=new Uint8Array(analyser.fftSize);
+          button.innerHTML=icon+'<b class="meter"><i></i></b>';
+          hint('Şimdi söyle! Sadece ses düzeyi ölçülüyor.');
+          const sample=()=>{
+            analyser.getByteTimeDomainData(data);
+            const rms=Math.sqrt(data.reduce((sum,n)=>sum+(n-128)**2,0)/data.length);
+            if(rms>4) sound=true;
+            button.style.setProperty('--level',Math.min(1,rms/16));
+            frame=requestAnimationFrame(sample);
+          };
+          sample(); clearTimeout(timeout); timeout=setTimeout(()=>close(),4000);
+        }).catch(e=>close(e.name==='NotAllowedError'?'not-allowed':'audio-capture'));
+      }catch(_){close('start-failed');}
+    });
+  },
   listen(word,onReady){
     this.stop();
     return new Promise(resolve => {
@@ -2190,7 +2346,7 @@ function roundSpeak(w, t, isRetry = false) {
       <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
       <div class="ctrls">
         <button class="ear" aria-label="Listen">🔊</button>
-        <button class="mic" aria-label="Speak"></button>
+        <button class="mic" aria-label="Mikrofona dokun ve söyle">🎤 Söyle</button>
       </div></div>`;
     const mic = stageEl.querySelector('.mic'), ear = stageEl.querySelector('.ear');
     let tries = 0, busy = true, finished = false;
@@ -2199,8 +2355,8 @@ function roundSpeak(w, t, isRetry = false) {
     skip.className = 'skipVoice'; skip.hidden = true; skip.textContent = 'Atla';
     mic.after(skip);
     const errors = {
-      unsupported:'Konuşma tanıma yok. Safari veya Chrome’da aç.',
-      offline:'İnternet bağlantını kontrol et ve tekrar dene.',
+      unsupported:'Sesini dene. Otomatik kontrol için Safari veya Chrome’da aç.',
+      offline:'Çevrimdışı ses denemesi • Otomatik kontrol kapalı.',
       'not-allowed':'Mikrofon iznini aç ve tekrar dokun.',
       'service-not-allowed':'Konuşma tanıma kapalı. Tarayıcı izinlerini kontrol et.',
       'audio-capture':'Mikrofon kullanılamıyor. Diğer sesli uygulamaları kapat.',
@@ -2210,8 +2366,9 @@ function roundSpeak(w, t, isRetry = false) {
       aborted:'Dinleme durdu. Tekrar dokun.',
       silent:'Sesini duyamadım. Tekrar dokun ve söyle.'
     };
+    const micIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="1" width="12" height="19" rx="6" fill="white"/><path d="M5 13a11 11 0 0 0 22 0M16 24v6M10 30h12" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>';
     const paint = (error='') => {
-      mic.innerHTML = '🎤 <span>Tap &amp; Say!</span>';
+      mic.innerHTML = micIcon + '<span>' + (error ? 'Dene' : 'Söyle') + '</span>';
       mic.setAttribute('aria-label','Mikrofona dokun ve söyle');
       skip.hidden = !error;
       hint(error ? errors[error] || errors['start-failed'] : '🎤 Dokun ve İngilizcesini söyle');
@@ -2247,9 +2404,10 @@ function roundSpeak(w, t, isRetry = false) {
       mic.classList.remove('glow'); mic.classList.add('listening');
       mic.innerHTML = '🎙️ <span>...</span>';
       hint('Mikrofon açılıyor…'); bubble('🎙️ …');
-      const r = await Mic.listen(w, () => {
+      const practice = !Mic.usable();
+      const r = await (practice ? Mic.meter(mic, micIcon) : Mic.listen(w, () => {
         if (alive(t)) { hint('Dinliyorum… Şimdi söyle!'); bubble('👂 …'); }
-      }).catch(() => ({err:'start-failed',heard:[]}));
+      })).catch(() => ({err:'start-failed',heard:[]}));
       if (!alive(t)) return;
       mic.classList.remove('listening');
       if (r.ok) {
@@ -2259,6 +2417,10 @@ function roundSpeak(w, t, isRetry = false) {
         await success(t, centerOf(hero));
         if (alive(t)) res(true);
         return;
+      }
+      if (r.practice) {
+        paint('unsupported'); hint(r.sound ? 'Ses algılandı. Kelime kontrol edilemedi. Yıldız verilmedi.' : errors.silent);
+        bubble(w.text); busy=false; return;
       }
       if (r.err || !r.heard.length) {
         paint(r.err === 'no-speech' || !r.err ? 'silent' : r.err);
@@ -2497,7 +2659,7 @@ function startReview() {
 async function runMission(mission) {
   const t = ++RUN; PLAY_ID = Math.max(Date.now(), PLAY_ID + 1);
   LEVEL = mission;
-  const stages = LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
+  const stages = LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
   runStars = 0; $('#starNum').textContent = 0;
   stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
   $('#stages').innerHTML = stages.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
@@ -2524,7 +2686,7 @@ async function runMission(mission) {
 async function finishLevel(t) {
   await wait(900); // son yıldızın uçması için
   if (!alive(t)) return;
-  if (!LEVEL.review) Store.setBest(LEVEL.id, runStars);
+  if (!LEVEL.review && !LEVEL.practice) Store.setBest(LEVEL.id, runStars);
   $('#doneStars').textContent = runStars;
   $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
   $('#memBtn').style.display = LEVEL.words.length >= 4 ? '' : 'none';
@@ -2625,6 +2787,11 @@ function init() {
     Panda.set(gamePanda(), 'idle');
   });
 
+  if (new URLSearchParams(location.search).get('practice') === 'places') {
+    $('#playBtn').textContent = '🎤 Söyle';
+    $('#playBtn').setAttribute('aria-label','Söyle');
+    $('#start .note').textContent = 'Okulun bölümleri • Mikrofon denemesi';
+  }
   $('#playBtn').onclick = async () => {
     // Safari ses kilitlerini dokunma sırasında aç. İzin penceresi menüyü bekletmez.
     try { Sfx.init(); Sfx.playTap(); } catch (_) {}
@@ -2633,8 +2800,12 @@ function init() {
     $('#playBtn').disabled = true;
 
     await Panda.ready;
-    renderThemes();
-    guideVoice('hello');
+    if (new URLSearchParams(location.search).get('practice') === 'places') {
+      const m = LEVELS[0].missions.find(m=>m.id==='t1-places');
+      runMission({...m, practice:true, _t:0, _m:LEVELS[0].missions.indexOf(m)});
+    } else {
+      renderThemes(); guideVoice('hello');
+    }
     $('#playBtn').disabled = false;
   };
   $('#homeBtn').onclick = () => { Sfx.playTap(); goMap(); };
@@ -2643,7 +2814,7 @@ function init() {
   document.addEventListener('touchstart', () => {}, { passive: true });   // iOS: :active basma efekti
   $('#mapBtn').onclick = () => { Sfx.playTap(); goMap(); };
   $('#backBtn').onclick = () => { Sfx.playTap(); renderThemes(); };
-  $('#againBtn').onclick = () => { Sfx.playTap(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
+  $('#againBtn').onclick = () => { Sfx.playTap(); LEVEL.practice ? runMission(LEVEL) : LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
   $('#memBtn').onclick = () => { Sfx.playTap(); startMemory(); };
   $('#nextLvlBtn').onclick = () => { Sfx.playTap(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
 
@@ -2654,7 +2825,7 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Mic.stop(); Sfx.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
   PV.init();
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
 }
 init();
 </script>
