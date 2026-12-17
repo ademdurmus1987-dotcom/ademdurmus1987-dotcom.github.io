@@ -119,3 +119,7 @@
 .sceneItem.cue{filter:drop-shadow(0 0 6px white) drop-shadow(0 0 12px #ffb600)}
 .sceneStatus{position:absolute;bottom:2.5%;left:50%;transform:translateX(-50%);font-size:clamp(13px,2.5vmin,23px);white-space:nowrap}
 @media(max-height:450px){#playScene .scenePrompt{top:19%;height:36%}#playScene .sceneHelp{min-height:38px;padding:4px 15px}}
+#playScene .sceneActions{display:flex;gap:2vmin;align-items:center}
+#playScene .sceneActions .replayScene{background:linear-gradient(#45bdff,#1160bb);border-color:#134e91;box-shadow:inset 0 4px #fff6,0 4px #123e74}
+#playScene .sceneActions [hidden]{display:none}
+@media(max-height:450px){#playScene .sceneActions button:not(.sceneItem){padding:4px 12px}#playScene .scenePrompt{gap:1vmin}}

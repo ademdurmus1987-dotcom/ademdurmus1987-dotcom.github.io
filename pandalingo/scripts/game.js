@@ -2060,18 +2060,33 @@ function openScene(key){
   const close=()=>{turn++;clearTimeout(timer);TTS.stop();Sfx.stop();d.close();d.remove();};
   el('exitScene').onclick=close;
   d.oncancel=e=>{e.preventDefault();close();};
+  const saved=Store.get().activities?.[key]?.pending;
+  const pending=new Set(game.items.filter(n=>Array.isArray(saved)&&saved.includes(n)));
+  let reviewing=false;
+  function saveScene(completed=false){
+    const records=Store.get().activities||{};
+    const record={...records[key],pending:[...pending]};
+    if(completed && !reviewing){
+      record.rounds=(record.rounds||0)+1;
+      record.best=Math.max(record.best||0,first);
+    }
+    Store.set({activities:{...records,[key]:record}});
+  }
   function finish(){
     TTS.stop();Sfx.playFanfare();Panda.set(panda,'happy');
-    const records=Store.get().activities||{};
-    const previous=records[key]||{};
-    Store.set({activities:{...records,[key]:{rounds:(previous.rounds||0)+1,best:Math.max(previous.best||0,first)}}});
+    saveScene(true);
     rack.replaceChildren();goal.hidden=true;panda.classList.remove('activeGoal');
-    el('scenePrompt').innerHTML='<strong>Harika! Tüm görevleri tamamladın.</strong><small>İlk denemede ipucusuz: '+first+' / '+order.length+'</small><button class="replayScene">Tekrar oyna</button>';
-    el('replayScene').onclick=restart;
-    status.textContent='İstersen tekrar oyna veya çıkışa dokun.';
+    el('scenePrompt').innerHTML='<strong>Harika! Turu tamamladın.</strong><small>İlk denemede ipucusuz: '+first+' / '+order.length+'</small><div class="sceneActions"><button class="reviewScene">Pekiştir · '+pending.size+' kelime</button><button class="replayScene">Tam tur</button></div>';
+    el('reviewScene').hidden=!pending.size;
+    el('reviewScene').onclick=()=>restart(true);
+    el('replayScene').onclick=()=>restart();
+    status.textContent=pending.size?'Birlikte bir kez daha deneyelim!':'Hepsini ipucusuz başardın!';
   }
-  function restart(){
-    order=shuffle(game.items);index=0;first=0;
+  function restart(review=false){
+    reviewing=review;
+    order=shuffle(review?[...pending]:game.items);index=0;first=0;
+    el('sceneCount').textContent='';
+    d.querySelector('header strong').textContent=review?'Pekiştir':game.name;
     el('scenePrompt').innerHTML='<button lang="en" class="repeatLine"></button><button class="sceneHelp">İpucu</button>';
     draw();
   }
@@ -2087,9 +2102,13 @@ function openScene(key){
     goal.innerHTML=key==='classroom'?artHTML(WORD_INDEX.Bag.w):'<span class="plate"></span>';
     const repeat=el('repeatLine'),help=el('sceneHelp');
     const valid=()=>d.open && ticket===turn && !locked;
+    function flag(){
+      assisted=true;
+      if(!pending.has(name)){pending.add(name);saveScene();}
+    }
     const clue=()=>{
       if(!valid())return;
-      assisted=true;
+      flag();
       status.textContent=word.tr+' → '+(give?'Panda':key==='classroom'?'Çanta':'Tabak');
       rack.querySelector('[aria-label="'+name+'"]').classList.add('cue');
       TTS.say(name);
@@ -2102,10 +2121,10 @@ function openScene(key){
     function select(b,item){
       if(!valid())return false;
       if(item!==name){
-        assisted=true;Sfx.playTryAgain();Panda.set(panda,'encourage');
+        flag();Sfx.playTryAgain();Panda.set(panda,'encourage');
         status.textContent='Bir daha dinle. İstersen ipucuna dokun.';repeat.onclick();return false;
       }
-      locked=true;if(!assisted)first++;
+      locked=true;if(!assisted){first++;if(pending.delete(name))saveScene();}
       rack.querySelectorAll('button').forEach(n=>n.dataset.locked='1');
       TTS.stop();Sfx.playSuccess();Panda.set(panda,'happy');
       status.textContent='✓ '+name+' · '+word.tr;
@@ -2122,7 +2141,14 @@ function openScene(key){
     }
     repeat.onclick();
   }
-  restart();
+  if(pending.size){
+    Panda.set(panda,'idle');goal.hidden=true;
+    el('scenePrompt').innerHTML='<strong>Birlikte tekrar edelim mi?</strong><div class="sceneActions"><button class="reviewScene">Pekiştir · '+pending.size+' kelime</button><button class="replayScene">Tam tur</button></div>';
+    el('sceneCount').textContent=game.items.length+' kelime';
+    status.textContent='İstersen tüm kelimelerle de oynayabilirsin.';
+    el('reviewScene').onclick=()=>restart(true);
+    el('replayScene').onclick=()=>restart();
+  }else restart();
 }
 
 function renderMissions(ti) {
