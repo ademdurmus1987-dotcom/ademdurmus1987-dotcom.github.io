@@ -42,6 +42,10 @@ async function collect() {
         for (const w of m.words) { add('en', w.text); add('en', spellOf(w)); add('tr', w.tr); }
       }
     }
+    for (const [,question,,answers] of conversations.flat()) {
+      add('en', question);
+      answers.forEach(answer => add('en', answer));
+    }
     for (const [en, tr] of Object.values(GUIDE)) { add('en', en); add('tr', tr); }
     PRAISE.en.forEach(x => add('en', x)); PRAISE.tr.forEach(x => add('tr', x));
     'abcdefghijklmnopqrstuvwxyz'.split('').forEach(l => add('en', l));

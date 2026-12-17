@@ -338,6 +338,63 @@ lesson(6,'meals','Meal Time','Öğünler',[
 lesson(2,'morecolors','More Colors','Diğer renkler',[
   ['Red','Kırmızı','ball'],['Green','Yeşil','ball'],['Yellow','Sarı','ball'],['Brown','Kahverengi','ball']
 ]);
+// V22: add new missions after the original ones without changing existing IDs or scores.
+function illustratedLesson(t,key,en,tr,sheet,rows){
+  lesson(t,key,en,tr,rows.map(([name,label,n,spell])=>[name,label,sheet+n,spell]));
+  const m=LEVELS[t-1].missions.at(-1);
+  m.words.forEach((w,i)=>{w.tile=[sheet,rows[i][2]];});
+}
+illustratedLesson(1,'campus','Around School','Okulda yerler','supplies',[
+ ['Classroom','Sınıf',0],['Lunch hall','Yemekhane',1],["Teachers’ room",'Öğretmenler odası',2]
+]);
+illustratedLesson(1,'people','People at School','Okulda kimler var?','closet',[
+ ['Pupil','Öğrenci',12],['Principal','Okul müdürü',13],['Kid','Çocuk',0]
+]);
+lesson(1,'festivals','Special Occasions','Özel günler ve bayramlar',[
+ ['15 July','15 Temmuz Demokrasi ve Millî Birlik Günü','15 Tem','july'],
+ ['Eid al-Fitr','Ramazan Bayramı','market12','eid'],['Eid al-Adha','Kurban Bayramı','market13','eid']
+]);
+const occasions=LEVELS[0].missions.at(-1).words;
+occasions[0].date=true;occasions[1].tile=['market',12];occasions[2].tile=['market',13];
+illustratedLesson(2,'writing','Writing Tools','Yazı araçları','supplies',[
+ ['Coloured pencil','Boyama kalemi',6,'pencil'],['Notebook','Defter',7],['Crayon','Pastel boya',8],['Pencil case','Kalem kutusu',9],['Sharpener','Kalemtıraş',10]
+]);
+illustratedLesson(2,'craft','Art Class','Resim dersi','supplies',[
+ ['Chalk','Tebeşir',11],['Glue','Yapıştırıcı',12],['Scissors','Makas',13]
+]);
+illustratedLesson(2,'boards','Our Classroom','Sınıfımız','supplies',[
+ ['Smart board','Akıllı tahta',3],['Bookcase','Kitaplık',4],['Wall','Duvar',5],['Blackboard','Kara tahta',14],['Whiteboard','Beyaz tahta',15]
+]);
+illustratedLesson(3,'body2','My Body 2','Vücudum 2','closet',[
+ ['Body','Vücut',0],['Leg','Bacak',1],['Arm','Kol',2],['Head','Baş',3],['Face','Yüz',4],['Hair','Saç',5]
+]);
+illustratedLesson(3,'wear','What to Wear','Giysi ve aksesuarlar','closet',[
+ ['T-shirt','Tişört',6,'shirt'],['Trousers','Pantolon',7],['Scarf','Atkı',8],['Glasses','Gözlük',9],['Gloves','Eldiven',10],['Umbrella','Şemsiye',11]
+]);
+illustratedLesson(4,'relatives','Family Album','Aile albümü','closet',[
+ ['Son','Erkek evlat',14],['Daughter','Kız evlat',15],['Mother','Anne',14],['Father','Baba',15]
+]);
+LEVELS[3].missions.at(-1).words[2].tile=['family',0];
+LEVELS[3].missions.at(-1).words[3].tile=['family',1];
+illustratedLesson(4,'features','Describing People','İnsanları tanıtalım','neighbors',[
+ ['Short blond hair','Kısa sarı saç',12,'short'],['Long dark hair','Uzun koyu saç',13,'long'],['Handsome','Yakışıklı',14],['Nice','Nazik',15]
+]);
+illustratedLesson(5,'around','Around the House','Evde gezelim','neighbors',[
+ ['Dining room','Yemek odası',0],['Balcony','Balkon',1],['Doorbell','Kapı zili',2],['Dollhouse','Oyuncak ev',3],['Coffee table','Sehpa',4]
+]);
+illustratedLesson(5,'petparts','My Pet','Evcil hayvanım','neighbors',[
+ ['Pet','Evcil hayvan',5],['Goldfish','Japon balığı',6],['Tail','Kuyruk',7],['Whiskers','Hayvan bıyıkları',8],['Claw','Pençe',9],['Paw','Pati',10],['Beak','Gaga',11]
+]);
+illustratedLesson(6,'drinks','Drinks','İçecekler','market',[
+ ['Ayran','Ayran',0],['Tea','Çay',1],['Coffee','Kahve',2]
+]);
+illustratedLesson(6,'market','At the Market','Pazarda','market',[
+ ['Tomato','Domates',3],['Oranges','Portakallar',4],['Beans','Fasulye',5],['Pepper','Biber',6]
+]);
+illustratedLesson(6,'greens','Vegetable Basket','Sebze sepeti','market',[
+ ['Lettuce','Marul',7],['Spinach','Ispanak',8],['Cauliflower','Karnabahar',9],['Courgette','Kabak',10]
+]);
+
 prepareCards(LEVELS);
 const GUIDE = {
   hello:   ["Hi, friend! I'm PandaLingo. Let's learn English together!", 'Merhaba arkadaşım! Ben PandaLingo. Hadi birlikte İngilizce öğrenelim!'],
@@ -1178,6 +1235,8 @@ const DIGITS = ['zero','one','two','three','four','five','six','seven','eight','
 function spokenForm(value) {
   return String(value).toLowerCase().replace(/[’‘]/g,"'")
     .replace(/\b(20|1\d|\d)\b/g,(_,n)=>DIGITS[+n])
+    .replace(/\btshirt\b/g,'t shirt')
+    .replace(/\bjuly fifteenth\b|\bfifteenth of july\b/g,'fifteen july')
     .replace(/\bi'm\b/g,'i am')
     .replace(/\b(it|what|that|where|who|he|she|name)'s\b/g,'$1 is')
     .replace(/\blet's\b/g,'let us')
@@ -1397,6 +1456,11 @@ async function stageExplore(t) {
     stageEl.querySelectorAll('.card').forEach(card => card.addEventListener('click', async () => {
       const id = ++tap;
       const w = words[card.dataset.i];
+      if (LEVEL.id==='t1-days') hint(({
+        'Children’s Day':'23 Nisan Ulusal Egemenlik ve Çocuk Bayramı',
+        'Youth Day':'19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı'
+      })[w.text] || w.tr);
+      if (LEVEL.id==='t1-festivals') hint(w.date?w.tr:'Bu bayramın tarihi her yıl değişir.');
       Sfx.playCardPop(); lastCard=card; gold(card);
       card.classList.remove('boing'); void card.offsetWidth; card.classList.add('boing', 'seen');
       setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
@@ -1626,9 +1690,13 @@ function roundLetters(w, t) {
     // kalıbı göster, hedef kelimenin yerine kutucukları koy
     let placed = false;
     const parts = w.text.split(' ').map(tok => {
+      if (tok==='T-shirt' && sp==='shirt') {
+        placed=true;
+        return '<span class="pre">T-</span>'+slots;
+      }
       if (!placed && cleanWord(tok) === sp) {
         placed = true;
-        const punct = tok.replace(/^[A-Za-z']+/, '');
+        const punct = tok.match(/[.!?]+$/)?.[0] || "";
         return slots + (punct ? `<span class="pre">${punct}</span>` : '');
       }
       return `<span class="pre">${tok}</span>`;
@@ -1880,6 +1948,7 @@ function coverFor(th,i){
 }
 
 function renderThemes() {
+  document.querySelector('#startTalk')?.remove();
   dailyPanel();
   $('#map').dataset.day=studyDay();
   $('#mapTitle').innerHTML = 'Choose a theme <small>2. sınıf · Bir tema seç</small>';
@@ -1903,7 +1972,80 @@ function renderThemes() {
   show('map');
 }
 /** 2. ekran: temanın görevleri */
+// Each turn has a visual cue, a question, and context-specific valid responses.
+const conversations=[
+ [
+  ['My name is Panda.','What is your name?','Adın ne?',['My name is Panda.','It is Monday.']],
+  ['Monday','What day is it?','Bugün hangi gün?',['It is Monday.','It is Friday.']],
+  ['Library','Where are you?','Neredesin?',['I am in the library.','I am in the garden.']]
+ ],
+ [
+  ['Door','Can I come in?','İçeri girebilir miyim?',['Yes, you can.','I am seven.']],
+  ['Blue','What colour is it?','Bu ne renk?',['It is blue.','It is green.']],
+  ['Pencil','What is this?','Bu nedir?',['It is a pencil.','It is a ruler.']]
+ ],
+ [
+  ['I am seven.','How old are you?','Kaç yaşındasın?',['I am seven.','I am eight.']],
+  ['It is raining.','How is the weather?','Hava nasıl?',['It is raining.','It is hot.']],
+  ['Hat','What is this?','Bu nedir?',['It is a hat.','It is a coat.']]
+ ],
+ [
+  ['This is my mom.','Who is she?','O kim?',['She is my mother.','He is my father.']],
+  ['This is my dad.','Who is he?','O kim?',['He is my father.','She is my sister.']],
+  ['Short blond hair','What colour is his hair?','Saçları ne renk?',['It is blond.','It is dark.']]
+ ],
+ [
+  ['The cat is on the bed.','Where is the cat?','Kedi nerede?',['On the bed.','In the bag.']],
+  ['The fish is in the bowl.','Where is the fish?','Balık nerede?',['In the bowl.','On the table.']],
+  ['The book is in the bag.','Where is the book?','Kitap nerede?',['In the bag.','On the bed.']]
+ ],
+ [
+  ['Bread','Do you like bread?','Ekmeği sever misin?',['Yes, I do.','No, I don’t.'],true],
+  ['Beans','What have you got?','Neyin var?',['I have got some beans.','I have got some milk.']],
+  ['Milk','Do you like milk?','Sütü sever misin?',['Yes, I do.','No, I don’t.'],true]
+ ]
+];
+function openTalk(ti){
+  const d=document.createElement('dialog');
+  d.id='talk';d.setAttribute('aria-label','Pandayla konuş');document.body.append(d);
+  let i=0;
+  const tasks=conversations[ti];
+  const close=()=>{TTS.stop();d.close();d.remove();};
+  d.oncancel=e=>{e.preventDefault();close();};
+  const draw=()=>{
+    const [image,question,tr,choices,free]=tasks[i];
+    d.innerHTML=`<header>Pandayla konuş · ${i+1}/${tasks.length}<button class="leave">Kapat</button></header>
+      <div class="exchange">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" aria-label="Soruyu tekrar dinle">🔊 ${question}</button><small>${tr}</small></div></div>
+      <div class="replies"></div><p role="status">${free?'Kendi cevabını seç.':'Resme göre cevap seç.'}</p><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button>`;
+    const ask=d.querySelector('.hear'), next=d.querySelector('.advance'), info=d.querySelector('p');
+    d.querySelector('.leave').onclick=close;
+    ask.onclick=()=>TTS.say(question);
+    for(const answer of shuffle(choices)){
+      const b=document.createElement('button');b.textContent=answer;
+      d.querySelector('.replies').append(b);
+      b.onclick=()=>{
+        const ok=free||answer===choices[0];
+        if(!ok){Sfx.playTryAgain();info.textContent='Resme tekrar bak ve dinle.';ask.onclick();return;}
+        Sfx.playSuccess();TTS.say(answer);b.classList.add('picked');
+        info.textContent='Şimdi sen de sesli söyle!';
+        d.querySelectorAll('.replies button').forEach(el=>el.disabled=true);
+        next.hidden=false;
+      };
+    }
+    next.onclick=()=>{if(++i===tasks.length)close();else draw();};
+    ask.onclick();
+  };
+  d.showModal();draw();
+}
+
 function renderMissions(ti) {
+  document.querySelector('#startTalk')?.remove();
+  if(conversations[ti]){
+    const b=document.createElement('button');
+    b.id='startTalk';b.textContent='Pandayla konuş · 3 soru';
+    b.onclick=()=>openTalk(ti);
+    $('#levels').before(b);
+  }
   $('#daily').hidden=true;
   const suggested=nextLesson(Store.get()).m.id;
   const th = LEVELS[ti], best = Store.get().best;

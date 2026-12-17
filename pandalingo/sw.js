@@ -1,7 +1,7 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v21';
+const CACHE = 'pandalingo-v22';
 const CORE = [
-  ...'welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
+  ...'market supplies closet neighbors welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
   ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),
   ...Array.from({length:6},(_,i)=>'./art/room-'+i+'.webp'),

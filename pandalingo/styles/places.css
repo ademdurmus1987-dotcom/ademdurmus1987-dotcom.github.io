@@ -79,3 +79,21 @@
 #skills .dueDate{color:#00694e;font-weight:700}
 #levels .lvl.review{background:linear-gradient(#fffefa,#ffe29a);outline:2px solid #ec9614}
 #levels .lvl.review .tnum{position:static;display:block}
+
+/* V22 conversation practice */
+#startTalk,#talk button{border-radius:22px;border:2px solid #1576ad;box-shadow:0 4px #16548c,inset 0 3px #ffffff8c;background:linear-gradient(#5cd8ff,#0971bd);padding:7px 16px;color:white;font-weight:800;text-shadow:0 1px 2px #163453;font-size:clamp(15px,2.6vmin,22px);min-height:42px}
+#startTalk{flex:none;margin:0 auto 3px}
+#talk{margin:auto;padding:clamp(10px,2vmin,22px);width:min(90vw,700px);border:4px solid white;border-radius:26px;background:linear-gradient(#ddf6ff,#fff);color:#24395c;max-height:95dvh;overflow:auto;text-align:center;box-shadow:0 15px 35px #102c5240}
+#talk::backdrop{background:#08244ca6}
+#talk header,#talk .exchange,#talk .replies{display:flex;align-items:center;justify-content:center;gap:2vmin}
+#talk header{justify-content:space-between;font-weight:bold;font-size:clamp(15px,3vmin,24px)}
+#talk .exchange{margin:2vmin auto}
+#talk .art{width:min(22dvh,160px);flex:none}
+#talk .hear{background:white;color:#12365a;text-shadow:none}
+#talk small,#talk p{display:block;font-size:clamp(14px,2.6vmin,21px);margin:1.7vmin 0}
+#talk .replies button{flex:1;max-width:48%}
+#talk .picked,#talk .advance{background:linear-gradient(#5fd94c,#008656);border-color:#05724b;box-shadow:0 4px #056347}
+#talk button:active,#startTalk:active{transform:translateY(3px)}
+#talk .advance{margin-bottom:5px}
+#talk .advance[hidden]{display:none}
+@media(max-height:450px){#talk .art{width:18dvh}#talk p{margin:7px 0}#talk .exchange{margin:6px 0}#talk small{margin:5px 0}#talk button{padding:5px 12px}}
