@@ -29,7 +29,7 @@ const args = new Set(process.argv.slice(2));
 /** Oyunun söyleyebileceği tüm metinleri oyunun kendisinden topla */
 async function collect() {
   const { chromium } = require('playwright');
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const p = await b.newPage();
   await p.goto(URL_GAME);
   const items = await p.evaluate(() => {
@@ -88,20 +88,32 @@ async function synth(lang, text, voice) {
   const items = await collect();
   const chars = items.reduce((n, [, t]) => n + t.length, 0);
   console.log(`${items.length} metin, ${chars} karakter (en: ${items.filter(i => i[0] === 'en').length}, tr: ${items.filter(i => i[0] === 'tr').length})`);
-  if (args.has('--list')) return;
+
 
   const manPath = path.join(OUT, 'manifest.json');
   const manifest = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : {};
+  if (args.has('--list')) {
+    const missing = items.filter(([lang,text]) => {
+      const rel = manifest[lang + '|' + text];
+      return !rel || !fs.statSync(path.join(ROOT, rel), {throwIfNoEntry:false})?.size;
+    });
+    console.log('Eksik kayıt:', missing.length);
+    missing.forEach(([lang,text]) => console.log(lang, text));
+    return;
+  }
   let made = 0, failed = 0;
   for (const [lang, text] of items) {
     const key = `${lang}|${text}`;
     const name = crypto.createHash('sha1').update(`${VOICE[lang]}|${RATE[lang]}|${key}`).digest('hex').slice(0, 12) + '.mp3';
     const rel = `audio/${lang}/${name}`;
     const abs = path.join(ROOT, rel);
-    if (manifest[key] === rel && fs.existsSync(abs)) continue;
+    if (fs.statSync(abs, {throwIfNoEntry:false})?.size) { manifest[key] = rel; continue; }
     try {
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, await synth(lang, text, VOICE[lang]));
+      const bytes = await synth(lang, text, VOICE[lang]);
+      if (!bytes.length) throw new Error('Boş ses kaydı');
+      fs.writeFileSync(abs + '.tmp', bytes);
+      fs.renameSync(abs + '.tmp', abs);
       manifest[key] = rel; made++;
       if (made % 20 === 0) { fs.writeFileSync(manPath, JSON.stringify(manifest, null, 1)); console.log(`… ${made}`); }
     } catch (e) { failed++; console.error('HATA', key, e.message); if (failed >= 3 && !made) process.exit(1); }
@@ -110,5 +122,6 @@ async function synth(lang, text, voice) {
   const keep = new Set(items.map(([l, t]) => `${l}|${t}`));
   for (const k of Object.keys(manifest)) if (!keep.has(k)) delete manifest[k];
   fs.writeFileSync(manPath, JSON.stringify(manifest, null, 1));
+  if (failed) process.exitCode = 1;
   console.log(`bitti: ${made} yeni, ${failed} hata, manifestte ${Object.keys(manifest).length}`);
 })();

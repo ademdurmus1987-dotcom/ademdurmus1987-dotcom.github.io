@@ -1,16 +1,49 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v13';
+const CACHE = 'pandalingo-v14';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',
-  './icons/icon-180.png', './icons/icon-192.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './audio/manifest.json'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => {
-    const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => /^pandalingo-v\d+$/.test(key) && key !== CACHE)
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  const audio = request.url.startsWith(self.registration.scope + 'audio/') && request.url.endsWith('.mp3');
+  // MP3 adları içerik anahtarı taşır. Tam dosya sakla, Safari'ye istenen aralığı ver.
+  const key = audio ? new Request(request.url) : request;
+  const job = (async () => {
+    const cache = await caches.open(CACHE).catch(() => null);
+    let response = audio && await cache?.match(key);
+    if (!response) {
+      try {
+        const result = await fetch(key);
+        if (result.status === 200) {
+          const target = request.mode === 'navigate' ? './' : key;
+          if (cache) await cache.put(target, result.clone()).catch(() => {});
+          response = result;
+        } else if (result.status < 500) return result;
+      } catch (_) {}
+      if (!response) response = await cache?.match(key, {ignoreSearch:true});
+      if (!response && request.mode === 'navigate') response = await cache?.match('./');
+    }
+    if (!response) return new Response('', {status:503});
+    const range = request.headers.get('Range');
+    if (!audio || !range) return response;
+    const bytes = await response.arrayBuffer(), size = bytes.byteLength;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+    const start = m && m[1] ? Number(m[1]) : Math.max(0,size-Number(m?.[2]));
+    const end = m && m[1] && m[2] ? Math.min(size-1, Number(m[2])) : size-1;
+    if (!m || start > end) return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+    return new Response(bytes.slice(start,end+1), {status:206,headers:{
+      'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(end-start+1),
+      'Content-Range':'bytes '+start+'-'+end+'/'+size
+    }});
+  })();
+  event.respondWith(job);
 });

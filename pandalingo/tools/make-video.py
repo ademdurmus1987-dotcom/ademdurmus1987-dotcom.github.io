@@ -5,18 +5,18 @@ Her klip için:
   - yeşil arka plan silinir (eşik, videonun kendi yeşiline göre ayarlanır) ve yeşil yansıma temizlenir,
   - panda tüm kliplerde aynı boy ve konuma oturtulur (ayakta duruşta 520 px, ayaklar altta),
   - çıktı 512x1280 H.264: üst yarı renk, alt yarı saydamlık (oyun WebGL ile birleştirir),
-  - her karede başın tepesi ölçülür (şapka pandayla birlikte hareket etsin diye) → vid/meta.json,
+  - kliplerin kare sayısı ve oynatma bilgileri vid/meta.json dosyasına yazılır,
   - yedek resimler (video yüklenemezse) aynı pandadan img/ altına PNG olarak çıkarılır.
 
 Kullanım:  python3 tools/make-video.py   (kaynak listesi aşağıda)
 Gerekenler: ffmpeg, numpy, Pillow
 """
-import json, os, subprocess, sys
+import json, os, subprocess
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-SRC = os.environ.get('VID_SRC', '/root/.claude/uploads/5f577ecd-dcbd-5a97-a1dd-ac89e4dae7ca/')
+SRC = os.environ.get('VID_SRC', os.path.join(ROOT, 'sources'))
 OUT_W, OUT_H, STAND_H, FOOT = 512, 640, 520, 628
 
 # ad: (kaynak dosya, başlangıç sn, bitiş sn, döngü mü)
@@ -35,7 +35,7 @@ STILLS = {'idle': ('idle', 0), 'happy': ('happy', 0.55), 'thinking': ('thinking'
 def read_frames(path, ss, to):
     cmd = ['ffmpeg', '-v', 'error', '-ss', str(ss)]
     if to: cmd += ['-to', str(to)]
-    cmd += ['-i', path, '-an', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    cmd += ['-i', path, '-an', '-vf', 'fps=24,scale=1280:720', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)
 
@@ -63,6 +63,7 @@ def bbox(alpha):
 def main():
     os.makedirs(os.path.join(ROOT, 'vid'), exist_ok=True)
     meta = {'w': OUT_W, 'h': OUT_H, 'standH': STAND_H / OUT_H, 'clips': {}}
+    os.makedirs(os.path.join(ROOT, 'img'), exist_ok=True)
     firsts = {}
     for name, (fn, ss, to, loop) in CLIPS.items():
         fr = read_frames(os.path.join(SRC, fn), ss, to)
@@ -74,8 +75,9 @@ def main():
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OUT_W}x{OUT_H * 2}',
                                 '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '23', '-preset', 'slow', '-pix_fmt', 'yuv420p',
                                 '-movflags', '+faststart', os.path.join(ROOT, 'vid', name + '.mp4')], stdin=subprocess.PIPE)
-        frames_out = []
-        for f in fr:
+        frames_out = {}
+        needed = {int(t * 24) for clip,t in STILLS.values() if clip == name}
+        for index, f in enumerate(fr):
             im = Image.fromarray(key(f, lim), 'RGBA').resize((sw, sh), Image.LANCZOS)
             canvas = Image.new('RGBA', (OUT_W, OUT_H), (0, 0, 0, 0))
             canvas.alpha_composite(im.crop((max(0, -round(ox)), max(0, -round(oy)), sw, sh)), (max(0, round(ox)), max(0, round(oy))))
@@ -84,15 +86,17 @@ def main():
             rgb = arr[..., :3].copy(); rgb[a < 8] = (200, 225, 240)          # saydam yerler nötr renk (sıkıştırma taşmasın)
             packed = np.vstack([rgb, np.repeat(a[..., None], 3, -1)])
             enc.stdin.write(packed.tobytes())
-            frames_out.append(arr)
-        enc.stdin.close(); enc.wait()
+            if index in needed: frames_out[index] = arr
+        enc.stdin.close()
+        if enc.wait() != 0:
+            raise RuntimeError(f'{name}: ffmpeg kodlama hatası')
         meta['clips'][name] = {'src': f'vid/{name}.mp4', 'frames': len(fr), 'fps': 24, 'loop': loop}
         firsts[name] = frames_out
         size = os.path.getsize(os.path.join(ROOT, 'vid', name + '.mp4'))
         print(f'{name:10s} {len(fr):3d} kare  ölçek {s:.3f}  {size // 1024} KB')
     # yedek resimler (video çalışmazsa)
     for pose, (clip, t) in STILLS.items():
-        fr = firsts[clip][min(int(t * 24), len(firsts[clip]) - 1)]
+        fr = firsts[clip][int(t * 24)]
         Image.fromarray(fr, 'RGBA').save(os.path.join(ROOT, 'img', f'panda_{pose}.png'), optimize=True)
     json.dump(meta, open(os.path.join(ROOT, 'vid', 'meta.json'), 'w'), separators=(',', ':'))
     print('meta.json yazıldı')
