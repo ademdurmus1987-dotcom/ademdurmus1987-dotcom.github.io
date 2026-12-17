@@ -25,6 +25,38 @@ const SETTINGS = {
   sayTurkish: true,    // Keşif'te ilk dokunuşta İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
 };
 
+/** ?debug=1 ile ekranda ses/mikrofon günlüğü (iPad sorunlarını görmek için). Kayıt yalnızca bu sekmede tutulur. */
+const Debug = {
+  on: /[?&]debug=1\b/.test(location.search), lines: [], box: null,
+  log(...parts) {
+    if (!this.on) return;
+    const t = new Date(), stamp = t.toTimeString().slice(0, 8) + '.' + String(t.getMilliseconds()).padStart(3, '0');
+    this.lines.push(stamp + ' ' + parts.filter(p => p !== undefined).join(' '));
+    if (this.lines.length > 40) this.lines.shift();
+    if (!this.box) {
+      this.box = document.createElement('pre');
+      this.box.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:6px;font:11px/1.3 monospace;background:rgba(0,0,0,.75);color:#9f9;border-radius:6px;pointer-events:none;white-space:pre-wrap';
+      document.body.appendChild(this.box);
+    }
+    this.box.textContent = this.lines.join('\n');
+    this.box.scrollTop = this.box.scrollHeight;
+  },
+};
+if (Debug.on) {
+  addEventListener('error', e => Debug.log('HATA', e.message));
+  addEventListener('unhandledrejection', e => Debug.log('HATA', e.reason && (e.reason.message || e.reason)));
+  // Donmaları yakala: ana iş parçacığı 700 ms'den uzun kilitlenirse yaz
+  let tick = performance.now();
+  setInterval(() => { const now = performance.now(); if (now - tick > 1200 && !document.hidden) Debug.log('DONMA', Math.round(now - tick - 500) + ' ms'); tick = now; }, 500);
+}
+
+/** iPad ses oturumu: mikrofon kapandıktan sonra ses kulaklık/ahize moduna takılı kalmasın */
+const AudioSession = {
+  set(type) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== type) { navigator.audioSession.type = type; Debug.log('oturum', type); } } catch (_) {}
+  },
+};
+
 /** Renk paleti (çizimler için) */
 const C = {
   red: '#e53935', blue: '#2f8fe6', yellow: '#ffc107', green: '#43b649', orange: '#ff8a1f',
@@ -871,6 +903,7 @@ const PV = {
     return { happy: 'happy', thinking: 'thinking' }[pose] || 'idle';
   },
   attach(node, pose) {
+    this.lastSig = null;
     if (this.node !== node || this.canvas.parentNode !== node) {
       node.querySelectorAll(':scope > img, :scope > svg').forEach(e => e.remove());
       node.prepend(this.canvas); this.node = node;
@@ -929,6 +962,10 @@ const PV = {
       m = Math.min(1, (now - this.mixStart) / 160);
       if (m >= 1) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; m = 0; }
     }
+    // Video 24 kare/sn; iPad ekranı 120 Hz olabilir. Yalnızca yeni kare geldiğinde yükle ve çiz (donmayı önler).
+    const sig = this.cur.v.currentTime + '|' + (this.nxt ? this.nxt.v.currentTime + '|' + m.toFixed(2) : '');
+    if (sig === this.lastSig) return;
+    this.lastSig = sig;
     const up = (i, v) => { if (v.readyState >= 2) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } };
     up(0, this.cur.v);
     if (this.nxt) up(1, this.nxt.v);
@@ -1114,22 +1151,35 @@ const Clips = {
     const el = this.mk();
     if (this.pend) this.pend();   // yarıda kalan önceki çalma hemen bitsin (zamanlayıcısı bu sesin dinleyicilerini silmesin)
     return new Promise(res => {
-      let done = false;
+      let done = false, started = false, last = -1, still = 0, kicks = 0, guard = 0;
       const fin = v => {
-        if (done) return; done = true; clearTimeout(to);
+        if (done) return; done = true; clearTimeout(to); clearInterval(guard);
         if (this.pend === cancel) { PV.talk(false); this.pend = null; el.onended = el.onerror = el.onplaying = null; }
+        Debug.log('clip', src.split('/').pop(), v === null ? 'yok' : started ? 'bitti' : 'durdu');
         res(v);
       };
       const cancel = () => fin(isCurrent());
       this.pend = cancel;
       el.onended = () => fin(isCurrent());
-      el.onerror = () => fin(null);
-      // 4 sn içinde başlamazsa (yavaş ağ / iOS takılması) cihaz sesine düş; başladıysa süresi kadar bekle
-      let to = setTimeout(() => { try { el.pause(); } catch (_) {} fin(null); }, 4000);
-      el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => { el.pause(); fin(null); }, ((Number.isFinite(el.duration) ? el.duration : 8) + 1.5) * 1000); };
+      // Çalmaya başlamış bir kayıt cihaz sesine düşmez: aynı cümle iki kez, iki farklı sesle söylenmesin.
+      el.onerror = () => fin(started ? isCurrent() : null);
+      // 5 sn içinde başlamazsa (yavaş ağ / iOS takılması) cihaz sesine düş
+      const to = setTimeout(() => { if (!started) { try { el.pause(); } catch (_) {} fin(null); } }, 5000);
+      el.onplaying = () => {
+        el.onplaying = null; started = true;
+        // Süre değil ilerleme izlenir: iPad ağdan beklerken ya da ses oturumu değişirken kaydı yarıda kesme.
+        guard = setInterval(() => {
+          if (done) return;
+          if (el.ended) return fin(isCurrent());
+          if (el.currentTime !== last) { last = el.currentTime; still = 0; return; }
+          still += 500;
+          if (el.paused && kicks < 2 && still >= 500) { kicks++; Debug.log('clip', 'durdu, sürdürülüyor'); el.play().catch(() => {}); }
+          if (still >= 6000) { try { el.pause(); } catch (_) {} fin(isCurrent()); }
+        }, 500);
+      };
       try {
         el.src = src;
-        el.play().catch(() => { if (this.pend === cancel) fin(null); });
+        el.play().catch(e => { Debug.log('clip', 'play hata', e && e.name); if (this.pend === cancel && !started) fin(null); });
       } catch (_) { fin(null); }
     });
   },
@@ -1231,12 +1281,14 @@ const Mic = {
         stream?.getTracks().forEach(t=>t.stop());
         if(ctx) ctx.close().catch(()=>{});
         this.cancel=null;
+        AudioSession.set('playback');
         resolve({practice:!err,err,sound,heard:[]});
       };
       this.cancel=()=>close('aborted');
       timeout=setTimeout(()=>close('start-failed'),15000);
       try{
         if(!navigator.mediaDevices?.getUserMedia) return close('unsupported');
+        AudioSession.set('play-and-record');
         ctx=new (window.AudioContext||window.webkitAudioContext)();
         ctx.resume().catch(()=>close('start-failed'));
         navigator.mediaDevices.getUserMedia({audio:true}).then(input=>{
@@ -1266,19 +1318,26 @@ const Mic = {
       if (!this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
       let rec;
       try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
-      rec.lang = SETTINGS.lang; rec.interimResults = false;
-      rec.maxAlternatives = 1; rec.continuous = false;
-      let finished=false, timer;
-      const finish = (err=null, heard=[]) => {
+      // Çocuk telaffuzu için birkaç tahmin ve ara sonuçlar: doğru söylenince beklemeden geç
+      rec.lang = SETTINGS.lang; rec.interimResults = true;
+      rec.maxAlternatives = 5; rec.continuous = false;
+      AudioSession.set('play-and-record');
+      let finished=false, timer, heard=[];
+      const finish = (err=null, list=heard) => {
         if(finished) return;
         finished=true; clearTimeout(timer); this.cancel=null;
         rec.onstart=rec.onresult=rec.onend=rec.onerror=null;
         try { rec.abort(); } catch (_) {}
-        resolve({ok:!err && heard.length>0 && isMatch(heard,word),heard,err});
+        AudioSession.set('playback');
+        if (Sfx.ctx && Sfx.ctx.state !== 'running') Sfx.ctx.resume().catch(()=>{});
+        const ok = list.length>0 && isMatch(list,word);
+        Debug.log('mic', err||'sonuç', JSON.stringify(list.slice(0,4)), ok?'DOĞRU':'');
+        resolve({ok,heard:list,err:ok?null:(list.length?null:err)});
       };
-      this.cancel=()=>finish('aborted');
-      timer=setTimeout(()=>finish('start-failed'),15000);
+      this.cancel=()=>finish('aborted',[]);
+      timer=setTimeout(()=>finish('start-failed'),8000);
       rec.onstart=()=>{
+        Debug.log('mic','dinliyor');
         clearTimeout(timer); onReady?.();
         timer=setTimeout(()=>{
           timer=setTimeout(()=>finish('no-speech'),1800);
@@ -1286,9 +1345,16 @@ const Mic = {
         },SETTINGS.listenMs);
       };
       rec.onresult=e=>{
-        const result=e.results[e.resultIndex || 0];
-        const text=result?.[0]?.transcript?.trim();
-        if(result?.isFinal !== false && text) finish(null,[text]);
+        const list=[];
+        let final=true;
+        for (let i=0;i<e.results.length;i++) {
+          const r=e.results[i];
+          if (r.isFinal===false) final=false;
+          for (let j=0;j<r.length;j++) { const t=r[j]?.transcript?.trim(); if (t && !list.includes(t)) list.push(t); }
+        }
+        if (!list.length) return;
+        heard=list;
+        if (isMatch(list,word) || final) finish(null,list);
       };
       rec.onerror=e=>finish(e.error);
       rec.onend=()=>finish('no-speech');
@@ -1312,9 +1378,21 @@ function spokenForm(value) {
     .replace(/\bchildren'?s\b/g,'childrens')
     .replace(/[^\p{L}\p{N}']+/gu,' ').trim();
 }
+// Tanıyıcının sık karıştırdığı eş sesli sözcükler aynı sayılır (sözcük sırası yine korunur)
+const SAME_SOUND = {to:'two',too:'two',for:'four',fore:'four',ate:'eight',won:'one',read:'red',sea:'see',pair:'pear',
+  write:'right',know:'no',be:'bee',high:'hi',deer:'dear',sun:'son',meat:'meet',tale:'tail',flour:'flower',hour:'our',
+  there:'their',hear:'here',wear:'where',whole:'hole',night:'knight',by:'bye',buy:'bye'};
+const soundWords = value => spokenForm(value).split(' ').filter(Boolean).map(w => SAME_SOUND[w] || w);
 function isMatch(transcripts,word) {
-  const expected=spokenForm(word.text);
-  return !!expected && transcripts.some(t=>spokenForm(t)===expected);
+  const expected=soundWords(word.text);
+  if (!expected.length) return false;
+  const extra = expected.length === 1 ? (word.sounds || []).map(s => soundWords(s).join(' ')) : [];
+  return transcripts.some(t => {
+    const got=soundWords(t);
+    // beklenen ifade, söylenenin içinde aynı sırayla ve bitişik geçmeli ("a cat", "cat!" kabul; "not happy" ≠ "happy")
+    for (let i=0;i+expected.length<=got.length;i++) if (expected.every((w,k)=>got[i+k]===w)) return true;
+    return extra.includes(got.join(' '));
+  });
 }
 
 /* =====================================================================
@@ -2514,6 +2592,7 @@ function init() {
   }
   $('#playBtn').onclick = async () => {
     // Safari ses kilitlerini dokunma sırasında aç. İzin penceresi menüyü bekletmez.
+    AudioSession.set('playback');
     try { Sfx.init(); Sfx.playTap(); } catch (_) {}
     try { TTS.unlock(); } catch (_) { TTS.ok = false; }
     try { Clips.unlock(); } catch (_) {}
