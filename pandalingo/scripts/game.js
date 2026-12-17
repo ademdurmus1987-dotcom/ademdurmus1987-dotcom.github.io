@@ -1048,8 +1048,8 @@ const Clips = {
     list.forEach(([text, tr]) => { const src = this.map[this.key(text, tr)]; if (src && !seen.has(src)) { seen.add(src); fetch(src).catch(() => {}); } });
   },
   /** true: bitti, false: araya başka ses girdi, null: dosya yok/çalınamadı */
-  play(text, tr, isCurrent) {
-    const src = this.map[this.key(text, tr)];
+  play(text, tr, isCurrent, welcome=false) {
+    const src = welcome ? 'audio/panda-welcome.mp3' : this.map[this.key(text, tr)];
     if (!src) return Promise.resolve(null);
     const el = this.mk();
     if (this.pend) this.pend();   // yarıda kalan önceki çalma hemen bitsin (zamanlayıcısı bu sesin dinleyicilerini silmesin)
@@ -1074,7 +1074,7 @@ const Clips = {
           const prop = ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].find(k=>k in el);
           if (prop) {
             el[prop] = false;
-            if (el[prop] === false) el.playbackRate = SETTINGS.pandaRate;
+            if (el[prop] === false) el.playbackRate = welcome ? 1 : SETTINGS.pandaRate;
           }
         } catch (_) {}
         el.play().catch(() => { if (this.pend === cancel) fin(null); });
@@ -2248,6 +2248,7 @@ function startReview() {
   return runMission(m);
 }
 async function runMission(mission) {
+  TTS.stop();
   const t = ++RUN; ReviewPlan.load(); ReviewPlan.attempts.clear(); skippedVoice.clear();
   LEVEL = mission;
   const stages = LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
@@ -2473,7 +2474,13 @@ function init() {
       const m = LEVELS[0].missions.find(m=>m.id==='t1-places');
       runMission({...m, practice:true, _t:0, _m:LEVELS[0].missions.indexOf(m)});
     } else {
-      renderThemes(); guideVoice('hello');
+      renderThemes();
+      TTS.stop();
+      const token=TTS.seq;
+      const current=()=>token===TTS.seq && $('#map').classList.contains('on');
+      Clips.play('',false,current,true).then(result=>{
+        if(result===null && current())guideVoice('hello');
+      });
     }
     $('#playBtn').disabled = false;
   };
