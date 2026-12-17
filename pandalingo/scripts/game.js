@@ -1744,7 +1744,7 @@ const STAGES = [
 const Store = {
   key: 'pandalingo.v1',
   get() { try { const v = JSON.parse(localStorage.getItem(this.key)); return v?.best && typeof v.best === 'object' ? v : { best: {} }; } catch (_) { return { best: {} }; } },
-  setBest(id, n) { const s = this.get(); s.best[id] = Math.max(s.best[id] || 0, n); this.save(s); },
+  setBest(id, n) { const s = this.get(); s.goalDay=localDay(); s.best[id] = Math.max(s.best[id] || 0, n); this.save(s); },
   set(o) { this.save({ ...this.get(), ...o }); },
   save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
 };
@@ -1807,7 +1807,35 @@ function themeStats(th) {
   return { got, max, done };
 }
 /** 1. ekran: 6 tema */
+function localDay(d = new Date()) {
+  return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
+}
+function nextLesson(state) {
+  const order=LEVELS.flatMap((theme,ti)=>theme.missions.map((m,mi)=>({m,ti,mi})));
+  const index=Math.max(0,order.findIndex(x=>x.m.id===state.lastLesson));
+  const sequence=order.slice(index).concat(order.slice(0,index));
+  return sequence.find(x=>!state.best[x.m.id]) || sequence[0];
+}
+function dailyPanel(){
+  const state=Store.get(), today=state.goalDay===localDay();
+  const {m,ti,mi}=nextLesson(state);
+  const panel=$('#daily');
+  panel.hidden=false;
+  panel.classList.toggle('achieved',today);
+  panel.querySelector('b').textContent=today?'Bugünkü hedef tamam!':'Bugünkü hedefin bir ders';
+  panel.querySelector('small').textContent=m.titleTr;
+  const action=panel.querySelector('button');
+  action.textContent=state.lastLesson||Object.keys(state.best).length?'Devam et':'Başla';
+  action.onclick=()=>{Sfx.playTap();TTS.stop();startLevel(ti,mi);};
+}
+const themeCovers=['School','Pencil','Shirt','Family','House','Apple','Teddy Bear'];
+function coverFor(th,i){
+  const words=th.missions.flatMap(m=>m.words);
+  return artHTML(words.find(w=>w.text===themeCovers[i])||words[0]);
+}
+
 function renderThemes() {
+  dailyPanel();
   $('#mapTitle').innerHTML = 'Choose a theme <small>2. sınıf · Bir tema seç</small>';
   $('#backBtn').classList.add('hide');
   const rv = reviewMission();
@@ -1817,7 +1845,7 @@ function renderThemes() {
     </button>` : '') + LEVELS.map((th, i) => {
     const s = themeStats(th);
     return `<button class="lvl ${th===bonus?'extra':''}" data-theme="${i}" data-i="${i}" style="--d:${(i + Number(!!rv)) * 50}ms">
-      <div class="prev"><span class="bigic">${th.icon}</span></div>
+      <div class="prev">${coverFor(th,i)}</div>
       <span class="tnum">${th===bonus?'🎒 Bonus':'Theme '+(i+1)}</span><b>${th.title}</b><i>${th.titleTr}</i>
       <div class="bar"><i style="width:${Math.round(100 * s.done / th.missions.length)}%"></i></div>
       <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
@@ -1830,11 +1858,13 @@ function renderThemes() {
 }
 /** 2. ekran: temanın görevleri */
 function renderMissions(ti) {
+  $('#daily').hidden=true;
+  const suggested=nextLesson(Store.get()).m.id;
   const th = LEVELS[ti], best = Store.get().best;
   $('#mapTitle').innerHTML = `${th.icon} ${th.title} <small>${th.titleTr}</small>`;
   $('#backBtn').classList.remove('hide');
   $('#levels').innerHTML = th.missions.map((m, mi) => `
-    <button data-theme="${ti}" class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 50}ms">
+    <button data-theme="${ti}" class="lvl${suggested===m.id?" suggested":""}${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 50}ms">
       <div class="prev">${m.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
       <b>${m.title}</b><i>${m.titleTr}</i>
       <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
@@ -1842,6 +1872,8 @@ function renderMissions(ti) {
   $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.playTap(); startLevel(ti, +b.dataset.i); });
   $('#levels').scrollTop = 0;
   show('map');
+  const recommended=$('#levels .suggested');
+  if(recommended) recommended.scrollIntoView({block:'nearest'});
 }
 function goMap() {
   RUN++; Mic.stop(); Sfx.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
@@ -1867,6 +1899,7 @@ async function showStageCard(s, t) {
 
 function startLevel(ti, mi) {
   const m = LEVELS[ti].missions[mi]; m._t = ti; m._m = mi;
+  Store.set({lastLesson:m.id});
   return runMission(m);
 }
 function startReview() {
