@@ -182,7 +182,7 @@ const LEVELS = [
         W('This is my mom.', '👩‍👧', { spell: 'mom', missing: 0, choices: ['n', 'w'], sounds: ['mam', 'mom', 'mom'] }),
         W('This is my dad.', '👨‍👦', { spell: 'dad', missing: 0, choices: ['b', 't'], sounds: ['ded', 'dad'] }),
         W('My Family', '👨‍👩‍👧‍👦', { sounds: ['femili', 'family'] }),
-        W('I love my family.', '🥰', { spell: 'love', missing: 0, choices: ['m', 'r'], sounds: ['lav', 'lov', 'love', 'femili'] }),
+        W('I love my family.', '😊', { spell: 'love', missing: 0, choices: ['m', 'r'], sounds: ['lav', 'lov', 'love', 'femili'] }),
       ]},
       { id: 't4-toys', title: 'My Toys', titleTr: 'Oyuncaklarım', words: [
         W('Teddy Bear', '🧸', { missing: 0, choices: ['p', 'd'], sounds: ['tedi', 'teddy', 'bear', 'beır', 'ber'] }),
@@ -335,6 +335,10 @@ lesson(6,'meals','Meal Time','Öğünler',[
 ]);
 
 /** Pandanın yönlendirme cümleleri: [İngilizce, Türkçe]. SETTINGS.guideTurkish ile dil seçilir. */
+lesson(2,'morecolors','More Colors','Diğer renkler',[
+  ['Red','Kırmızı','ball'],['Green','Yeşil','ball'],['Yellow','Sarı','ball'],['Brown','Kahverengi','ball']
+]);
+prepareCards(LEVELS);
 const GUIDE = {
   hello:   ["Hello! I'm Panda. Let's play!", 'Merhaba! Ben Panda. Hadi oynayalım!'],
   choose:  ['Choose a game!', 'Bir oyun seç!'],
@@ -601,7 +605,7 @@ function lessonScenes(){
   scenes['Look!']=E(41,60,57,'👀')+E(76,72,21,'⭐')+P('M42 64L60 69','none',blue,3);
   const family=E(28,47,42,'👩')+E(70,47,42,'👨')+E(32,84,35,'👧')+E(66,84,35,'👦');
   scenes['My Family']=family;
-  scenes['I love my family.']=family+E(50,61,29,'❤️');
+  scenes['I love my family.']=family;
   scenes['This is my mom.']=E(33,68,54,'👩')+E(75,77,34,'🧒')+E(31,27,24,'👇');
   scenes['This is my dad.']=E(33,68,54,'👨')+E(75,77,34,'🧒')+E(31,27,24,'👇');
   scenes['My Brother']=E(33,72,52,'👦')+E(76,78,34,'👧')+E(33,30,26,'👇');
@@ -609,8 +613,8 @@ function lessonScenes(){
   scenes['My Baby Brother']=E(33,72,51,'👶')+E(76,78,34,'👧')+E(33,30,26,'👇');
   scenes['My Blond Sister']=E(33,72,51,'👱‍♀️')+E(76,78,34,'👦')+E(33,30,26,'👇');
   scenes['My Beautiful Mom']=E(43,77,62,'👩')+E(74,35,34,'🌷');
-  scenes['My Mom']=E(48,77,61,'👩')+E(78,31,24,'❤️');
-  scenes['My Dad']=E(48,77,61,'👨')+E(78,31,24,'❤️');
+  scenes['My Mom']=E(48,77,61,'👩');
+  scenes['My Dad']=E(48,77,61,'👨');
   scenes['I am hungry.']=E(36,67,52,'😋')+E(75,79,36,'🍽️');
   scenes['I am tired.']=E(44,75,58,'😩')+E(79,44,25,'🪫');
   scenes['Toy Train']=E(35,63,42,'🚂')+E(75,63,38,'🚃')+P('M8 71H92M16 78H85','none',wood,4);
@@ -646,7 +650,10 @@ function artBody(w) {
   if (w.size) return `<div class="sz ${w.size}">${innerArt(w)}</div>`;
   return innerArt(w);
 }
-function artHTML(w, sil = false) { return `<div class="art${SCENES[w.text] || placeArt.has(w.text) ? " illustrated" : ""}${sil ? ' sil' : ''}">${(placeArt.has(w.text) ? `<img class="model" draggable="false" alt="" src="${placeArt.get(w.text)}">` : "") + artBody(w)}</div>`; }
+function artHTML(w, sil = false) {
+  const visual=studioArt(w);
+  return `<div class="art illustrated${sil ? ' sil' : ''}">${visual || artBody(w)}</div>`;
+}
 /** Siluet karşılaştırması için şekil anahtarı */
 const shapeKey = w => SCENES[w.text] ? w.text : w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
 
@@ -1484,7 +1491,7 @@ function roundFind(w, t) {
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
       `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 50}ms">${artHTML(o)}</div>`).join('')}</div>`;
     // aynı şekilli seçenek varsa ("Red Ball" / "Blue Ball") ya da görev siluetsizse soru işareti göster
-    const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
+    const silOk = !w.digit && !w.date && !w.swatch && LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
     // Gölge ilk denemede gösterilmez (çocuk tahmin etmesin); bir yanlıştan sonra ipucu olur.
     let wrong = 0;
     const thought = (silent = false) => bubble(`${silent ? artHTML(w) : silOk && wrong > 0 ? artHTML(w, true) : '<div class="qmark">👂</div>'}<button class="replay" aria-label="Listen again">🔊</button>`, 'thought');
@@ -1746,11 +1753,22 @@ const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
 /** TEKRAR: zorlanılan kelimeler. Yanlışta 2 puan; başka bir oyundaki her temiz doğru 1 düşer, 0'da listeden çıkar. */
 const WORD_INDEX = {};
 LEVELS.forEach(th => th.missions.forEach(m => m.words.forEach(w => { if (!WORD_INDEX[w.text]) WORD_INDEX[w.text] = { w, m }; })));
+const oldTargets = new Map(LEVELS.flatMap(t=>t.missions.flatMap(m=>m.words.map(w=>[w.original,w.text]))));
 const CARD_TEXTS = new Set(Object.keys(WORD_INDEX).map(norm));
 let PLAY_ID = 0; // her görev oynanışının kimliği (aynı oyunda hem yanlış hem doğru sayılmasın)
 const Weak = {
   key: 'pandalingo.weak',
-  get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (_) { return {}; } },
+  get() { try {
+    const data=JSON.parse(localStorage.getItem(this.key)) || {};
+    for(const old of Object.keys(data)){
+      const key=oldTargets.get(old);
+      if(key && key!==old){
+        if(!data[key]||data[old].at>data[key].at)data[key]=data[old];
+        delete data[old];
+      }
+    }
+    return data;
+  } catch (_) { return {}; } },
   put(m) { try { localStorage.setItem(this.key, JSON.stringify(m)); } catch (_) {} },
   miss(w) { const m = this.get(); m[w.text] = { n: 2, at: Date.now(), play: PLAY_ID }; this.put(m); },
   hit(w) {
@@ -1768,7 +1786,7 @@ const REVIEW_MIN = 3, REVIEW_MAX = 6;
 function reviewMission() {
   const seenArt = new Set();
   const items = Weak.list().filter(({w}) => {
-    const key = artBody(w);
+    const key = studioArt(w) || artBody(w);
     if (seenArt.has(key)) return false;
     seenArt.add(key); return true;
   }).slice(0, REVIEW_MAX);
@@ -2001,7 +2019,7 @@ function init() {
 
     await Panda.ready;
     const lesson = new URLSearchParams(location.search).get('lesson');
-    const id = new Map([['school','t1-school'],['intro','t1-name'],['pets','t5-pets'],['places','t1-places']]).get(lesson);
+    const id = new Map([['school','t1-school'],['intro','t1-name'],['pets','t5-pets'],['places','t1-places']]).get(lesson) || lesson;
     const ti = LEVELS.findIndex(t=>t.missions.some(m=>m.id===id && id));
     if (ti >= 0) {
       startLevel(ti, LEVELS[ti].missions.findIndex(m=>m.id===id));
