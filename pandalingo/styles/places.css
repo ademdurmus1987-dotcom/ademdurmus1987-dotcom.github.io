@@ -97,3 +97,25 @@
 #talk .advance{margin-bottom:5px}
 #talk .advance[hidden]{display:none}
 @media(max-height:450px){#talk .art{width:18dvh}#talk p{margin:7px 0}#talk .exchange{margin:6px 0}#talk small{margin:5px 0}#talk button{padding:5px 12px}}
+
+/* Full-screen listening scenes */
+#lessonActions{display:flex;align-items:center;gap:2vw;flex:none}
+#sceneLaunch,#playScene button:not(.sceneItem){min-height:44px;padding:7px 18px;border-radius:30px;font-size:clamp(15px,2.6vmin,24px);color:white;font-weight:800;background:linear-gradient(#96ed51,#04a956);text-shadow:0 2px #12482580;border:2px solid #087b52;box-shadow:inset 0 4px #ffffff70,0 4px #006348,0 7px 12px #38233845}
+#playScene{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;margin:0;padding:0;border:none;color:#233d63;background:#ffe1b2 url('../art/studio-0.webp') center/100% 100% no-repeat;touch-action:none;user-select:none}
+#playScene.classroom{background-image:url('../art/studio-1.webp')}
+#playScene header{position:absolute;inset:3% 3% auto;display:flex;align-items:center;justify-content:space-between}
+#playScene header strong,.sceneCount,.sceneStatus{background:linear-gradient(white,#fff2d7);padding:.35em 1.1em;font-size:clamp(15px,3.2vmin,30px);font-weight:700;border-radius:40px;box-shadow:0 4px #cf8e45,0 8px 12px #38233830}
+#playScene .exitScene,#playScene .sceneHelp{background:linear-gradient(#57ccff,#147bc3);border-color:#005da2;box-shadow:inset 0 4px #fff6,0 4px #064b89}
+#playScene .scenePanda{position:absolute;left:3%;bottom:25%;width:26%;height:61%;filter:drop-shadow(0 5px 4px #50351950)}
+#playScene .sceneGoal{position:absolute;left:4%;width:23%;bottom:9%;height:32%;filter:drop-shadow(0 6px 4px #572e1b55)}
+#playScene .sceneGoal .art{height:100%}
+#playScene .plate{position:absolute;inset:30% 0 10%;border-radius:50%;background:radial-gradient(ellipse,#edfaff 41%,#c0def2 49%,white 55% 61%,#339dd3 63% 66%,white 67%);box-shadow:0 1vmin #a4c6d4}
+#playScene :is(.sceneGoal,.scenePanda).hot,#playScene .activeGoal{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 15px #ffcf18)}
+.scenePrompt{position:absolute;left:32%;right:5%;top:20%;height:35%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.6vmin;text-align:center;background:linear-gradient(#fff,#ffefd5);box-shadow:0 1vmin #d79a57,0 2vmin 4vmin #51332145;border:3px solid white;border-radius:5vmin;font-size:clamp(16px,3.6vmin,34px);padding:1vmin}
+#playScene .scenePrompt .repeatLine{background:transparent;color:#233d63;text-shadow:none;box-shadow:none;border:none;padding:0 5px;min-height:38px;font-size:min(3.4vw,5vmin)}
+.sceneChoices{position:absolute;inset:59% 4% 10% 31%;display:flex;justify-content:space-around;align-items:center}
+.sceneItem{width:min(18vw,26dvh);height:min(18vw,26dvh);filter:drop-shadow(0 1.4vmin .6vmin #51342155)}
+.sceneItem .art{pointer-events:none}
+.sceneItem.cue{filter:drop-shadow(0 0 6px white) drop-shadow(0 0 12px #ffb600)}
+.sceneStatus{position:absolute;bottom:2.5%;left:50%;transform:translateX(-50%);font-size:clamp(13px,2.5vmin,23px);white-space:nowrap}
+@media(max-height:450px){#playScene .scenePrompt{top:19%;height:36%}#playScene .sceneHelp{min-height:38px;padding:4px 15px}}

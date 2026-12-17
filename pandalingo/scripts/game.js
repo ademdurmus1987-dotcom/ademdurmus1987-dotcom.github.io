@@ -1948,7 +1948,7 @@ function coverFor(th,i){
 }
 
 function renderThemes() {
-  document.querySelector('#startTalk')?.remove();
+  document.querySelector('#lessonActions')?.remove();
   dailyPanel();
   $('#map').dataset.day=studyDay();
   $('#mapTitle').innerHTML = 'Choose a theme <small>2. sınıf · Bir tema seç</small>';
@@ -2038,13 +2038,108 @@ function openTalk(ti){
   d.showModal();draw();
 }
 
+// Optional listening games. Activity results are separate from the lesson star economy.
+const sceneGames = {
+  kitchen:{theme:5,name:'Mutfak',items:['Apple','Banana','Carrot','Bread','Pear','Strawberry'],dest:'on the plate',tr:'tabağa koy'},
+  classroom:{theme:1,name:'Sınıf',items:['Book','Pencil','Eraser','Ruler','Notebook','Crayon'],dest:'in the bag',tr:'çantaya koy'}
+};
+function sceneLine(game,item,give){
+  return give ? 'Give me the '+item.toLowerCase()+', please.' : 'Put the '+item.toLowerCase()+' '+game.dest+'.';
+}
+function openScene(key){
+  const game=sceneGames[key], d=document.createElement('dialog');
+  d.id='playScene';d.className=key;d.lang='tr';d.setAttribute('aria-label',game.name+' oyunu');
+  d.innerHTML=`<header><button class="exitScene">‹ Çık</button><strong>${game.name}</strong><span class="sceneCount"></span></header>
+    <div class="scenePanda panda"></div><div class="sceneGoal"></div>
+    <div class="scenePrompt"><button lang="en" class="repeatLine"></button><button class="sceneHelp">İpucu</button></div>
+    <div class="sceneChoices"></div><div class="sceneStatus" role="status"></div>`;
+  document.body.append(d);d.showModal();
+  const el=s=>d.querySelector('.'+s);
+  const panda=el('scenePanda'),goal=el('sceneGoal'),rack=el('sceneChoices'),status=el('sceneStatus');
+  let order,index,first,locked=false,timer,turn=0;
+  const close=()=>{turn++;clearTimeout(timer);TTS.stop();Sfx.stop();d.close();d.remove();};
+  el('exitScene').onclick=close;
+  d.oncancel=e=>{e.preventDefault();close();};
+  function finish(){
+    TTS.stop();Sfx.playFanfare();Panda.set(panda,'happy');
+    const records=Store.get().activities||{};
+    const previous=records[key]||{};
+    Store.set({activities:{...records,[key]:{rounds:(previous.rounds||0)+1,best:Math.max(previous.best||0,first)}}});
+    rack.replaceChildren();goal.hidden=true;panda.classList.remove('activeGoal');
+    el('scenePrompt').innerHTML='<strong>Harika! Tüm görevleri tamamladın.</strong><small>İlk denemede ipucusuz: '+first+' / '+order.length+'</small><button class="replayScene">Tekrar oyna</button>';
+    el('replayScene').onclick=restart;
+    status.textContent='İstersen tekrar oyna veya çıkışa dokun.';
+  }
+  function restart(){
+    order=shuffle(game.items);index=0;first=0;
+    el('scenePrompt').innerHTML='<button lang="en" class="repeatLine"></button><button class="sceneHelp">İpucu</button>';
+    draw();
+  }
+  function draw(){
+    if(index===order.length)return finish();
+    const ticket=++turn,name=order[index], give=index%3===2;
+    const word=WORD_INDEX[name].w,line=sceneLine(game,name,give);
+    const zone=give?panda:goal;
+    let assisted=false;
+    locked=false;Panda.set(panda,'idle');
+    el('sceneCount').textContent=(index+1)+' / '+order.length;
+    panda.classList.toggle('activeGoal',give);goal.hidden=give;
+    goal.innerHTML=key==='classroom'?artHTML(WORD_INDEX.Bag.w):'<span class="plate"></span>';
+    const repeat=el('repeatLine'),help=el('sceneHelp');
+    const valid=()=>d.open && ticket===turn && !locked;
+    const clue=()=>{
+      if(!valid())return;
+      assisted=true;
+      status.textContent=word.tr+' → '+(give?'Panda':key==='classroom'?'Çanta':'Tabak');
+      rack.querySelector('[aria-label="'+name+'"]').classList.add('cue');
+      TTS.say(name);
+    };
+    repeat.textContent='🔊 '+line;
+    repeat.onclick=()=>{if(valid())TTS.say(line,{onUnavailable:()=>{if(valid())TTS.say(name);}});};
+    help.onclick=clue;
+    status.textContent='Nesneye dokun veya '+(give?'pandaya ver.':game.tr+'.');
+    rack.replaceChildren();
+    function select(b,item){
+      if(!valid())return false;
+      if(item!==name){
+        assisted=true;Sfx.playTryAgain();Panda.set(panda,'encourage');
+        status.textContent='Bir daha dinle. İstersen ipucuna dokun.';repeat.onclick();return false;
+      }
+      locked=true;if(!assisted)first++;
+      rack.querySelectorAll('button').forEach(n=>n.dataset.locked='1');
+      TTS.stop();Sfx.playSuccess();Panda.set(panda,'happy');
+      status.textContent='✓ '+name+' · '+word.tr;
+      flyTo(b,zone,.35);
+      timer=setTimeout(()=>{if(d.open && ticket===turn){index++;draw();}},950);
+      return true;
+    }
+    const options=shuffle([name,...shuffle(game.items.filter(s=>s!==name)).slice(0,2)]);
+    for(const item of options){
+      const b=document.createElement('button');b.className='sceneItem';b.setAttribute('aria-label',item);
+      b.innerHTML=artHTML(WORD_INDEX[item].w);rack.append(b);
+      makeDraggable(b,{zone,pad:12,onTap:()=>select(b,item),onDrop:()=>select(b,item)});
+      b.onclick=e=>{if(e.detail===0)select(b,item);};
+    }
+    repeat.onclick();
+  }
+  restart();
+}
+
 function renderMissions(ti) {
-  document.querySelector('#startTalk')?.remove();
+  document.querySelector('#lessonActions')?.remove();
   if(conversations[ti]){
     const b=document.createElement('button');
     b.id='startTalk';b.textContent='Pandayla konuş · 3 soru';
     b.onclick=()=>openTalk(ti);
-    $('#levels').before(b);
+    const actions=document.createElement('div');
+    actions.id='lessonActions';actions.append(b);
+    const key=Object.keys(sceneGames).find(k=>sceneGames[k].theme===ti);
+    if(key){
+      const play=document.createElement('button');
+      play.id='sceneLaunch';play.textContent=sceneGames[key].name+' oyunu';
+      play.onclick=()=>openScene(key);actions.append(play);
+    }
+    $('#levels').before(actions);
   }
   $('#daily').hidden=true;
   const suggested=nextLesson(Store.get()).m.id;
@@ -2251,7 +2346,10 @@ function init() {
     const lesson = new URLSearchParams(location.search).get('lesson');
     const id = new Map([['school','t1-school'],['intro','t1-name'],['pets','t5-pets'],['places','t1-places']]).get(lesson) || lesson;
     const ti = LEVELS.findIndex(t=>t.missions.some(m=>m.id===id && id));
-    if (ti >= 0) {
+    const activity=new URLSearchParams(location.search).get('scene');
+    if (Object.hasOwn(sceneGames,activity)) {
+      renderMissions(sceneGames[activity].theme);openScene(activity);
+    } else if (ti >= 0) {
       startLevel(ti, LEVELS[ti].missions.findIndex(m=>m.id===id));
     } else if (new URLSearchParams(location.search).get('practice') === 'places') {
       const m = LEVELS[0].missions.find(m=>m.id==='t1-places');

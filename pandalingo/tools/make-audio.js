@@ -42,6 +42,9 @@ async function collect() {
         for (const w of m.words) { add('en', w.text); add('en', spellOf(w)); add('tr', w.tr); }
       }
     }
+    for (const game of Object.values(sceneGames)) {
+      for (const item of game.items) for(const give of [true,false]) add('en',sceneLine(game,item,give));
+    }
     for (const [,question,,answers] of conversations.flat()) {
       add('en', question);
       answers.forEach(answer => add('en', answer));
