@@ -1,6 +1,7 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v15';
+const CACHE = 'pandalingo-v16';
 const CORE = ['./styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
+  ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),
   ...Array.from({length:6},(_,i)=>'./art/room-'+i+'.webp'),
   './', './index.html', './manifest.webmanifest',
   './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',

@@ -620,7 +620,7 @@ function lessonScenes(){
 const SCENES=lessonScenes();
 
 function innerArt(a) {
-  if (SCENES[a.text]) return (placeArt.has(a.text) ? `<img class="model" draggable="false" alt="" src="${placeArt.get(a.text)}">` : "") + `<svg viewBox="0 0 100 100" aria-hidden="true">${SCENES[a.text]}</svg>`;
+  if (SCENES[a.text]) return `<svg viewBox="0 0 100 100" aria-hidden="true">${SCENES[a.text]}</svg>`;
   if (/^day[0-6]$/.test(a.art)) {
     const i = +a.art[3];
     return '<span class="dayTile">'+['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'][i]+'<em>'+Array.from({length:7},(_,k)=>'<i class="'+(i===k?'today':'')+'"></i>').join('')+'</em></span>';
@@ -646,7 +646,7 @@ function artBody(w) {
   if (w.size) return `<div class="sz ${w.size}">${innerArt(w)}</div>`;
   return innerArt(w);
 }
-function artHTML(w, sil = false) { return `<div class="art${SCENES[w.text] ? " illustrated" : ""}${sil ? ' sil' : ''}">${artBody(w)}</div>`; }
+function artHTML(w, sil = false) { return `<div class="art${SCENES[w.text] || placeArt.has(w.text) ? " illustrated" : ""}${sil ? ' sil' : ''}">${(placeArt.has(w.text) ? `<img class="model" draggable="false" alt="" src="${placeArt.get(w.text)}">` : "") + artBody(w)}</div>`; }
 /** Siluet karşılaştırması için şekil anahtarı */
 const shapeKey = w => SCENES[w.text] ? w.text : w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
 
@@ -1437,7 +1437,7 @@ addEventListener('resize', () => fitExplore());
 async function stageExplore(t) {
   const words = LEVEL.words;
   setRounds(0, 0);
-  hint('Resimlere dokun ve dinle 👆');
+  hint('');
   stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
     `<button class="card" data-i="${i}" style="--d:${i * 50}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish ? `<div class="tr">${w.tr}</div>` : ''}<span class="tick">✓</span></button>`).join('')}</div>`;
   fitExplore();
@@ -2000,8 +2000,11 @@ function init() {
     $('#playBtn').disabled = true;
 
     await Panda.ready;
-    if (new URLSearchParams(location.search).get('lesson') === 'places') {
-      startLevel(0, LEVELS[0].missions.findIndex(m => m.id === 't1-places'));
+    const lesson = new URLSearchParams(location.search).get('lesson');
+    const id = new Map([['school','t1-school'],['intro','t1-name'],['pets','t5-pets'],['places','t1-places']]).get(lesson);
+    const ti = LEVELS.findIndex(t=>t.missions.some(m=>m.id===id && id));
+    if (ti >= 0) {
+      startLevel(ti, LEVELS[ti].missions.findIndex(m=>m.id===id));
     } else if (new URLSearchParams(location.search).get('practice') === 'places') {
       const m = LEVELS[0].missions.find(m=>m.id==='t1-places');
       runMission({...m, practice:true, _t:0, _m:LEVELS[0].missions.indexOf(m)});
