@@ -1,6 +1,8 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v14';
-const CORE = ['./', './index.html', './manifest.webmanifest',
+const CACHE = 'pandalingo-v15';
+const CORE = ['./styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
+  ...Array.from({length:6},(_,i)=>'./art/room-'+i+'.webp'),
+  './', './index.html', './manifest.webmanifest',
   './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './audio/manifest.json'];
 self.addEventListener('install', event => {
