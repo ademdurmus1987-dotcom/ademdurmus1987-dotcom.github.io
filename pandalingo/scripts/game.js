@@ -340,7 +340,7 @@ lesson(2,'morecolors','More Colors','Diğer renkler',[
 ]);
 prepareCards(LEVELS);
 const GUIDE = {
-  hello:   ["Hello! I'm Panda. Let's play!", 'Merhaba! Ben Panda. Hadi oynayalım!'],
+  hello:   ["Hi, friend! I'm PandaLingo. Let's learn English together!", 'Merhaba arkadaşım! Ben PandaLingo. Hadi birlikte İngilizce öğrenelim!'],
   choose:  ['Choose a game!', 'Bir oyun seç!'],
   tap:     ['Tap and listen!', 'Resimlere dokun ve dinle!'],
   play:    ["Let's play!", 'Hadi oynayalım!'],
