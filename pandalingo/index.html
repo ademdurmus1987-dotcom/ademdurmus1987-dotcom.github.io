@@ -206,7 +206,7 @@ img{-webkit-user-drag:none}
 .card .tick{position:absolute;top:-1.4vmin;right:-1.4vmin;width:5.6vmin;height:5.6vmin;border-radius:50%;background:var(--green);color:#fff;font-size:3.4vmin;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1);box-shadow:0 .5vmin 0 var(--green-d)}
 .card.seen .tick{transform:scale(1)}
 .boing{animation:boing .5s cubic-bezier(.3,1.6,.5,1)!important}
-@keyframes popIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}68%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
 
 .next-btn{
   margin-top:3vh;font-size:clamp(26px,5.6vmin,54px);font-weight:700;color:#fff;background:var(--green);
@@ -246,8 +246,6 @@ img{-webkit-user-drag:none}
 .mic.listening{background:#ff4f86;animation:none}
 .mic.listening::after{content:"";position:absolute;inset:-2vmin;border-radius:999px;border:.8vmin solid #ff4f86;animation:ring 1s ease-out infinite}
 @keyframes ring{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
-.mic.said{background:var(--green);box-shadow:0 1.1vmin 0 var(--green-d)}
-.mic.said.glow{animation:pulse 1.2s ease-in-out infinite}
 
 /* --- Aşama 4: Harfler --- */
 .letters{display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%}
@@ -389,7 +387,6 @@ body{background:
 .ear,.replay{--c:var(--blue);--cd:var(--blue-d)}
 .mic{--c:var(--pink);--cd:var(--pink-d)}
 .mic.listening{--c:#ff5d93}
-.mic.said{--c:var(--green);--cd:var(--green-d)}
 .mic.glow{animation:micGlow 1.2s ease-in-out infinite}
 @keyframes micGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,127,177,.0))}50%{filter:drop-shadow(0 0 2.4vmin rgba(255,127,177,.85))}}
 .replay{width:max(56px,7vmin);height:max(56px,7vmin);font-size:max(26px,3.6vmin)}
@@ -472,12 +469,12 @@ body{background:
 #bubble{top:auto;bottom:calc(min(50dvh,100%) * .8 + 1dvh)}
 #bubble.thought{bottom:calc(min(50dvh,100%) * .86 + 4.5vmin)}
 @media (prefers-reduced-motion:reduce){.drag.dragging{animation:none!important}}
-.mic.listening,.mic.said{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),var(--c);box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.55),inset 0 -.55vmin 0 rgba(0,0,0,.1),0 var(--th) 0 var(--cd),var(--drop)}
+.mic.listening{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),var(--c);box-shadow:inset 0 .45vmin 0 rgba(255,255,255,.55),inset 0 -.55vmin 0 rgba(0,0,0,.1),0 var(--th) 0 var(--cd),var(--drop)}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 /* Jöle yüzeyler — ışık, iç kenar ve alt dudak */
-:is(.big-btn,.pill-btn,.next-btn,.ear,.mic,.replay,.mic.listening,.mic.said){
+:is(.big-btn,.pill-btn,.next-btn,.ear,.mic,.replay,.mic.listening){
   background:radial-gradient(ellipse at 50% 105%,#ffffff65,transparent 53%),
     linear-gradient(#ffffff55,transparent 42%,#17035417 88%),var(--c);
   box-shadow:inset 0 2px 2px #fffd,inset 0 -4px 5px #2e18442b,inset 0 0 0 2px #fff6,
@@ -620,6 +617,90 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
  #done .row{display:grid;grid-template-columns:1fr 1fr}
  #done .pill-btn{min-height:44px;font-size:16px}
 }
+/* Parlak kapsüller ve kart yüzeyleri */
+:root{--bounce:cubic-bezier(.34,1.56,.64,1)}
+:is(#playBtn,.pill-btn,.next-btn,.round-btn,.ear,.replay,.mic,#stages .pill,#starBox){
+ --hi:#69eeff;--mid:#21b5ff;--lo:#1777ea;--edge:#1056b3;--btn-bottom:#133f90;--depth:6px;
+ position:relative;isolation:isolate;border:2.5px solid var(--edge);border-radius:999px;
+ background:radial-gradient(ellipse at 50% 115%,#ffffff59,transparent 48%),linear-gradient(var(--hi),var(--mid) 52%,var(--lo));
+ box-shadow:inset 0 2px 1px #fffd,inset 0 -4px 3px #46145126,inset 0 0 0 2px #fff5,0 var(--depth) 0 var(--btn-bottom),0 10px 18px #00000038;
+ color:white;font-weight:700;text-shadow:0 2px 0 #0006,0 0 3px #26354a66;
+}
+:is(#playBtn,.next-btn,#memBtn,#stages .pill.done){--hi:#bdff57;--mid:#62da29;--lo:#06ac62;--edge:#198143;--btn-bottom:#106336}
+:is(#nextLvlBtn,#starBox,#stages .pill.on,#mapBtn){--hi:#fff781;--mid:#ffc42a;--lo:#ff8411;--edge:#cc6208;--btn-bottom:#99430b}
+#game .mic,#done #againBtn{--hi:#ffbade;--mid:#ff60aa;--lo:#e82785;--edge:#ad1664;--btn-bottom:#891249}
+#game .mic.listening{--hi:#ffcd99;--mid:#ff815d;--lo:#ff475f;--edge:#cc304a;--btn-bottom:#a12148}
+:is(#playBtn,.pill-btn,.next-btn,.round-btn,.ear,.replay,.mic,#stages .pill,#starBox)::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:4% 8% auto;height:39%;
+ background:radial-gradient(ellipse at 14% 42%,#fffe 0 3%,transparent 5%),linear-gradient(#ffffffa6,rgba(255,255,255,.45) 28%,#ffffff0d);
+ border-radius:50% 50% 42% 42% / 80% 80% 30% 30%;
+}
+#hud #starBox{color:#743807;text-shadow:0 1px 1px #fff9}
+#stages .pill{--depth:4px;box-shadow:inset 0 2px 1px #fffc,0 4px var(--btn-bottom),0 6px 9px #30336738}
+#stages .pill:not(.done,.on){--hi:#fbffff;--mid:#daefff;--lo:#a2ceff;--edge:#568cce;--btn-bottom:#4870b1}
+#stages .pill.on{color:#713209;text-shadow:0 1px 1px #fff9}
+#hud{padding-bottom:10px}
+#playBtn{padding-inline:1.2em}
+.mic{padding-inline:2vmin;font-size:clamp(19px,4.5vmin,38px);gap:.3em;white-space:nowrap}
+.mic span{font-size:.74em}
+.mic.listening::after{pointer-events:none}
+.mic.glow{animation:listenCue 1.6s ease-in-out infinite}
+@keyframes listenCue{50%{filter:brightness(1.09) drop-shadow(0 0 7px #ff81ca)}}
+.skipVoice{font-size:clamp(14px,2.1vmin,21px);background:#fff;color:#374571;min-height:44px;padding:4px 12px;border-radius:24px;box-shadow:0 3px #6d96b5}
+.ctrls{gap:1.5vw;justify-content:center}
+.speak:has(.skipVoice:not([hidden])) .mic span{display:none}
+#hint{max-width:96vw}
+.lvl,.card,.opt,.speak .hero,.lw-top .art,.mcard .front{
+ --depth:6px;
+ background:radial-gradient(ellipse at 38% 0%,white 4%,transparent 70%),linear-gradient(175deg,#fff,#fffdf6 41%,var(--tint));
+ box-shadow:inset 0 0 0 2px #fff,inset 0 -5px 9px #c9814930,0 0 0 2px var(--lip,#d6a263),0 var(--depth) 0 2px var(--lip,#d6a263),0 12px 15px #33376730;
+}
+.card.seen,.mcard.matched .front{--lip:#e69a15;--tint:#fff0bc}
+.lvl .best{color:#594175}
+.lvl .bigic{filter:drop-shadow(0 3px 1px #57345238)}
+#bubble{border:2px solid #fff;box-shadow:inset 0 -4px 4px #ffc76936,0 4px #ebbd82,0 9px 13px #42387123}
+.fly{filter:drop-shadow(0 0 6px #ffb400);z-index:5}
+:is(button,.speak .hero,.lw-top .art):not(.drag){
+ transition:translate .36s var(--bounce),scale .36s var(--bounce),box-shadow .18s ease,filter .2s;
+}
+:is(button,.speak .hero,.lw-top .art).squish:not(.drag){
+ --depth:1px!important;translate:0 5px!important;scale:.95!important;transition:none!important;
+}
+.mcard.squish>div{--th:1px;--depth:1px}
+.lvl,.card,.opt,.mcard,.speak .hero{animation-timing-function:ease-out;animation-duration:.36s}
+@media(max-height:560px) and (orientation:landscape){
+ #hud{padding-bottom:7px}
+ .speak{column-gap:1.4vw}
+ .speak .hero{width:min(18vw,31dvh)}
+ .mic span{font-size:14px}
+ .ctrls{gap:10px}
+ .skipVoice{font-size:13px;padding-inline:8px}
+ .next-btn{margin-top:13px}
+ .explore{row-gap:10px}
+ .card .art{width:min(100%,11dvh)}
+ #hint{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .lvl,.card,.opt,.mcard,.speak .hero{animation-delay:0ms!important}
+ :is(button,.speak .hero,.lw-top .art):not(.drag){transition:none!important}
+}
+#game .mic{line-height:1.1}
+#game .mic span{font-weight:700}
+#game .mic:focus-visible{outline:3px solid #2346a0}
+#game .mic.listening{min-width:clamp(104px,18vmin,160px)}
+#game .skipVoice[hidden]{display:none}
+#game .mic:not(.listening){min-height:46px}
+#hud .pill{pointer-events:none}
+@media (max-height:560px) and (orientation:landscape){
+ #hud{padding-top:4px}
+ #game .mic{padding-inline:10px}
+ #game .mic.listening{min-width:88px}
+ .lvl .tnum{top:6px}
+}
+#playBtn .playTriangle{width:.76em;height:.82em;background:white;clip-path:polygon(7% 1%,98% 50%,7% 99%);filter:drop-shadow(0 2px #174b28)}
+#startPanda{translate:0 8dvh}
+#startPanda::before{content:"";position:absolute;bottom:1%;left:17%;width:66%;height:6%;border-radius:50%;background:radial-gradient(ellipse,#20452855,transparent 71%)}
+@media(max-height:560px){#playBtn{font-size:clamp(26px,7dvh,38px)}}
 </style>
 </head>
 <body>
@@ -650,8 +731,8 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
   <div>
     <h1 class="logo" aria-label="PandaLingo"></h1>
     <p class="sub">Let's learn English!<br><small>Hadi İngilizce öğrenelim!</small></p>
-    <button class="big-btn" id="playBtn" aria-label="Play">▶ PLAY</button>
-    <p class="note">🔊 Sesi aç. Mikrofon izni istenirse “İzin ver”e dokun.</p>
+    <button class="big-btn" id="playBtn" aria-label="Oyna"><span aria-hidden="true" class="playTriangle"></span>OYNA</button>
+    <p class="note">🔊 Sesi aç. Konuşma alıştırmasında mikrofon izni istenebilir.</p>
   </div>
 </section>
 
@@ -1484,45 +1565,75 @@ const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
 
 /* =====================================================================
-   SES EFEKTLERİ: kayıtlı foley sesleri (sfx/, Kenney CC0) — sert hata sesi YOK
+   EFEKTLER — TTS ve konuşma kayıtlarından bağımsız Web Audio kanalı
    ===================================================================== */
 const Sfx = {
-  ctx: null, buf: {}, loading: false,
-  VOL: { tap: .5, tap2: .5, lift: .55, settle: .75, reward: .5, star: .45, again: .5, flip: .45, win: .6 },
-  init() {
-    const C = window.AudioContext || window.webkitAudioContext;
-    if (!this.ctx && C) this.ctx = new C();
-    if (!this.ctx) return;
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
-    const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource(); // iOS kilidi
-    s.buffer = b; s.connect(this.ctx.destination); s.start(0);
-    this.load();
+  ctx:null, bus:null, voices:new Set(), lastPop:-1, step:0,
+  muted(){ return !!Store.get().sfxOff; },
+  init(){
+    const C=window.AudioContext || window.webkitAudioContext;
+    if(!C) return;
+    if(!this.ctx){
+      const c=this.ctx=new C();
+      this.bus=c.createGain(); this.bus.gain.value=.54;
+      const limiter=c.createDynamicsCompressor();
+      limiter.threshold.value=-15; limiter.ratio.value=5;
+      this.bus.connect(limiter); limiter.connect(c.destination);
+    }
+    if(this.ctx.state!=='running') this.ctx.resume().catch(()=>{});
   },
-  load() {
-    if (this.loading || !this.ctx) return; this.loading = true;
-    Object.keys(this.VOL).forEach(n => fetch(`sfx/${n}.wav`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
-      .then(a => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).then(b => { this.buf[n] = b; }).catch(() => {}));
+  stop(){
+    for(const v of this.voices) { try{v.stop()}catch(_){} }
+    this.voices.clear();
   },
-  muted() { return !!Store.get().sfxOff; },
-  play(n, vol = 1, rate = 1) {
-    const c = this.ctx, b = this.buf[n];
-    if (!c || !b || this.muted()) return;
-    if (c.state !== 'running') c.resume().catch(() => {});
-    const s = c.createBufferSource(), g = c.createGain();
-    s.buffer = b; s.playbackRate.value = rate; g.gain.value = this.VOL[n] * vol;
-    s.connect(g); g.connect(c.destination); s.start();
+  note(hz,end,dur,gain,wave='sine',delay=0){
+    const c=this.ctx;
+    if(!c || !this.bus || this.muted() || document.hidden || this.voices.size>=32) return;
+    const t=c.currentTime+delay, env=c.createGain();
+    let src;
+    if(wave==='puff'){
+      const buf=c.createBuffer(1,Math.ceil(c.sampleRate*dur),c.sampleRate);
+      const data=buf.getChannelData(0);
+      let v=0;
+      for(let i=0;i<data.length;i++) data[i]=v=v*.72+(Math.random()-.5)*.48;
+      src=c.createBufferSource(); src.buffer=buf;
+    }else{
+      src=c.createOscillator(); src.type=wave;
+      src.frequency.setValueAtTime(hz,t);
+      src.frequency.exponentialRampToValueAtTime(end,t+dur*.74);
+    }
+    env.gain.setValueAtTime(.0001,t);
+    env.gain.exponentialRampToValueAtTime(gain,t+.004);
+    env.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(env);env.connect(this.bus);
+    this.voices.add(src);
+    src.onended=()=>{this.voices.delete(src);src.disconnect();env.disconnect()};
+    src.start(t);src.stop(t+dur+.004);
   },
-  pop()     { this.play(Math.random() < .5 ? 'tap' : 'tap2', 1, .94 + Math.random() * .12); },  // her dokunuş biraz farklı
-  lift()    { this.play('lift'); },
-  settle()  { this.play('settle'); },
-  success() { this.play('reward'); },
-  star()    { this.play('star', 1, .97 + Math.random() * .08); },
-  again()   { this.play('again', .35); },
-  flip()    { this.play('flip'); },
-  fanfare() { this.play('win'); },
+  mallet(f,time,level,len){
+    this.note(f*1.008,f,len,level,'sine',time);
+    this.note(f*2.68,f*2.64,len*.32,level*.17,'sine',time);
+    this.note(f*.5,f*.5,len*.6,level*.34,'triangle',time);
+  },
+  playTap(){this.note(425,118,.051,.37);this.note(258,130,.045,.14,'triangle')},
+  playCardPop(i,level=.17){
+    const now=performance.now();
+    if(now-this.lastPop>900) this.step=0;
+    this.lastPop=now;
+    const scale=[330,392,440,494,523,587,659,740,784,880];
+    this.mallet(scale[(i??this.step++)%scale.length],0,level,.16);
+  },
+  playSuccess(){[523.25,659.25,784,1046.5].forEach((f,i)=>this.mallet(f,i*.082,.21,.32))},
+  playCoin(){this.note(1319,1319,.22,.13);this.note(1983,1976,.13,.055,'sine',.025)},
+  playFanfare(){
+    [392,523.25,659.25,784].forEach((f,i)=>this.mallet(f,.08*i,.24,.34));
+    [523.25,659.25,784,1046.5].forEach(f=>this.mallet(f,.36,.16,.68));
+    this.note(1,1,.27,.36,'puff',.34);
+  },
+  playTryAgain(){this.note(245,138,.13,.21);this.note(160,273,.21,.16,'sine',.075)}
 };
 function setMute(off) {
-  Store.set({ sfxOff: off });
+  Store.set({ sfxOff: off }); if(off) Sfx.stop();
   document.querySelectorAll('.mute-btn').forEach(b => { b.textContent = off ? '🔕' : '🔔'; b.classList.toggle('off', off); b.setAttribute('aria-pressed', off); });
 }
 
@@ -1658,50 +1769,43 @@ if (TTS.ok) speechSynthesis.onvoiceschanged = () => TTS.pickVoice();
    MİKROFON: SpeechRecognition (sıfır API) + çevrimdışı yedek
    ===================================================================== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const FATAL = ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported', 'start-failed'];
 const Mic = {
-  mode: SR ? 'speech' : 'fallback', // 'speech' | 'fallback'
-  async init() {
-    if (!SR) { this.mode = 'fallback'; return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    try {
-      this.mode = 'pending';
-      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-      s.getTracks().forEach(t => t.stop());
-      this.mode = 'speech';
-    } catch (e) { this.mode = 'fallback'; }
-  },
-  usable() { return this.mode === 'speech' && SR && navigator.onLine !== false; },
-  stop() { this.cancel?.(); },
-  listen(word) {
+  reason(){return !SR ? 'unsupported' : navigator.onLine === false ? 'offline' : '';},
+  usable(){return !this.reason();},
+  stop(){this.cancel?.();},
+  listen(word,onReady){
     this.stop();
     return new Promise(resolve => {
-      if (!this.usable()) return resolve({ ok: false, fallback: true, heard: [] });
+      if (!this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
       let rec;
-      try { rec = new SR(); } catch (e) { return resolve({ ok: false, fallback: true, heard: [] }); }
-      rec.lang = SETTINGS.lang; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
-      const heard = []; let ok = false, err = null, finished = false;
-      const finish = () => {
-        if (finished) return; finished = true; clearTimeout(t1); clearTimeout(t2); this.cancel = null;
-        resolve({ ok, heard, err, fallback: !ok && FATAL.includes(err) });
-      };
-      rec.onresult = e => {
-        for (let i = 0; i < e.results.length; i++)
-          for (let j = 0; j < e.results[i].length; j++) heard.push(e.results[i][j].transcript);
-        if (isMatch(heard, word)) { ok = true; try { rec.stop(); } catch (_) {} finish(); }
-      };
-      rec.onerror = e => { err = e.error; finish(); };
-      rec.onend = finish;
-      const t1 = setTimeout(() => { try { rec.stop(); } catch (_) {} }, SETTINGS.listenMs);
-      this.cancel = () => {
-        err = 'aborted'; finish();
+      try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
+      rec.lang = SETTINGS.lang; rec.interimResults = false;
+      rec.maxAlternatives = 1; rec.continuous = false;
+      let finished=false, timer;
+      const finish = (err=null, heard=[]) => {
+        if(finished) return;
+        finished=true; clearTimeout(timer); this.cancel=null;
+        rec.onstart=rec.onresult=rec.onend=rec.onerror=null;
         try { rec.abort(); } catch (_) {}
+        resolve({ok:!err && heard.length>0 && isMatch(heard,word),heard,err});
       };
-      const t2 = setTimeout(() => {
-        err = 'start-failed'; finish();
-        try { rec.abort(); } catch (_) {}
-      }, SETTINGS.listenMs + 2500);
-      try { rec.start(); } catch (e) { err = 'start-failed'; finish(); }
+      this.cancel=()=>finish('aborted');
+      timer=setTimeout(()=>finish('start-failed'),15000);
+      rec.onstart=()=>{
+        clearTimeout(timer); onReady?.();
+        timer=setTimeout(()=>{
+          timer=setTimeout(()=>finish('no-speech'),1800);
+          try {rec.stop();} catch (_) {finish('no-speech');}
+        },SETTINGS.listenMs);
+      };
+      rec.onresult=e=>{
+        const result=e.results[e.resultIndex || 0];
+        const text=result?.[0]?.transcript?.trim();
+        if(result?.isFinal !== false && text) finish(null,[text]);
+      };
+      rec.onerror=e=>finish(e.error);
+      rec.onend=()=>finish('no-speech');
+      try { rec.start(); } catch (e) { finish('start-failed'); }
     });
   },
 };
@@ -1824,17 +1928,20 @@ const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.lef
 let runStars = 0;
 function addStar(from) {
   const owner = RUN;
-  runStars++; $('#starNum').textContent = runStars;
+  const earned = ++runStars;
   const box = $('#starBox'), to = centerOf(box);
   const s = document.createElement('i'); s.className = 'fly'; s.textContent = '⭐';
   s.style.left = from.x + 'px'; s.style.top = from.y + 'px'; FX.appendChild(s);
-  s.animate([
-    { transform: 'translate(-50%,-50%) scale(.5)' },
-    { transform: `translate(-50%,-50%) translate(${(to.x - from.x) * .4}px,${(to.y - from.y) * .4 - 80}px) scale(1.6)`, offset: .45 },
-    { transform: `translate(-50%,-50%) translate(${to.x - from.x}px,${to.y - from.y}px) scale(.7)` },
-  ], { duration: 900, easing: 'ease-in-out' }).onfinish = () => {
+  const dx=to.x-from.x, dy=to.y-from.y;
+  const bend=Math.min(105,Math.max(0,from.y-30)*.26);
+  const points=Array.from({length:21},(_,i)=>{
+    const u=i/20, arc=4*u*(1-u);
+    return {transform:`translate(-50%,-50%) translate(${dx*u-arc*34}px,${dy*u-arc*bend}px) rotate(${u*360}deg) scale(${.68+arc*.82})`};
+  });
+  s.animate(points,{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:670,easing:'ease-in-out'}).onfinish=()=>{
     s.remove(); if (!alive(owner)) return;
-    box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); Sfx.star();
+    $('#starNum').textContent = Math.max(earned, Number($('#starNum').textContent));
+    box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); Sfx.playCoin();
   };
 }
 
@@ -1873,7 +1980,7 @@ function guideVoice(key) {
 /** Doğru cevap: mutlu panda + konfeti + melodi + yıldız */
 async function success(t, from) {
   const pc = centerOf(gamePanda());
-  setPose('happy'); Sfx.success();
+  setPose('happy'); Sfx.playSuccess();
   confetti(from ? from.x : pc.x, from ? from.y : pc.y - 60);
   addStar(from || pc);
   const useTr = guideTr();
@@ -1882,7 +1989,7 @@ async function success(t, from) {
 }
 /** Yanlış cevap: CEZA YOK — nesne sallanır, adını söyler, panda nazikçe tekrar ister */
 async function tryAgain(t, node, name) {
-  Sfx.again();
+  Sfx.playTryAgain();
   if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
   if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
   return (await guide('again', 'thinking')) && alive(t);
@@ -1904,7 +2011,7 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     node.style.animation = 'none';   // açılış animasyonu transform'u ezmesin: nesne parmağı takip etsin
     id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
     try { node.setPointerCapture(id); } catch (_) {}
-    node.classList.remove('back', 'shake'); node.classList.add('dragging'); Sfx.lift();
+    node.classList.remove('back', 'shake'); node.classList.add('dragging'); Sfx.playCardPop();
     zone.classList.add('target');
   });
   node.addEventListener('pointermove', e => {
@@ -1921,7 +2028,7 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     let kept = false;
     if (e.type === 'pointerup' && !moved) onTap && onTap();
     else if (e.type === 'pointerup' && inZone(pt, zone, pad)) kept = onDrop(pt) === true;
-    if (kept) Sfx.settle();
+    if (kept) Sfx.playTap();
     else { node.classList.add('back'); node.style.transform = ''; }
   };
   node.addEventListener('pointerup', end);
@@ -1949,7 +2056,7 @@ function setRounds(i, n) {
 const nextButton = (label = '▶') => new Promise(res => {
   const b = document.createElement('button');
   b.className = 'next-btn'; b.textContent = label; b.setAttribute('aria-label', 'Next');
-  b.onclick = () => { b.disabled = true; Sfx.pop(); res(); };
+  b.onclick = () => { b.disabled = true; Sfx.playTap(); res(); };
   stageEl.appendChild(b);
   fitExplore();
 });
@@ -1976,16 +2083,16 @@ async function stageExplore(t) {
   setRounds(0, 0);
   hint('Resimlere dokun ve dinle 👆');
   stageEl.innerHTML = `<div class="explore">${words.map((w, i) =>
-    `<button class="card" data-i="${i}" style="--d:${i * 90}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish ? `<div class="tr">${w.tr}</div>` : ''}<span class="tick">✓</span></button>`).join('')}</div>`;
+    `<button class="card" data-i="${i}" style="--d:${i * 50}ms" aria-label="${w.text}">${artHTML(w)}<div class="label${w.text.length > 12 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish ? `<div class="tr">${w.tr}</div>` : ''}<span class="tick">✓</span></button>`).join('')}</div>`;
   fitExplore();
   guide('tap', 'idle');
   const seen = new Set();
-  let tap = 0;
+  let lastCard, tap = 0;
   await new Promise(res => {
     stageEl.querySelectorAll('.card').forEach(card => card.addEventListener('click', async () => {
       const id = ++tap;
       const w = words[card.dataset.i];
-      Sfx.pop();
+      Sfx.playCardPop(); lastCard=card; gold(card);
       card.classList.remove('boing'); void card.offsetWidth; card.classList.add('boing', 'seen');
       setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
       const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
@@ -1996,7 +2103,7 @@ async function stageExplore(t) {
     }));
   });
   if (!alive(t)) return;
-  await success(t);
+  await success(t, centerOf(lastCard));
   if (!alive(t)) return;
   guide('play');
   hint('');
@@ -2019,7 +2126,7 @@ function roundFind(w, t) {
     const others = shuffle(LEVEL.words.filter(x => x !== w)).slice(0, SETTINGS.findOptions - 1);
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
-      `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 90}ms">${artHTML(o)}</div>`).join('')}</div>`;
+      `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 50}ms">${artHTML(o)}</div>`).join('')}</div>`;
     // aynı şekilli seçenek varsa ("Red Ball" / "Blue Ball") ya da görev siluetsizse soru işareti göster
     const silOk = LEVEL.sil !== false && !opts.some(o => o !== w && shapeKey(o) === shapeKey(w));
     // Gölge ilk denemede gösterilmez (çocuk tahmin etmesin); bir yanlıştan sonra ipucu olur.
@@ -2031,7 +2138,7 @@ function roundFind(w, t) {
         if (!alive(t) || finished || !stageEl.querySelector('.opts')) return;
         thought(true); bind();
       } });
-      const bind = () => { bubbleEl.querySelector('.replay').onclick = () => { Sfx.pop(); replay(); }; };
+      const bind = () => { bubbleEl.querySelector('.replay').onclick = () => { Sfx.playTap(); replay(); }; };
       bind(); await replay();
     };
     let finished = false;
@@ -2039,17 +2146,17 @@ function roundFind(w, t) {
       const o = opts[node.dataset.i];
       makeDraggable(node, {
         zone: $('#pandaZone'), pad: 30,
-        onTap: () => { Sfx.pop(); node.classList.remove('boing'); void node.offsetWidth; node.classList.add('boing'); TTS.say(o.text); },
+        onTap: () => { Sfx.playTap(); node.classList.remove('boing'); void node.offsetWidth; node.classList.add('boing'); TTS.say(o.text); },
         onDrop: () => {
           if (finished) return false;
           if (o === w) {
             finished = true;
             if (!wrong) Weak.hit(w);
             stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
-            flyTo(node, gamePanda());
+            const start=centerOf(node); gold(node); flyTo(node, gamePanda());
             setTimeout(() => { if (alive(t)) { const c = centerOf(gamePanda()); sparkle(c.x, c.y - 40); } }, 430);
             bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
-            success(t).then(() => alive(t) && res());
+            success(t,start).then(() => alive(t) && res());
             return true;
           }
           if (++wrong === 1) Weak.miss(w);
@@ -2071,7 +2178,7 @@ async function stageSpeak(t) {
     const ok = await roundSpeak(queue[r].w, t, queue[r].retry);
     if (!alive(t)) return;
     // söyleyemediği kelime aşamanın sonunda bir kez daha gelir
-    if (!ok && !queue[r].retry) queue.push({ w: queue[r].w, retry: true });
+    if (ok === false && !queue[r].retry) queue.push({ w: queue[r].w, retry: true });
   }
   setRounds(queue.length, queue.length);
 }
@@ -2088,53 +2195,77 @@ function roundSpeak(w, t, isRetry = false) {
     const mic = stageEl.querySelector('.mic'), ear = stageEl.querySelector('.ear');
     let tries = 0, busy = true, finished = false;
 
-    const paint = () => {
-      if (Mic.usable()) {
-        mic.classList.remove('said'); mic.innerHTML = '🎤';
-        hint('Pandayı dinle, sonra 🎤 dokun ve söyle');
-      } else {
-        mic.classList.add('said'); mic.innerHTML = '✅ <span>I said it!</span>';
-        hint('Pandayı dinle, yüksek sesle tekrar et, sonra ✅ dokun');
-      }
+    const skip = document.createElement('button');
+    skip.className = 'skipVoice'; skip.hidden = true; skip.textContent = 'Atla';
+    mic.after(skip);
+    const errors = {
+      unsupported:'Konuşma tanıma yok. Safari veya Chrome’da aç.',
+      offline:'İnternet bağlantını kontrol et ve tekrar dene.',
+      'not-allowed':'Mikrofon iznini aç ve tekrar dokun.',
+      'service-not-allowed':'Konuşma tanıma kapalı. Tarayıcı izinlerini kontrol et.',
+      'audio-capture':'Mikrofon kullanılamıyor. Diğer sesli uygulamaları kapat.',
+      network:'Ses tanıma servisine ulaşılamadı. Tekrar dene.',
+      'language-not-supported':'İngilizce konuşma tanıma desteklenmiyor.',
+      'start-failed':'Mikrofon açılamadı. Tekrar dokun.',
+      aborted:'Dinleme durdu. Tekrar dokun.',
+      silent:'Sesini duyamadım. Tekrar dokun ve söyle.'
+    };
+    const paint = (error='') => {
+      mic.innerHTML = '🎤 <span>Tap &amp; Say!</span>';
+      mic.setAttribute('aria-label','Mikrofona dokun ve söyle');
+      skip.hidden = !error;
+      hint(error ? errors[error] || errors['start-failed'] : '🎤 Dokun ve İngilizcesini söyle');
+    };
+    skip.onclick = () => {
+      if (finished || skip.hidden || mic.classList.contains('listening')) return;
+      finished = true; TTS.stop(); Sfx.playTap();
+      res('skipped');
     };
     const prompt = async () => {
       busy = true; mic.classList.remove('glow');
-      if (!(await pandaSay(w.text, 'encourage')) || !alive(t)) { busy = false; return; }
-      await wait(150);
-      if (!alive(t) || finished) return;
-      await guide('turn', 'encourage', { html: `${w.text} 🗣️` });
-      if (!alive(t) || finished) return;
-      mic.classList.add('glow'); busy = false;
+      const complete = await pandaSay(w.text, 'encourage');
+      if (!alive(t) || finished || mic.classList.contains('listening')) return;
+      if (!complete) { busy=false; return; }
+      if (Mic.usable()) {
+        // Yönerge başladığında dokunulabilir. TTS, dinlemeden önce durur.
+        busy = false; mic.classList.add('glow');
+        guide('turn', 'encourage', { html: `${w.text} 🗣️` });
+      } else {
+        paint(Mic.reason()); busy = false;
+      }
     };
-    const win = async (heard) => {
-      if (heard && !tries) Weak.hit(w);   // mikrofonla ilk denemede söyledi
-      finished = true; busy = true; mic.classList.remove('glow', 'listening');
-      await success(t, centerOf(mic));
-      if (alive(t)) res(true);
+    ear.onclick = async () => {
+      if (finished || mic.classList.contains('listening') || busy) return;
+      Sfx.playTap(); await pandaSay(w.text,'encourage');
     };
-
-    ear.onclick = async () => { if (busy) return; Sfx.pop(); busy = true; await pandaSay(w.text, 'encourage'); busy = false; };
     const hero = stageEl.querySelector('.hero');
     hero.onclick = () => ear.onclick();
     hero.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') hero.click(); };
     mic.onclick = async () => {
-      if (busy || finished) return;
-      if (mic.classList.contains('said') || !Mic.usable()) { Sfx.pop(); return win(); }      // çevrimdışı yedek: kendin söyle ve onayla
-      busy = true; TTS.stop();
+      if (finished || !alive(t) || mic.classList.contains('listening') || (busy && tries)) return;
+      busy = true; TTS.stop(); Sfx.stop(); skip.hidden = true;
       mic.classList.remove('glow'); mic.classList.add('listening');
-      hint('Dinliyorum… 👂'); bubble('👂 …');
-      if (!alive(t)) return;
-      const r = await Mic.listen(w);
+      mic.innerHTML = '🎙️ <span>...</span>';
+      hint('Mikrofon açılıyor…'); bubble('🎙️ …');
+      const r = await Mic.listen(w, () => {
+        if (alive(t)) { hint('Dinliyorum… Şimdi söyle!'); bubble('👂 …'); }
+      }).catch(() => ({err:'start-failed',heard:[]}));
       if (!alive(t)) return;
       mic.classList.remove('listening');
-      if (r.err === 'aborted') { paint(); busy = false; return; }
-      if (r.ok) return win(true);
-      if (r.fallback) {                                       // izin yok / internet yok → yedek moda geç
-        Mic.mode = 'fallback'; paint();
-        await guide('sayBtn', 'encourage', { html: `${w.text} 🗣️ ✅` });
-        mic.classList.add('glow'); busy = false; return;
+      if (r.ok) {
+        if (!tries) Weak.hit(w);
+        finished = true;
+        hint('Doğru söyledin!'); gold(hero);
+        await success(t, centerOf(hero));
+        if (alive(t)) res(true);
+        return;
+      }
+      if (r.err || !r.heard.length) {
+        paint(r.err === 'no-speech' || !r.err ? 'silent' : r.err);
+        bubble(w.text); busy = false; return;
       }
       tries++;
+      hint('Duyduğum: ' + r.heard[0].slice(0,36));
       stageEl.querySelectorAll('.tries i').forEach((d, i) => d.classList.toggle('used', i < tries));
       if (tries >= SETTINGS.speakTries) {                     // 2 deneme bitti: yıldız YOK, moral bozmadan geç
         finished = true; Weak.miss(w);
@@ -2147,11 +2278,10 @@ function roundSpeak(w, t, isRetry = false) {
         if (alive(t)) { setPose('idle'); res(false); }
         return;
       }
-      paint();
-      if (await tryAgain(t)) prompt();
+      if (await tryAgain(t)) { paint(); prompt(); }
       else if (alive(t) && !finished) { mic.classList.add('glow'); busy = false; }
     };
-    paint();
+    paint(Mic.reason());
     prompt();
   });
 }
@@ -2195,7 +2325,7 @@ function roundLetters(w, t) {
         `<div class="bw" data-l="${l}"><div class="balloon" style="--c:${colors[(i + sp.length) % colors.length]};--d:-${i * .7}s">${l}</div><div class="string"></div></div>`).join('')}</div>
     </div>`;
     const blank = stageEl.querySelector('.blank');
-    stageEl.querySelector('.lw-top .art').onclick = () => { Sfx.pop(); TTS.say(w.text); };
+    stageEl.querySelector('.lw-top .art').onclick = () => { Sfx.playTap(); TTS.say(w.text); };
     const gap = [...sp].map((c, i) => i === mi ? '_' : c).join('');
     const ask = () => pandaSay(w.text, 'encourage', { html: `${w.text}<small class="gap">${gap}</small>` });
     ask();
@@ -2204,7 +2334,7 @@ function roundLetters(w, t) {
       const l = node.dataset.l;
       makeDraggable(node, {
         zone: blank, pad: 70,
-        onTap: () => { Sfx.pop(); TTS.say(l); },
+        onTap: () => { Sfx.playTap(); TTS.say(l); },
         onDrop: () => {
           if (finished) return false;
           if (l === ans) {
@@ -2214,7 +2344,7 @@ function roundLetters(w, t) {
             node.querySelector('.balloon').classList.add('pop-out');
             node.style.opacity = '0';
             blank.textContent = ans; blank.classList.remove('blank'); blank.classList.add('filled', 'settle');
-            const from = centerOf(blank); sparkle(from.x, from.y);
+            const from = centerOf(blank); gold(blank);
             (async () => {
               bubble(sp); await TTS.say(sp);
               if (!alive(t)) return;
@@ -2306,15 +2436,15 @@ function renderThemes() {
       <span class="tnum">🔁 ${rv.words.length} words</span><b>Review</b><i>Tekrar zamanı</i>
     </button>` : '') + LEVELS.map((th, i) => {
     const s = themeStats(th);
-    return `<button class="lvl ${th===bonus?'extra':''}" data-theme="${i}" data-i="${i}" style="--d:${i * 60}ms">
+    return `<button class="lvl ${th===bonus?'extra':''}" data-theme="${i}" data-i="${i}" style="--d:${(i + Number(!!rv)) * 50}ms">
       <div class="prev"><span class="bigic">${th.icon}</span></div>
       <span class="tnum">${th===bonus?'🎒 Bonus':'Theme '+(i+1)}</span><b>${th.title}</b><i>${th.titleTr}</i>
       <div class="bar"><i style="width:${Math.round(100 * s.done / th.missions.length)}%"></i></div>
       <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
     </button>`;
   }).join('');
-  $('#levels').querySelectorAll('.lvl:not(.review)').forEach(b => b.onclick = () => { Sfx.pop(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
-  if (rv) $('#reviewCard').onclick = () => { Sfx.pop(); startReview(); };
+  $('#levels').querySelectorAll('.lvl:not(.review)').forEach(b => b.onclick = () => { Sfx.playTap(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
+  if (rv) $('#reviewCard').onclick = () => { Sfx.playTap(); startReview(); };
   $('#levels').scrollTop = 0;
   show('map');
 }
@@ -2324,17 +2454,17 @@ function renderMissions(ti) {
   $('#mapTitle').innerHTML = `${th.icon} ${th.title} <small>${th.titleTr}</small>`;
   $('#backBtn').classList.remove('hide');
   $('#levels').innerHTML = th.missions.map((m, mi) => `
-    <button data-theme="${ti}" class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 60}ms">
+    <button data-theme="${ti}" class="lvl${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 50}ms">
       <div class="prev">${m.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
       <b>${m.title}</b><i>${m.titleTr}</i>
       <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
     </button>`).join('');
-  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.pop(); startLevel(ti, +b.dataset.i); });
+  $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.playTap(); startLevel(ti, +b.dataset.i); });
   $('#levels').scrollTop = 0;
   show('map');
 }
 function goMap() {
-  RUN++; Mic.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
+  RUN++; Mic.stop(); Sfx.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
   if (LEVEL && LEVEL._t != null) renderMissions(LEVEL._t); else renderThemes();
   guideVoice('choose');
 }
@@ -2400,7 +2530,7 @@ async function finishLevel(t) {
   $('#memBtn').style.display = LEVEL.words.length >= 4 ? '' : 'none';
   Panda.set($('#donePanda'), 'happy');
   show('done');
-  Sfx.fanfare();
+  Sfx.playFanfare();
   const burst = () => alive(t) && confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
   guideVoice('hooray');
@@ -2414,7 +2544,7 @@ async function startMemory() {
   $('#stages').innerHTML = `<div class="pill on"><span class="ic">🃏</span><span class="lbl">Memory</span></div>`;
   hint('Resmi ve yazısını eşleştir 🃏'); setRounds(0, 0); hideBubble();
   const cards = shuffle(words.flatMap((w, i) => [{ i, pic: true }, { i, pic: false }]));
-  stageEl.innerHTML = `<div class="memory">${cards.map((c, k) => `<button class="mcard" data-k="${k}" style="--d:${k * 60}ms" aria-label="card">
+  stageEl.innerHTML = `<div class="memory">${cards.map((c, k) => `<button class="mcard" data-k="${k}" style="--d:${k * 50}ms" aria-label="card">
       <div class="back">🐼</div><div class="front">${c.pic ? artHTML(words[c.i]) : words[c.i].text}</div></button>`).join('')}</div>`;
   show('game'); setPose('encourage');
   guide('memory', 'encourage');
@@ -2422,22 +2552,22 @@ async function startMemory() {
   await new Promise(res => stageEl.querySelectorAll('.mcard').forEach(node => node.addEventListener('click', async () => {
     if (lock || node.classList.contains('open') || !alive(t)) return;
     const c = cards[node.dataset.k];
-    Sfx.flip(); node.classList.add('open'); open.push(node);
+    Sfx.playCardPop(); node.classList.add('open'); open.push(node); gold(node);
     TTS.say(words[c.i].text);
     if (open.length < 2) return;
     const [a, b] = open; open = [];
     if (cards[a.dataset.k].i === cards[b.dataset.k].i) {
       a.classList.add('matched'); b.classList.add('matched'); matched++;
-      setPose('happy'); confetti(centerOf(b).x, centerOf(b).y, 24); Sfx.star();
+      setPose('happy'); confetti(centerOf(b).x, centerOf(b).y, 24); Sfx.playCoin();
       if (matched === words.length) { lock = true; await wait(900); res(); }
     } else {
-      lock = true; setPose('thinking'); Sfx.again();
+      lock = true; setPose('thinking'); Sfx.playTryAgain();
       await wait(1100); if (!alive(t)) return;
       a.classList.remove('open'); b.classList.remove('open'); lock = false; setPose('encourage');
     }
   })));
   if (!alive(t)) return;
-  hint(''); setPose('happy'); Sfx.success();
+  hint(''); setPose('happy'); Sfx.playSuccess();
   await guide('hooray', 'happy');
   if (!alive(t)) return;
   $('#memBtn').style.display = 'none';
@@ -2448,12 +2578,35 @@ async function startMemory() {
    BAŞLAT
    ===================================================================== */
 
+function gold(node) {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const p=centerOf(node);
+  sparkle(p.x,p.y,7);
+  node.animate([{filter:'none'},{filter:'drop-shadow(0 0 12px #ffbe14) brightness(1.08)',offset:.35},{filter:'none'}],{duration:580});
+}
 function installTouchFeedback() {
+  const held = new Map();
+  const release=e=>{
+    held.get(e.pointerId)?.classList.remove('squish');
+    held.delete(e.pointerId);
+  };
+  for (const kind of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(kind,release,true);
+  window.addEventListener('blur',()=>{for(const el of held.values())el.classList.remove('squish');held.clear()});
+  document.addEventListener('animationstart',e=>{
+    if(e.animationName!=='popIn'||!e.target.matches('.lvl,.card,.mcard,.opt')||!e.target.closest('.screen.on')) return;
+    const i=Number.parseFloat(e.target.style.getPropertyValue('--d'))/50 || 0;
+    Sfx.playCardPop(i,.055);
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   document.addEventListener('pointerdown', e => {
-    if (!e.isPrimary || e.button !== 0 || reduced.matches) return;
+    if (!e.isPrimary || e.button !== 0) return;
+    if(Sfx.ctx?.state==='suspended') Sfx.init();
+    if(reduced.matches) return;
     const el = e.target.closest('button,.drag,.speak .hero,.lw-top .art');
     if (!el || el.disabled || el.dataset.locked) return;
+    if(!el.matches('.drag')){
+      release(e);held.set(e.pointerId,el);el.classList.add('squish');
+    }
     const size = Math.min(76,el.clientHeight,el.clientWidth);
     const flash = document.createElement('span');
     flash.className = 'gelFlash';
@@ -2474,31 +2627,31 @@ function init() {
 
   $('#playBtn').onclick = async () => {
     // Safari ses kilitlerini dokunma sırasında aç. İzin penceresi menüyü bekletmez.
-    try { Sfx.init(); Sfx.pop(); } catch (_) {}
+    try { Sfx.init(); Sfx.playTap(); } catch (_) {}
     try { TTS.unlock(); } catch (_) { TTS.ok = false; }
     try { Clips.unlock(); } catch (_) {}
     $('#playBtn').disabled = true;
-    Mic.init().catch(() => { Mic.mode = 'fallback'; });
+
     await Panda.ready;
     renderThemes();
     guideVoice('hello');
     $('#playBtn').disabled = false;
   };
-  $('#homeBtn').onclick = () => { Sfx.pop(); goMap(); };
+  $('#homeBtn').onclick = () => { Sfx.playTap(); goMap(); };
   setMute(!!Store.get().sfxOff);
-  document.querySelectorAll('.mute-btn').forEach(b => b.onclick = () => { setMute(!Sfx.muted()); Sfx.pop(); });
+  document.querySelectorAll('.mute-btn').forEach(b => b.onclick = () => { setMute(!Sfx.muted()); Sfx.playTap(); });
   document.addEventListener('touchstart', () => {}, { passive: true });   // iOS: :active basma efekti
-  $('#mapBtn').onclick = () => { Sfx.pop(); goMap(); };
-  $('#backBtn').onclick = () => { Sfx.pop(); renderThemes(); };
-  $('#againBtn').onclick = () => { Sfx.pop(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
-  $('#memBtn').onclick = () => { Sfx.pop(); startMemory(); };
-  $('#nextLvlBtn').onclick = () => { Sfx.pop(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
+  $('#mapBtn').onclick = () => { Sfx.playTap(); goMap(); };
+  $('#backBtn').onclick = () => { Sfx.playTap(); renderThemes(); };
+  $('#againBtn').onclick = () => { Sfx.playTap(); LEVEL.review ? startReview() : startLevel(LEVEL._t, LEVEL._m); };
+  $('#memBtn').onclick = () => { Sfx.playTap(); startMemory(); };
+  $('#nextLvlBtn').onclick = () => { Sfx.playTap(); const n = nextOf(LEVEL._t, LEVEL._m); if (n) startLevel(...n); };
 
   // kaydırma / yakınlaştırma kilidi
   ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag, .scroll')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Mic.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Mic.stop(); Sfx.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
   PV.init();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
