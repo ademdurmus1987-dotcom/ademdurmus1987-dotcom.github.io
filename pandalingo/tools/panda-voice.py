@@ -34,12 +34,9 @@ man = json.load(open(man_path, encoding='utf8'))
 src_of = lambda key, rel: f"audio/{key.split('|')[0]}/{os.path.basename(rel)}"   # Google kaynağı
 tmp = os.path.join(ROOT, 'audio/.tmp-panda'); os.makedirs(tmp, exist_ok=True)
 avg = {}
-PITCH = float(os.environ.get('PANDA_PITCH', '1'))
-ex_path = os.path.join(ROOT, 'tools/panda-voice-excited.json')       # make-audio.js yazar
-EXCITED = set(json.load(open(ex_path, encoding='utf8'))) if os.path.exists(ex_path) else set()
 
 def lang_avg(lang):
-    """Dilin uzun cümlelerinden ortalama kaynak ses rengi: her kayıt aynı ayarla çevrilir, ton kelimeden kelimeye değişmez."""
+    """Kısa kayıtlar (tek kelime/harf) için dilin uzun cümlelerinden ortalama ses rengi."""
     if lang not in avg:
         longs = [os.path.join(ROOT, src_of(k, p)) for k, p in man.items() if k.startswith(lang + '|') and len(k) > 30][:25]
         avg[lang] = torch.stack([c.extract_se([f]) for f in longs]).mean(0)
@@ -57,25 +54,19 @@ for key, rel in man.items():
         # başa/sona kısa sessizlik: çok kısa kelimeler de dönüştürülebilsin
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(ROOT, src_rel), '-ac', '1', '-ar', '22050',
                         '-af', 'adelay=300,apad=pad_dur=0.3', src], check=True)
-        se = lang_avg(lang)
+        se = c.extract_se([src]) if librosa.get_duration(path=src) >= 2.1 else lang_avg(lang)
         c.convert(src, se, tgt, output_path=f'{tmp}/conv.wav', tau=0.3)
-        # PANDA_PITCH: genel perde çarpanı (1 = dönüştürücünün verdiği doğal panda tonu; süre değişmez)
-        tone = f'rubberband=pitch={PITCH}:transients=smooth' if PITCH != 1 else 'anull'
         # dönüştürücü s/ş/f gibi hışırtılı sesleri zayıflatır: kaynağın 4,5 kHz üstünü (zamanı birebir aynı) geri kat
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{tmp}/conv.wav', '-i', src, '-filter_complex',
-                        f'[0:a]{tone}[c];[1:a]highpass=f=4500:poles=2,highpass=f=4500:poles=2,volume=0.9[h];'
-                        '[c][h]amix=inputs=2:duration=first:normalize=0', f'{tmp}/mix.wav'], check=True)
+                        '[1:a]highpass=f=4500:poles=2,highpass=f=4500:poles=2,volume=0.9[h];'
+                        '[0:a][h]amix=inputs=2:duration=first:normalize=0', f'{tmp}/mix.wav'], check=True)
         os.replace(f'{tmp}/mix.wav', f'{tmp}/conv.wav')
         # baştaki/sondaki sessizliği yumuşak kırp (f, h, t gibi kısık sesler kalsın)
         trim = 'silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.06'
         af = trim
         if lang == 'en':   # cümle arasındaki uzun duraklamaları kısalt
             af += ',silenceremove=stop_periods=-1:stop_duration=0.32:stop_threshold=-50dB:stop_silence=0.22'
-        if key in EXCITED:  # selamlama, övgü, kutlama: (Google'da daha hızlı okunur) biraz daha yüksek sesli
-            af += ',volume=1.5dB'
-        # sonu aniden kesilmesin: kısa sönüş ve nefes payı
-        af += f',areverse,{trim},afade=t=in:d=0.07,areverse,afade=t=in:d=0.012,apad=pad_dur=0.1'
-        af += ',loudnorm=I=-15:TP=-1.5' if key in EXCITED else ',loudnorm=I=-16:TP=-1.5'
+        af += f',areverse,{trim},areverse,loudnorm=I=-16:TP=-1.5'
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{tmp}/conv.wav', '-af', af,
                         '-ac', '1', '-ar', '24000', '-b:a', '40k', out + '.tmp.mp3'], check=True)
         os.replace(out + '.tmp.mp3', out)
