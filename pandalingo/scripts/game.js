@@ -1173,80 +1173,22 @@ const Mic = {
   },
 };
 
-/* =====================================================================
-   ÇOCUK TOLERANSLI EŞLEŞTİRME (fuzzy matching)
-   ===================================================================== */
-const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', ...teens.map(t=>t.toLowerCase())];
-function norm(s) {
-  return String(s).replace(/\b(20|1[0-9]|[0-9])\b/g, d => ' ' + DIGITS[+d] + ' ').toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+// Say It is a repetition task. Preserve word order, negation and prepositions.
+const DIGITS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten',...teens.map(t=>t.toLowerCase())];
+function spokenForm(value) {
+  return String(value).toLowerCase().replace(/[’‘]/g,"'")
+    .replace(/\b(20|1\d|\d)\b/g,(_,n)=>DIGITS[+n])
+    .replace(/\bi'm\b/g,'i am')
+    .replace(/\b(it|what|that|where|who|he|she|name)'s\b/g,'$1 is')
+    .replace(/\blet's\b/g,'let us')
+    .replace(/\bbye[ -]?bye\b/g,'bye bye')
+    .replace(/\bgood bye\b/g,'goodbye')
+    .replace(/\bchildren'?s\b/g,'childrens')
+    .replace(/[^\p{L}\p{N}']+/gu,' ').trim();
 }
-// sesli harfleri tek sese indirger, benzer ünsüzleri birleştirir
-function phon(w) {
-  return w.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/th/g, 'd').replace(/[cq]/g, 'k').replace(/x/g, 'ks')
-    .replace(/z/g, 's').replace(/w/g, 'v').replace(/y/g, 'i').replace(/h/g, '')
-    .replace(/[aeiou]+/g, 'a').replace(/(.)\1+/g, '$1');
-}
-const skel = w => phon(w).replace(/a/g, '');
-function lev(a, b) {
-  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
-  let prev = Array.from({ length: n + 1 }, (_, j) => j);
-  for (let i = 1; i <= m; i++) {
-    const cur = [i];
-    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[n];
-}
-function wordHit(heard, key) {
-  if (heard === key) return true;
-  const h = phon(heard), k = phon(key);
-  if (h === k) return true;
-  const hs = skel(heard), ks = skel(key);
-  if (k.length >= 3 && hs.length >= ks.length && 1 - lev(h, k) / Math.max(h.length, k.length) >= 0.7) return true;
-  // kısa kelimelerde (four/five, six/sit) tek ünsüz farkı kabul edilmez
-  if (ks.length < 3) return hs === ks && Math.abs(h.length - k.length) <= 1;
-  return hs.length >= 2 && hs[0] === ks[0] && lev(hs, ks) <= 1 && Math.abs(h.length - k.length) <= 2;
-}
-const STOP = new Set(['the', 'a', 'an', 'is', 'am', 'are', 'i', 'my', 'your', 'you', 'to', 'in', 'on', 'it', 'its', 'this', 'what', 'how', 'lets', 'let', 's', 'me', 'and']);
-/** Söylenmesi gereken anahtar kelimeler ve her birinin kabul edilen söylenişleri */
-function matchKeys(word) {
-  const words = norm(word.text).split(' ');
-  let content = words.filter(k => k.length >= 2 && !STOP.has(k));
-  if (!content.length) content = words.filter(k => k.length >= 2);
-  content = [...new Set(content)];
-  const alts = content.map(k => [k]);
-  // ek söylenişleri en çok benzeyen kelimeye bağla ("van" → one, "ket" → cat)
-  for (const snd of (word.sounds || []).map(norm).map(x => x.replace(/ /g, '')).filter(x => x.length >= 2)) {
-    let best = 0, bd = 1e9;
-    content.forEach((k, i) => { const d = lev(phon(snd), phon(k)) / Math.max(phon(snd).length, phon(k).length, 1); if (d < bd) { bd = d; best = i; } });
-    if (content.length === 1 || bd <= 0.75) alts[best].push(snd);
-  }
-  return alts;
-}
-/** Duyulan metinlerden biri kalıptaki TÜM anahtar kelimeleri içeriyor mu?
- *  ("One Bag" için "bag" ya da "six bag" kabul edilmez; "one bag" / "1 bag" / "van beg" edilir) */
-function isMatch(transcripts, word) {
-  const target = norm(word.text), full = target.replace(/ /g, '');
-  if (teens.includes(word.text)) return transcripts.some(t => norm(t).split(' ').includes(full));
-  const keys = matchKeys(word);
-  for (const t of transcripts) {
-    const n = norm(t); if (!n) continue;
-    // Başka bir kartı tam olarak söylemek bulanık eşleşmeyle doğru sayılmaz.
-    if (n !== target && CARD_TEXTS.has(n)) continue;
-    if (n.replace(/ /g, '') === full) return true;
-    const toks = n.split(' ');
-    const cands = [...toks];
-    for (let i = 0; i < toks.length - 1; i++) cands.push(toks[i] + toks[i + 1]);
-    const used = new Set();
-    if (keys.length && keys.every(alt => {
-      const token = cands.find(c => !used.has(c) && c.length >= 2 && alt.includes(c))
-        || toks.find(c => !used.has(c) && c.length >= 2 && alt.some(k => wordHit(c,k)));
-      if (!token) return false;
-      used.add(token); return true;
-    })) return true;
-  }
-  return false;
+function isMatch(transcripts,word) {
+  const expected=spokenForm(word.text);
+  return !!expected && transcripts.some(t=>spokenForm(t)===expected);
 }
 
 /* =====================================================================
@@ -1514,6 +1456,7 @@ function roundFind(w, t) {
           if (finished) return false;
           if (o === w) {
             finished = true;
+            Learning.record(w,'listen',wrong?'recovered':'first');
             if (!wrong) Weak.hit(w);
             stageEl.querySelectorAll('.opt').forEach(n => n.dataset.locked = 1);
             const start=centerOf(node); gold(node); flyTo(node, gamePanda());
@@ -1522,7 +1465,7 @@ function roundFind(w, t) {
             success(t,start).then(() => alive(t) && res());
             return true;
           }
-          if (++wrong === 1) Weak.miss(w);
+          if (++wrong === 1) { Learning.record(w,'listen','miss'); Weak.miss(w); }
           tryAgain(t, node, o.text).then(go => go && !finished && ask());
           return false;
         },
@@ -1583,6 +1526,7 @@ function roundSpeak(w, t, isRetry = false) {
     skip.onclick = () => {
       if (finished || skip.hidden || mic.classList.contains('listening')) return;
       finished = true; TTS.stop(); Sfx.playTap();
+      Learning.record(w,'speak','skip');
       res('skipped');
     };
     const prompt = async () => {
@@ -1618,9 +1562,10 @@ function roundSpeak(w, t, isRetry = false) {
       if (!alive(t)) return;
       mic.classList.remove('listening');
       if (r.ok) {
-        if (!tries) Weak.hit(w);
+        Learning.record(w,'speak',tries||isRetry?'recovered':'first');
+        if (!tries && !isRetry) Weak.hit(w);
         finished = true;
-        hint('Doğru söyledin!'); gold(hero);
+        hint('Söylediğin ifadeyi tanıdım!'); gold(hero);
         await success(t, centerOf(hero));
         if (alive(t)) res(true);
         return;
@@ -1633,6 +1578,7 @@ function roundSpeak(w, t, isRetry = false) {
         paint(r.err === 'no-speech' || !r.err ? 'silent' : r.err);
         bubble(w.text); busy = false; return;
       }
+      if (!tries && !isRetry) Learning.record(w,'speak','miss');
       tries++;
       hint('Duyduğum: ' + r.heard[0].slice(0,36));
       stageEl.querySelectorAll('.tries i').forEach((d, i) => d.classList.toggle('used', i < tries));
@@ -1708,6 +1654,7 @@ function roundLetters(w, t) {
           if (finished) return false;
           if (l === ans) {
             finished = true;
+            Learning.record(w,'spell',wrongL?'recovered':'first');
             if (!wrongL) Weak.hit(w);
             stageEl.querySelectorAll('.bw').forEach(n => n.dataset.locked = 1);
             node.querySelector('.balloon').classList.add('pop-out');
@@ -1722,7 +1669,7 @@ function roundLetters(w, t) {
             })();
             return true;
           }
-          if (++wrongL === 1) Weak.miss(w);
+          if (++wrongL === 1) { Learning.record(w,'spell','miss'); Weak.miss(w); }
           tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && ask());
           return false;
         },
@@ -1754,7 +1701,55 @@ const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
 const WORD_INDEX = {};
 LEVELS.forEach(th => th.missions.forEach(m => m.words.forEach(w => { if (!WORD_INDEX[w.text]) WORD_INDEX[w.text] = { w, m }; })));
 const oldTargets = new Map(LEVELS.flatMap(t=>t.missions.flatMap(m=>m.words.map(w=>[w.original,w.text]))));
-const CARD_TEXTS = new Set(Object.keys(WORD_INDEX).map(norm));
+// Store only counters by curriculum target, never audio or recognized speech.
+const Learning = {
+  key:'pandalingo.skills.v1',
+  session:{}, temporary:false,
+  read(){
+    if(!this.temporary) try{
+      const data=JSON.parse(localStorage.getItem(this.key)||'{}');
+      if(data && typeof data==='object' && !Array.isArray(data)) this.session=data;
+    }catch{this.temporary=true;}
+    return this.session;
+  },
+  record(w,skill,result){
+    const all=this.read(), item=all[w.text] ||= {};
+    const row=item[skill] ||= {first:0,miss:0,recovered:0,skip:0};
+    row[result]++;
+    row.last=result;
+    row.at=Date.now();
+    if(!this.temporary) try{localStorage.setItem(this.key,JSON.stringify(all));}
+    catch{this.temporary=true;}
+  },
+  summary(row){
+    if(!row)return '—';
+    const n=row.first+row.miss;
+    const label={first:'İlkinde doğru',miss:'Tekrar et',recovered:'Tekrarla doğru',skip:'Atlandı'}[row.last];
+    return `<span class="outcome ${row.last}">${label}</span><small>${n?row.first+'/'+n:'—'}${row.skip?' · '+row.skip+' atlama':''}</small>`;
+  },
+  open(){
+    const dlg=$('#skills'), all=this.read();
+    const words=Object.values(WORD_INDEX).map(x=>x.w).filter(w=>all[w.text]);
+    const latest=w=>Math.max(...Object.values(all[w.text]).map(v=>v.at));
+    const body=words.sort((a,b)=>latest(b)-latest(a)).map(w=>
+      `<tr><th scope="row">${w.text}<small>${w.tr}</small></th>${['listen','speak','spell'].map(skill=>'<td>'+this.summary(all[w.text][skill])+'</td>').join('')}</tr>`).join('');
+    dlg.querySelector('tbody').innerHTML=body||'<tr><td colspan="4">İlk dinleme sorusunu yanıtlayınca sonuçların burada görünecek.</td></tr>';
+    dlg.querySelector('p').textContent=(this.temporary?'Kayıt kapalı. Bu oturumdaki sonuçlar gösteriliyor. ':'Bu cihazda '+words.length+' ifade çalışıldı. ')+
+      'Üstte son sonuç, altta ilk denemede doğru sayısı / ölçülen tur sayısı. Atlamalar ayrı gösterilir.';
+    dlg.showModal();dlg.querySelector('.skillGrid').scrollTop=0;
+  },
+  mount(){
+    const button=document.createElement('button');
+    button.id='progressBtn';button.textContent='İlerlemem';
+    $('#backBtn').before(button);
+    button.onclick=()=>{Sfx.playTap();this.open();};
+    document.body.insertAdjacentHTML('beforeend',`<dialog id="skills" aria-labelledby="skillHeading" lang="tr">
+      <header><strong id="skillHeading">İlerlemem</strong><button type="button">Kapat</button></header><p></p>
+      <div class="skillGrid"><table><thead><tr><th>İfade</th><th>Dinleme</th><th>Söyleme</th><th>Harf</th></tr></thead><tbody></tbody></table></div></dialog>`);
+    $('#skills button').onclick=()=>$('#skills').close();
+  }
+};
+
 let PLAY_ID = 0; // her görev oynanışının kimliği (aynı oyunda hem yanlış hem doğru sayılmasın)
 const Weak = {
   key: 'pandalingo.weak',
@@ -2030,6 +2025,7 @@ function installTouchFeedback() {
 }
 installTouchFeedback();
 function init() {
+  Learning.mount();
   document.fonts?.ready.then(fitExplore);
   $('.logo').innerHTML = [...'PandaLingo'].map((ch, i) =>
     `<span style="color:${['#2f3a4a', '#5aaee8', '#46c167', '#ff7aa2', '#ffb627'][i % 5]};animation-delay:${i * .08}s">${ch}</span>`).join('');
