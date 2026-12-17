@@ -5,6 +5,7 @@
  *   node tools/make-audio.js                 # eksik sesleri üret
  *   node tools/make-audio.js --list          # sadece seslendirilecek metinleri say
  *   node tools/make-audio.js --sample        # ses denemesi: audio/_samples/ altına birkaç örnek
+ *   Sonra: python tools/panda-voice.py   # yeni kayıtları panda sesine çevir (audio/panda/)
  *   VOICE_EN=en-US-Chirp3-HD-Aoede VOICE_TR=tr-TR-Chirp3-HD-Kore node tools/make-audio.js   # varsayılan sesler (yayındaki dosyalar bunlarla üretildi)
  *
  * API anahtarı koda yazılmaz: istek X-Goog-Api-Key başlığıyla gider, değeri ortam sağlar
@@ -62,7 +63,8 @@ async function collect() {
 async function synth(lang, text, voice) {
   const isLetter = /^[a-z]$/.test(text);
   const body = {
-    input: { text: isLetter ? text.toUpperCase() + '.' : text },
+    // noktalamasız tek kelimeyi Google bazen boş okur ("Bir", "Et"): sonuna nokta ekle
+    input: { text: isLetter ? text.toUpperCase() + '.' : /[.!?,…]$/.test(text) ? text : text + '.' },
     voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: voice },
     audioConfig: { audioEncoding: 'MP3', speakingRate: RATE[lang], sampleRateHertz: 24000 },
   };
@@ -114,7 +116,10 @@ async function synth(lang, text, voice) {
     const name = crypto.createHash('sha1').update(`${VOICE[lang]}|${RATE[lang]}|${key}`).digest('hex').slice(0, 12) + '.mp3';
     const rel = `audio/${lang}/${name}`;
     const abs = path.join(ROOT, rel);
-    if (fs.statSync(abs, {throwIfNoEntry:false})?.size) { manifest[key] = rel; continue; }
+    // Panda sesine dönüştürülmüş kopya varsa (tools/panda-voice.py) oyun onu çalar
+    const panda = `audio/panda/${lang}/${name}`;
+    const usable = r => fs.statSync(path.join(ROOT, r), {throwIfNoEntry:false})?.size;
+    if (usable(rel)) { manifest[key] = usable(panda) ? panda : rel; continue; }
     try {
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       const bytes = await synth(lang, text, VOICE[lang]);

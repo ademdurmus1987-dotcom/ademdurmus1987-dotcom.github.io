@@ -1168,7 +1168,9 @@ const TTS = {
     this.stop();
     const id = this.seq;
     if (Clips.has(text, opt.tr)) {
-      const shaped=await PandaVoice.play(Clips.map[Clips.key(text,opt.tr)],()=>id===this.seq).catch(()=>null);
+      const src=Clips.map[Clips.key(text,opt.tr)];
+      // audio/panda/ kayıtları zaten panda sesine dönüştürüldü; tarayıcıda yeniden inceltilmez
+      const shaped=src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
       if(id!==this.seq)return false;
       if(shaped!==null)return shaped;
       const r = await Clips.play(text, opt.tr, () => id === this.seq).catch(() => null);
