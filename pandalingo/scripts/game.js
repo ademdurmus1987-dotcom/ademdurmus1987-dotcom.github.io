@@ -1895,18 +1895,19 @@ const ReviewPlan={
     return new Date(due*86400000).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'numeric',month:'long'})+' · tekrar';
   }
 };
-function reviewMission(day=studyDay()){
-  const due=Object.entries(ReviewPlan.load()).filter(([text,r])=>WORD_INDEX[text] && r?.due<=day)
+function reviewMission(day=studyDay(),theme=null){
+  const scope=theme==null?null:new Set(LEVELS[theme].missions.flatMap(m=>m.words.map(w=>w.text)));
+  const due=Object.entries(ReviewPlan.load()).filter(([text,r])=>WORD_INDEX[text] && (!scope || scope.has(text)) && r?.due<=day)
     .sort((a,b)=>Number(b[1].weak)-Number(a[1].weak)||a[1].due-b[1].due);
   const seen=new Set(), words=[];
   for(const [name] of due){
     const w=WORD_INDEX[name].w, image=studioArt(w)||artBody(w);
     if(seen.has(image))continue;
     seen.add(image);words.push(w);
-    if(words.length===6)break;
+    if(words.length===(scope?4:6))break;
   }
   if(!words.length)return null;
-  return {id:'review',review:true,title:'Review',titleTr:'Akıllı tekrar',sil:false,words,total:due.length};
+  return {id:'review',theme,review:true,title:'Review',titleTr:'Akıllı tekrar',sil:false,words,total:due.length};
 }
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
@@ -2165,6 +2166,15 @@ function renderMissions(ti) {
       play.id='sceneLaunch';play.textContent=sceneGames[key].name+' oyunu';
       play.onclick=()=>openScene(key);actions.append(play);
     }
+    const round=reviewMission(studyDay(),ti);
+    if(round){
+      const focus=document.createElement('button');
+      focus.id='focusReview';
+      focus.textContent='Pekiştir · '+round.words.length;
+      focus.setAttribute('aria-label','Pekiştir · '+round.words.length+' ifade, toplam '+round.total+' tekrar bekliyor');
+      focus.onclick=()=>{Sfx.playTap();runMission(round);};
+      actions.append(focus);
+    }
     $('#levels').before(actions);
   }
   $('#daily').hidden=true;
@@ -2186,7 +2196,8 @@ function renderMissions(ti) {
 }
 function goMap() {
   RUN++; Mic.stop(); Sfx.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
-  if (LEVEL && LEVEL._t != null) renderMissions(LEVEL._t); else renderThemes();
+  const theme=LEVEL?.theme ?? LEVEL?._t;
+  if (theme != null) renderMissions(theme); else renderThemes();
   guideVoice('choose');
 }
 /** Sıradaki görev: aynı temada bir sonraki, yoksa sonraki temanın ilki */
