@@ -34,6 +34,7 @@ man = json.load(open(man_path, encoding='utf8'))
 src_of = lambda key, rel: f"audio/{key.split('|')[0]}/{os.path.basename(rel)}"   # Google kaynağı
 tmp = os.path.join(ROOT, 'audio/.tmp-panda'); os.makedirs(tmp, exist_ok=True)
 avg = {}
+COLOR_EQ = 'entry(60,-6.4);entry(100,-2.2);entry(150,-0.1);entry(200,0.9);entry(300,0.9);entry(400,1.5);entry(600,0.3);entry(800,-0.7);entry(1000,-1.1);entry(1500,-0.8);entry(2000,-1.4);entry(2500,-2.5);entry(3000,-3.5);entry(4000,-4.4);entry(5000,-5.2);entry(6000,-6.9);entry(7000,-8.3);entry(8000,-9.3);entry(9000,-9.6);entry(10000,-9.4);entry(11000,-10.1)'
 
 def lang_avg(lang):
     """Kısa kayıtlar (tek kelime/harf) için dilin uzun cümlelerinden ortalama ses rengi."""
@@ -67,8 +68,10 @@ for key, rel in man.items():
         if lang == 'en':   # cümle arasındaki uzun duraklamaları kısalt
             af += ',silenceremove=stop_periods=-1:stop_duration=0.32:stop_threshold=-50dB:stop_silence=0.22'
         af += f',areverse,{trim},areverse,loudnorm=I=-16:TP=-1.5'
+        # ses rengi (PandaLingo-Oyun-V2 örneğinden ölçüldü): biraz daha kalın, tizi yumuşatılmış; konuşma hızı aynı
+        af += f",rubberband=pitch=0.939:transients=smooth,firequalizer=gain_entry='{COLOR_EQ}',loudnorm=I=-16:TP=-1.5"
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{tmp}/conv.wav', '-af', af,
-                        '-ac', '1', '-ar', '24000', '-b:a', '40k', out + '.tmp.mp3'], check=True)
+                        '-ac', '1', '-ar', '24000', '-b:a', '64k', out + '.tmp.mp3'], check=True)
         os.replace(out + '.tmp.mp3', out)
         made += 1
         if made % 25 == 0: print(f'{made} yeni  {time.time() - t0:.0f} sn', flush=True)
