@@ -1591,6 +1591,7 @@ function roundSpeak(w, t, isRetry = false) {
     skip.onclick = () => {
       if (finished || skip.hidden || mic.classList.contains('listening')) return;
       finished = true; TTS.stop(); Sfx.playTap();
+      skippedVoice.add(w.text);
       Learning.record(w,'speak','skip');
       res('skipped');
     };
@@ -1771,6 +1772,7 @@ const WORD_INDEX = {};
 LEVELS.forEach(th => th.missions.forEach(m => m.words.forEach(w => { if (!WORD_INDEX[w.text]) WORD_INDEX[w.text] = { w, m }; })));
 const oldTargets = new Map(LEVELS.flatMap(t=>t.missions.flatMap(m=>m.words.map(w=>[w.original,w.text]))));
 // Store only counters by curriculum target, never audio or recognized speech.
+const skippedVoice=new Set();
 const Learning = {
   key:'pandalingo.skills.v1',
   session:{}, temporary:false,
@@ -1808,6 +1810,15 @@ const Learning = {
     dlg.querySelector('tbody').innerHTML=body||'<tr><td colspan="4">İlk dinleme sorusunu yanıtlayınca sonuçların burada görünecek.</td></tr>';
     dlg.querySelector('p').textContent=(this.temporary?'Kayıt kapalı. Bu oturumdaki sonuçlar gösteriliyor. ':'Bu cihazda '+words.length+' ifade çalışıldı. ')+
       'Üstte son sonuç, altta ilk denemede doğru sayısı / ölçülen tur sayısı. Atlamalar ayrı gösterilir.';
+    const retry=dlg.querySelector('#retryVoice');
+    const pending=words.filter(w=>['miss','skip'].includes(all[w.text]?.speak?.last))
+      .sort((a,b)=>all[a.text].speak.at-all[b.text].speak.at).slice(0,4);
+    retry.hidden=!pending.length;
+    retry.textContent='🎤 Tekrar söyle · '+pending.length;
+    retry.onclick=()=>{
+      dlg.close();Sfx.playTap();TTS.stop();
+      runMission({id:'retryVoice',practice:true,voiceOnly:true,words:pending});
+    };
     dlg.showModal();dlg.querySelector('.skillGrid').scrollTop=0;
   },
   mount(){
@@ -1816,9 +1827,9 @@ const Learning = {
     $('#backBtn').before(button);
     button.onclick=()=>{Sfx.playTap();this.open();};
     document.body.insertAdjacentHTML('beforeend',`<dialog id="skills" aria-labelledby="skillHeading" lang="tr">
-      <header><strong id="skillHeading">İlerlemem</strong><button type="button">Kapat</button></header><p></p>
+      <header><strong id="skillHeading">İlerlemem</strong><button type="button" id="retryVoice" hidden></button><button type="button" id="closeSkills">Kapat</button></header><p></p>
       <div class="skillGrid"><table><thead><tr><th>İfade</th><th>Dinleme</th><th>Söyleme</th><th>Harf</th></tr></thead><tbody></tbody></table></div></dialog>`);
-    $('#skills button').onclick=()=>$('#skills').close();
+    $('#closeSkills').onclick=()=>$('#skills').close();
   }
 };
 
@@ -2228,7 +2239,7 @@ function startReview() {
   return runMission(m);
 }
 async function runMission(mission) {
-  const t = ++RUN; ReviewPlan.load(); ReviewPlan.attempts.clear();
+  const t = ++RUN; ReviewPlan.load(); ReviewPlan.attempts.clear(); skippedVoice.clear();
   LEVEL = mission;
   const stages = LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
   runStars = 0; $('#starNum').textContent = 0;
@@ -2260,10 +2271,15 @@ async function finishLevel(t) {
   if (!LEVEL.practice) ReviewPlan.complete(LEVEL);
   if (!LEVEL.review && !LEVEL.practice) Store.setBest(LEVEL.id, runStars);
   $('#doneStars').textContent = runStars;
+  $('#done h2').textContent=LEVEL.voiceOnly?'Say It':'You did it!';
+  $('#done .tr').textContent=skippedVoice.size
+    ? 'Atlanan ifade: '+skippedVoice.size+' · İlerlemem’den tekrar dene'
+    : LEVEL.voiceOnly?'Tanınan ifade: '+runStars+' / '+LEVEL.words.length:'Harika iş çıkardın!';
   $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
-  $('#memBtn').style.display = LEVEL.words.length >= 4 ? '' : 'none';
+  $('#memBtn').style.display = !LEVEL.voiceOnly && LEVEL.words.length >= 4 ? '' : 'none';
   Panda.set($('#donePanda'), 'happy');
   show('done');
+  if(LEVEL.voiceOnly && !runStars){Panda.set($('#donePanda'),'encourage');return;}
   Sfx.playFanfare();
   const burst = () => alive(t) && confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);
