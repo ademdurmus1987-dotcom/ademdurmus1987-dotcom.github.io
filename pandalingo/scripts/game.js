@@ -397,7 +397,7 @@ illustratedLesson(6,'greens','Vegetable Basket','Sebze sepeti','market',[
 
 prepareCards(LEVELS);
 const GUIDE = {
-  hello:   ["Hi, friend! I'm PandaLingo. Let's learn English together!", 'Merhaba arkadaşım! Ben PandaLingo. Hadi birlikte İngilizce öğrenelim!'],
+  hello:   ["Welcome, Alya Deniz! Your dad made this app to help you learn English. I'm PandaLingo! Let's learn together!", 'Hoş geldin Alya Deniz! Bu uygulamayı baban, senin İngilizce öğrenmen için yaptı. Ben PandaLingo! Hadi birlikte öğrenelim!'],
   choose:  ['Choose a game!', 'Bir oyun seç!'],
   tap:     ['Tap and listen!', 'Resimlere dokun ve dinle!'],
   play:    ["Let's play!", 'Hadi oynayalım!'],

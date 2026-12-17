@@ -24,6 +24,11 @@ const VOICE = {
   tr: process.env.VOICE_TR || 'tr-TR-Chirp3-HD-Kore',
 };
 const RATE = { en: +(process.env.RATE_EN || 0.85), tr: +(process.env.RATE_TR || 0.95) };
+// Selamlama, övgü ve kutlama cümleleri daha canlı (hızlı) okunur; tools/panda-voice.py bunlara ek neşe verir
+const RATE_EXCITED = { en: 0.95, tr: 1.05 };
+const EXCITED_PATH = path.join(ROOT, 'tools', 'panda-voice-excited.json');
+let EXCITED = new Set();
+const rateOf = (lang, text) => EXCITED.has(`${lang}|${text}`) ? RATE_EXCITED[lang] : RATE[lang];
 const KEY = process.env.GOOGLE_TTS_KEY || 'injected-by-proxy';
 const args = new Set(process.argv.slice(2));
 
@@ -53,11 +58,16 @@ async function collect() {
     for (const [en, tr] of Object.values(GUIDE)) { add('en', en); add('tr', tr); }
     PRAISE.en.forEach(x => add('en', x)); PRAISE.tr.forEach(x => add('tr', x));
     'abcdefghijklmnopqrstuvwxyz'.split('').forEach(l => add('en', l));
-    return out;
+    const excited = [];
+    for (const k of ['hello', 'play', 'explore', 'hooray']) if (GUIDE[k]) { excited.push('en|' + GUIDE[k][0], 'tr|' + GUIDE[k][1]); }
+    PRAISE.en.forEach(x => excited.push('en|' + x)); PRAISE.tr.forEach(x => excited.push('tr|' + x));
+    return { out, excited };
   });
   await b.close();
   const seen = new Set();
-  return items.filter(([l, t]) => { const k = l + '|' + t; if (seen.has(k)) return false; seen.add(k); return true; });
+  EXCITED = new Set(items.excited);
+  fs.writeFileSync(EXCITED_PATH, JSON.stringify([...EXCITED], null, 1));
+  return items.out.filter(([l, t]) => { const k = l + '|' + t; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 async function synth(lang, text, voice) {
@@ -66,7 +76,7 @@ async function synth(lang, text, voice) {
     // noktalamasız tek kelimeyi Google bazen boş okur ("Bir", "Et"): sonuna nokta ekle
     input: { text: isLetter ? text.toUpperCase() + '.' : /[.!?,…]$/.test(text) ? text : text + '.' },
     voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: voice },
-    audioConfig: { audioEncoding: 'MP3', speakingRate: RATE[lang], sampleRateHertz: 24000 },
+    audioConfig: { audioEncoding: 'MP3', speakingRate: rateOf(lang, text), sampleRateHertz: 24000 },
   };
   for (let attempt = 1; attempt <= 4; attempt++) {
     const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
@@ -113,7 +123,7 @@ async function synth(lang, text, voice) {
   let made = 0, failed = 0;
   for (const [lang, text] of items) {
     const key = `${lang}|${text}`;
-    const name = crypto.createHash('sha1').update(`${VOICE[lang]}|${RATE[lang]}|${key}`).digest('hex').slice(0, 12) + '.mp3';
+    const name = crypto.createHash('sha1').update(`${VOICE[lang]}|${rateOf(lang, text)}|${key}`).digest('hex').slice(0, 12) + '.mp3';
     const rel = `audio/${lang}/${name}`;
     const abs = path.join(ROOT, rel);
     // Panda sesine dönüştürülmüş kopya varsa (tools/panda-voice.py) oyun onu çalar
