@@ -16,7 +16,8 @@ const PANDA_IMAGES = {
 const SETTINGS = {
   lang: 'en-US',
   rate: 0.82,          // çocuk hızı
-  pitch: 1.1,
+  pitch: 1.17,
+  pandaRate: 1.09, // about 1.5 semitones on the original Google recordings
   findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
   speakTries: 2,       // telaffuzda deneme hakkı
   listenMs: 5500,      // mikrofon dinleme süresi
@@ -1068,6 +1069,14 @@ const Clips = {
       el.onplaying = () => { el.onplaying = null; clearTimeout(to); to = setTimeout(() => { el.pause(); fin(null); }, ((Number.isFinite(el.duration) ? el.duration : 8) + 1.5) * 1000); };
       try {
         el.src = src;
+        // Keep the original recording on engines without pitch control.
+        try {
+          const prop = ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].find(k=>k in el);
+          if (prop) {
+            el[prop] = false;
+            if (el[prop] === false) el.playbackRate = SETTINGS.pandaRate;
+          }
+        } catch (_) {}
         el.play().catch(() => { if (this.pend === cancel) fin(null); });
       } catch (_) { fin(null); }
     });
@@ -1327,7 +1336,7 @@ const alive = t => t === RUN;
 async function pandaSay(text, pose = 'idle', opt = {}) {
   setPose(pose);
   if (opt.html !== false) bubble(opt.html || text, opt.kind);
-  return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: 1.05 } : {});
+  return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: SETTINGS.pitch } : {});
 }
 /** Yönlendirme cümlesi söyle (GUIDE anahtarı ya da [en,tr]) */
 function guide(key, pose = 'encourage', opt = {}) {
@@ -1338,7 +1347,7 @@ function guide(key, pose = 'encourage', opt = {}) {
 /** Sadece ses (balon değişmeden) */
 function guideVoice(key) {
   const [en, tr] = GUIDE[key]; const useTr = guideTr();
-  return TTS.say(useTr ? tr : en, useTr ? { tr: true, rate: 0.95, pitch: 1.05 } : {});
+  return TTS.say(useTr ? tr : en, useTr ? { tr: true, rate: 0.95, pitch: SETTINGS.pitch } : {});
 }
 
 /** Doğru cevap: mutlu panda + konfeti + melodi + yıldız */
@@ -1466,7 +1475,7 @@ async function stageExplore(t) {
       setPose('encourage'); bubble(w.text + (SETTINGS.showTurkish && w.tr ? `<small class="tr">${w.tr}</small>` : ''));
       const first = !seen.has(card.dataset.i); seen.add(card.dataset.i);
       let fin = await TTS.say(w.text);
-      if (fin && first && SETTINGS.sayTurkish && w.tr && (TTS.ok || Clips.has(w.tr, true))) { await wait(250); if (id !== tap || !alive(t)) return; if (!document.hidden) fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: 1.05 }); }
+      if (fin && first && SETTINGS.sayTurkish && w.tr && (TTS.ok || Clips.has(w.tr, true))) { await wait(250); if (id !== tap || !alive(t)) return; if (!document.hidden) fin = await TTS.say(w.tr, { tr: true, rate: 0.95, pitch: SETTINGS.pitch }); }
       if (!alive(t)) return;
       if (id === tap && seen.size === words.length) res(); // son ses yarıda kesilse de bir sonraki dokunuş bitirir
     }));
