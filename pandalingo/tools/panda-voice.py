@@ -34,6 +34,7 @@ man = json.load(open(man_path, encoding='utf8'))
 src_of = lambda key, rel: f"audio/{key.split('|')[0]}/{os.path.basename(rel)}"   # Google kaynağı
 tmp = os.path.join(ROOT, 'audio/.tmp-panda'); os.makedirs(tmp, exist_ok=True)
 avg = {}
+PITCH = float(os.environ.get('PANDA_PITCH', '1'))
 ex_path = os.path.join(ROOT, 'tools/panda-voice-excited.json')       # make-audio.js yazar
 EXCITED = set(json.load(open(ex_path, encoding='utf8'))) if os.path.exists(ex_path) else set()
 
@@ -58,8 +59,8 @@ for key, rel in man.items():
                         '-af', 'adelay=300,apad=pad_dur=0.3', src], check=True)
         se = lang_avg(lang)
         c.convert(src, se, tgt, output_path=f'{tmp}/conv.wav', tau=0.3)
-        # İngilizce kaynak ses daha kalın: Türkçe ile aynı panda tonuna getir (süre değişmez)
-        tone = 'rubberband=pitch=1.11:transients=smooth' if lang == 'en' else 'anull'
+        # PANDA_PITCH: genel perde çarpanı (1 = dönüştürücünün verdiği doğal panda tonu; süre değişmez)
+        tone = f'rubberband=pitch={PITCH}:transients=smooth' if PITCH != 1 else 'anull'
         # dönüştürücü s/ş/f gibi hışırtılı sesleri zayıflatır: kaynağın 4,5 kHz üstünü (zamanı birebir aynı) geri kat
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{tmp}/conv.wav', '-i', src, '-filter_complex',
                         f'[0:a]{tone}[c];[1:a]highpass=f=4500:poles=2,highpass=f=4500:poles=2,volume=0.9[h];'
@@ -70,8 +71,8 @@ for key, rel in man.items():
         af = trim
         if lang == 'en':   # cümle arasındaki uzun duraklamaları kısalt
             af += ',silenceremove=stop_periods=-1:stop_duration=0.32:stop_threshold=-50dB:stop_silence=0.22'
-        if key in EXCITED:  # selamlama, övgü, kutlama: biraz daha parlak ve canlı
-            af += ',rubberband=pitch=1.06:transients=smooth,volume=1.5dB'
+        if key in EXCITED:  # selamlama, övgü, kutlama: (Google'da daha hızlı okunur) biraz daha yüksek sesli
+            af += ',volume=1.5dB'
         # sonu aniden kesilmesin: kısa sönüş ve nefes payı
         af += f',areverse,{trim},afade=t=in:d=0.07,areverse,afade=t=in:d=0.012,apad=pad_dur=0.1'
         af += ',loudnorm=I=-15:TP=-1.5' if key in EXCITED else ',loudnorm=I=-16:TP=-1.5'
