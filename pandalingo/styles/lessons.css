@@ -127,3 +127,16 @@
 }
 #game .ctrls .ear svg{display:block;pointer-events:none;justify-self:center}
 #game .ctrls .skipVoice{min-width:44px}
+#focusPicker{margin:auto;width:min(94vw,780px);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vmin,26px);border:3px solid white;border-radius:26px;background:linear-gradient(#e0f7ff,white);color:#17365b;box-shadow:0 6px #6aaaca,0 14px 36px #14305066;font-size:clamp(16px,2.6vmin,22px)}
+#focusPicker::backdrop{background:#153555aa}
+#focusPicker header{display:flex;align-items:center;justify-content:space-between}
+#focusPicker h2{font-size:1.4em;margin:0}
+#focusPicker p{text-align:center;margin:2vmin 0}
+#focusPicker button{font:inherit;font-weight:600;min-height:44px;border:2px solid #1366a5;border-radius:22px;background:linear-gradient(#55caff,#0965b2);color:white;padding:7px 16px;box-shadow:inset 0 3px #ffffff88,0 4px #124b82;text-shadow:0 1px 2px #174775}
+#focusPicker .focusChoices{display:flex;justify-content:center;gap:12px;padding:5px 0 10px}
+#focusPicker .focusChoices button{display:grid;flex:1;max-width:340px;align-content:center;gap:10px;min-height:clamp(102px,23dvh,175px);color:#153861;background:linear-gradient(white,#cceaff);text-shadow:none;padding:10px}
+#focusPicker .focusChoices button:first-child{background:linear-gradient(white,#c8f8e3);border-color:#28996c;box-shadow:0 4px #237c58}
+#focusPicker .focusChoices strong{font-size:1.13em}
+#focusPicker .focusChoices span{font-size:.88em;font-weight:500}
+#focusPicker button:active{transform:scale(.96)}
+@media(max-width:530px){#focusPicker .focusChoices{flex-direction:column;align-items:center}#focusPicker .focusChoices button{width:100%;min-height:80px}}
