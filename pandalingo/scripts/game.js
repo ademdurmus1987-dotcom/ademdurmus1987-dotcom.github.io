@@ -857,7 +857,7 @@ const PV = {
         if (!this.setupGL()) return;
         this.ok = true;
         const n = document.querySelector('.screen.on .panda'); if (n) Panda.set(n, n.dataset.pose || 'idle');
-        for(const k of ['idle','talk','listen','happy','encourage','thinking','celebrate','dance','bye','hello']){
+        for(const k of ['talk','idle','listen','happy','encourage','thinking','celebrate','dance','bye','hello']){
           if (navigator.connection?.saveData || document.hidden || !this.ok) break;
           await this.loadClip(k).catch(()=>{});
         }
@@ -885,9 +885,20 @@ const PV = {
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}'));
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 uv;uniform sampler2D t0,t1;uniform float m;
-      vec4 px(sampler2D t){vec3 c=texture2D(t,vec2(uv.x,uv.y*.5)).rgb;float a=texture2D(t,vec2(uv.x,.5+uv.y*.5)).r;
+      vec4 px(sampler2D t){
+        // Feet in the 640px matte end at rows 592–596. Put them at 97% height.
+        float y=max(0.,uv.y-.042);
+        vec3 c=texture2D(t,vec2(uv.x,y*.5)).rgb;
+        float a=texture2D(t,vec2(uv.x,.5+y*.5)).r;
         a=clamp((a-.03)/.94,0.,1.);return vec4(c*a,a);}
-      void main(){gl_FragColor=mix(px(t0),px(t1),m);}`));
+      void main(){
+        vec4 panda=mix(px(t0),px(t1),m);
+        vec2 d=vec2(abs(uv.x-.5),uv.y-.966);
+        float soft=1.-smoothstep(.0,1.,length(d/vec2(.335,.032)));
+        float foot=1.-smoothstep(.35,1.,length((d-vec2(.115,.001))/vec2(.112,.014)));
+        float shade=(.28*soft+.36*foot)*(1.-panda.a);
+        gl_FragColor=panda+vec4(vec3(.07,.16,.12)*shade,shade);
+      }`));
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
     gl.useProgram(pr);
@@ -927,18 +938,19 @@ const PV = {
     this.update();
     this.loop();
   },
-  /** konuşma: ses çalarken 'talk' klibi (yalnızca bekleme/teşvik pozunda) */
+  /** konuşma: ses çalarken 'talk' klibi (dinleme dışında tüm pozlarda) */
   talk(on) {
     clearTimeout(this.talkOff);
     if (on) { this.talking = true; this.update(); }
-    else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 350); // kelime araları titremesin
+    else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 85); // kelime araları titremesin
   },
   update() {
     if (!this.ok || !this.node || !this.node.closest('.screen.on')) return;
-    const name = this.talking && this.base === 'idle' ? 'talk' : this.base;
+    const name = this.talking && this.base !== 'listen' ? 'talk' : this.base;
     if (name === this.want) return;
     if(!this.urls[name]){
       this.loadClip(name).then(()=>this.update()).catch(()=>{
+        if(name==='talk'){this.talking=false;this.update();return;}
         if(this.base===name && name!=='idle'){this.base='idle';this.update();}
       });
       return;
@@ -984,7 +996,7 @@ const PV = {
     const gl = this.gl; if (!this.cur) return;
     let m = 0;
     if (this.nxt) {
-      m = Math.min(1, (now - this.mixStart) / 160);
+      m = Math.min(1, Math.max(0,now - this.mixStart) / (this.nxt.name==='talk' ? 55 : 130));
       if (m >= 1) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; m = 0; }
     }
     // Video 24 kare/sn; iPad ekranı 120 Hz olabilir. Yalnızca yeni kare geldiğinde yükle ve çiz (donmayı önler).
