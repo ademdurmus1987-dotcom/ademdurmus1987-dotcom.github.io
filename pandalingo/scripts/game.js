@@ -2305,10 +2305,21 @@ function openTalk(ti){
 
 // Optional listening games. Activity results are separate from the lesson star economy.
 const sceneGames = {
+  school:{theme:0,name:'Okul bahçesi',items:['Teacher','School','Library','Playground','Pupil','Principal'],ask:'Duyduğun kişiyi veya yeri seç.'},
+  weather:{theme:2,name:'Çocuk odası',items:['Umbrella','Gloves','T-shirt','Coat'],ask:'Hava durumuna uygun eşyayı seç.',
+    lines:{Umbrella:'It is raining.',Gloves:'It is snowing.','T-shirt':'It is hot.',Coat:'It is cold.'}},
+  family:{theme:3,name:'Aile salonu',items:['Mom','Dad','Sister','Brother','Grandmother','Grandfather'],ask:'Duyduğun aile üyesini seç.'},
+  home:{theme:4,name:'Evde',items:['Cat','Bird','Book','Big Ball'],tr:'doğru yere taşı',
+    lines:{Cat:'The cat is on the bed.',Bird:'The bird is on the tree.',Book:'The book is in the bag.','Big Ball':'The ball is on the table.'},
+    targets:{Cat:'Bed',Bird:'Tree',Book:'Bag','Big Ball':'Table'}},
+  market:{theme:5,name:'Market',items:['Apple','Banana','Carrot','Bread','Pear','Strawberry'],dest:'in the basket',tr:'sepete koy'},
+
   kitchen:{theme:5,name:'Mutfak',items:['Apple','Banana','Carrot','Bread','Pear','Strawberry'],dest:'on the plate',tr:'tabağa koy'},
   classroom:{theme:1,name:'Sınıf',items:['Book','Pencil','Eraser','Ruler','Notebook','Crayon'],dest:'in the bag',tr:'çantaya koy'}
 };
 function sceneLine(game,item,give){
+  if(game.lines)return game.lines[item];
+  if(game.ask)return item;
   return give ? 'Give me the '+item.toLowerCase()+', please.' : 'Put the '+item.toLowerCase()+' '+game.dest+'.';
 }
 function openScene(key){
@@ -2357,31 +2368,39 @@ function openScene(key){
   }
   function draw(){
     if(index===order.length)return finish();
-    const ticket=++turn,name=order[index], give=index%3===2;
+    const ticket=++turn,name=order[index], give=!!game.ask || (!game.lines && key!=='market' && index%3===2);
     const word=WORD_INDEX[name].w,line=sceneLine(game,name,give);
     const zone=give?panda:goal;
     let assisted=false;
     locked=false;Panda.set(panda,'idle');
     el('sceneCount').textContent=(index+1)+' / '+order.length;
     panda.classList.toggle('activeGoal',give);goal.hidden=give;
-    goal.innerHTML=key==='classroom'?artHTML(WORD_INDEX.Bag.w):'<span class="plate"></span>';
+    const target=game.targets?.[name];
+    goal.innerHTML=target?artHTML(WORD_INDEX[target].w):key==='market'?'<span class="basket"></span>':key==='classroom'?artHTML(WORD_INDEX.Bag.w):'<span class="plate"></span>';
     const repeat=el('repeatLine'),help=el('sceneHelp');
     const valid=()=>d.open && ticket===turn && !locked;
     function flag(){
       assisted=true;
       if(!pending.has(name)){pending.add(name);saveScene();}
     }
+    let voice=0;
+    async function speak(text){
+      const seq=++voice;
+      if(Access.p.voice)Panda.set(panda,'speak');
+      await TTS.say(text,{onUnavailable:()=>{if(valid() && voice===seq && text!==name && Access.p.voice)speak(name);}});
+      if(valid() && voice===seq)Panda.set(panda,'idle');
+    }
     const clue=()=>{
       if(!valid())return;
       flag();
-      status.textContent=word.tr+' → '+(give?'Panda':key==='classroom'?'Çanta':'Tabak');
+      status.textContent=word.tr+' → '+(give?'Panda':target?WORD_INDEX[target].w.tr:key==='market'?'Sepet':key==='classroom'?'Çanta':'Tabak');
       rack.querySelector('[aria-label="'+name+'"]').classList.add('cue');
-      TTS.say(name);
+      speak(name);
     };
     repeat.textContent='🔊 '+line;
-    repeat.onclick=()=>{if(valid())TTS.say(line,{onUnavailable:()=>{if(valid())TTS.say(name);}});};
+    repeat.onclick=()=>{if(valid())speak(line);};
     help.onclick=clue;
-    status.textContent='Nesneye dokun veya '+(give?'pandaya ver.':game.tr+'.');
+    status.textContent=game.ask||'Nesneye dokun veya '+(give?'pandaya ver.':game.tr+'.');
     rack.replaceChildren();
     function select(b,item){
       if(!valid())return false;
@@ -2397,7 +2416,9 @@ function openScene(key){
       timer=setTimeout(()=>{if(d.open && ticket===turn){index++;draw();}},950);
       return true;
     }
-    const options=shuffle([name,...shuffle(game.items.filter(s=>s!==name)).slice(0,2)]);
+    // A coat and gloves both work in snow or cold.
+    const exclude=key==='weather'?{Coat:'Gloves',Gloves:'Coat',Umbrella:'Coat'}[name]:null;
+    const options=shuffle([name,...shuffle(game.items.filter(s=>s!==name && s!==exclude)).slice(0,2)]);
     for(const item of options){
       const b=document.createElement('button');b.className='sceneItem';b.setAttribute('aria-label',item);
       b.innerHTML=artHTML(WORD_INDEX[item].w);rack.append(b);
@@ -2428,11 +2449,24 @@ function renderMissions(ti) {
     const build=document.createElement('button');
     build.id='buildSentence';build.textContent='Cümle kur';
     build.onclick=()=>openSentences(ti);actions.append(build);
-    const key=Object.keys(sceneGames).find(k=>sceneGames[k].theme===ti);
+    const keys=Object.keys(sceneGames).filter(k=>sceneGames[k].theme===ti),key=keys[0];
     if(key){
       const play=document.createElement('button');
-      play.id='sceneLaunch';play.textContent=sceneGames[key].name+' oyunu';
-      play.onclick=()=>openScene(key);actions.append(play);
+      play.id='sceneLaunch';play.textContent=keys.length>1?'Market / Mutfak':sceneGames[key].name;
+      play.onclick=()=>{
+        if(keys.length===1)return openScene(key);
+        const picker=document.createElement('dialog');
+        picker.id='scenePicker';picker.setAttribute('aria-label','Oyun seç');
+        picker.onclose=()=>picker.remove();
+        for(const k of [...keys,null]){
+          const option=document.createElement('button');
+          option.textContent=k?sceneGames[k].name:'Vazgeç';
+          option.onclick=()=>{picker.close();if(k)openScene(k);};
+          picker.append(option);
+        }
+        document.body.append(picker);picker.showModal();
+      };
+      actions.append(play);
     }
     const round=reviewMission(studyDay(),ti);
     if(round){
