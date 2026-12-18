@@ -1,6 +1,6 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v39-pastel';
-const CORE = ['./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
+const CACHE = 'pandalingo-v40';
+const CORE = ['./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
   ...'market supplies closet neighbors welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
   ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),
@@ -13,7 +13,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => /^pandalingo-v\d+$/.test(key) && key !== CACHE)
+    .filter(key => /^pandalingo-v\d+(?:-pastel)?$/.test(key) && key !== CACHE)
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
@@ -52,3 +52,4 @@ self.addEventListener('fetch', event => {
   })();
   event.respondWith(job);
 });
+
