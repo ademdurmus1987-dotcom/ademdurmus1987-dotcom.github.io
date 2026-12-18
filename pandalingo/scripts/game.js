@@ -2151,22 +2151,36 @@ function renderThemes() {
   $('#mapTitle').innerHTML = 'Bir tema seç <small>2. sınıf İngilizce</small>';
   $('#backBtn').classList.add('hide');
   const rv = reviewMission();
-  $('#levels').innerHTML = (rv ? `<button class="lvl review" id="reviewCard" style="--d:0ms">
-      <div class="prev">${rv.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
-      <span class="tnum">Bugün · ${rv.total}</span><b>Akıllı tekrar</b><i>Bu turda ${rv.words.length} kart</i>
-    </button>` : '') + LEVELS.map((th, i) => {
-    const s = themeStats(th);
-    return `<button class="lvl ${th===bonus?'extra':''}" data-theme="${i}" data-i="${i}" style="--d:${(i + Number(!!rv)) * 50}ms">
-      <div class="prev">${coverFor(th,i)}</div>
-      <span class="tnum">${th===bonus?'🎒 Bonus':'Theme '+(i+1)}</span><b>${th.title}</b><i>${th.titleTr}</i>
-      <div class="bar"><i style="width:${Math.round(100 * s.done / th.missions.length)}%"></i></div>
-      <div class="best">⭐ ${s.got} · ${s.done}/${th.missions.length}</div>
-    </button>`;
-  }).join('');
-  $('#levels').querySelectorAll('.lvl:not(.review)').forEach(b => b.onclick = () => { Sfx.playTap(); renderMissions(+b.dataset.i); TTS.say(LEVELS[+b.dataset.i].title); });
-  if (rv) $('#reviewCard').onclick = () => { Sfx.playTap(); startReview(); };
+  $('#map').classList.add('islands');
+  const stats=LEVELS.map(themeStats);
+  const total=stats.reduce((sum,x)=>sum+x.got,0);
+  const {ti}=nextLesson(Store.get());
+  $('#levels').innerHTML=`
+    <div class="skyCloud"></div><div class="ripples"></div>
+    <div class="panda" id="islandPanda" data-pose="idle"></div>
+    <div class="islandScore" aria-label="${total} yıldız">⭐ ${total}</div>
+    ${LEVELS.map((th,i)=>{
+      if(th===bonus)return '<button class="dock bonusDock" data-i="'+i+'">🎒 Bonus</button>';
+      const {got,done}=stats[i], count=th.missions.length;
+      return `<button data-theme="${i}" data-i="${i}" class="isle ${ti===i?'current':''}" aria-label="${th.titleTr}, ${th.title}, ${done} / ${count}, ${got} yıldız">
+        <span class="isleLabel"><em>${i+1}</em><strong>${th.titleTr}</strong>
+        <span class="isleMeter"><span style="width:${100*done/count}%"></span></span>
+        <small>${done===count?'⭐ ':''}${done}/${count}</small></span></button>`;
+    }).join('')}
+    <button class="dock repeatDock" id="reviewCard">📚 Akıllı Tekrar${rv?' · '+rv.total:''}</button>
+    <div class="reviewNotice" role="status" hidden>Bugün tekrarın yok. Bir tema seçebilirsin!</div>`;
+  $('#levels').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+    Sfx.playTap();renderMissions(+b.dataset.i);TTS.say(LEVELS[+b.dataset.i].title);
+  });
+  $('#reviewCard').onclick=()=>{
+    Sfx.playTap();
+    if(rv)return startReview();
+    const notice=$('.reviewNotice');notice.hidden=false;
+    setTimeout(()=>notice.hidden=true,2500);
+  };
   $('#levels').scrollTop = 0;
   show('map');
+  if(!PV.ok)Panda.set($('#islandPanda'),'idle');
 }
 /** 2. ekran: temanın görevleri */
 // Each turn has a visual cue, a question, and context-specific valid responses.
@@ -2349,6 +2363,7 @@ function openScene(key){
 }
 
 function renderMissions(ti) {
+  $('#map').classList.remove('islands');
   document.querySelector('#lessonActions')?.remove();
   if(conversations[ti]){
     const b=document.createElement('button');

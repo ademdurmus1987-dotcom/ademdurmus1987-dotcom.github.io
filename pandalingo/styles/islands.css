@@ -1,0 +1,43 @@
+#map.islands{padding:0;gap:0;background:#76ccea url(../art/islands.webp) center/100% 100% no-repeat;isolation:isolate;font-weight:700;color:#102754}
+#map.islands .map-head{display:contents}
+.islands #mapTitle{display:none}
+#map.islands #levels{position:absolute;inset:0;display:block;overflow:hidden;padding:0;width:100%;max-width:none;perspective:none;touch-action:manipulation}
+.islands .mute-btn,#map.islands #vibrateBtn{position:absolute;top:2.5%;right:2%;margin:0;z-index:4;width:max(44px,7vmin);height:max(44px,7vmin)}
+#map.islands #vibrateBtn{right:calc(3% + max(44px,7vmin))}
+#map.islands #daily:not([hidden]){position:absolute;z-index:3;top:10%;right:1%;width:auto;max-width:23%;padding:.5vmin .7vmin;gap:.5vmin;border-radius:2vmin;background:#fffbe9ee;box-shadow:0 .4vmin #d79338}
+.islands #daily .goalMark{display:none}
+.islands #daily b,.islands #daily small{font-size:clamp(11px,1.46vmin,19px)}
+#map.islands #daily button{font-size:clamp(13px,1.9vmin,24px);min-height:36px;padding:.35em .65em;margin:0}
+.islandScore{position:absolute;top:2.8%;left:3%;border:.32vmin solid white;border-radius:5vmin;background:linear-gradient(#ffe582,#ffb117);padding:.3vmin 2.2vmin;font-size:4vmin;box-shadow:0 .55vmin #af5a0a,0 .85vmin 1vmin #51280044,inset 0 .3vmin white}
+#islandPanda{position:absolute;left:-1%;bottom:6%;width:23%;height:42%;pointer-events:none}
+.isle{position:absolute;width:25%;height:28%;bottom:59.6%;left:5.5%;transition:transform .17s;transform-origin:center 85%;border-radius:20%;--c:#fa253b}
+.isle[data-i="1"]{left:37.5%;--c:#29be24}
+.isle[data-i="2"]{left:69.5%;--c:#0097fc}
+.isle[data-i="3"]{left:72%;bottom:25%;--c:#ff730b}
+.isle[data-i="4"]{left:44%;bottom:26%;--c:#b744eb}
+.isle[data-i="5"]{left:20%;bottom:26%;width:22%;--c:#275aff}
+.isleLabel{position:absolute;bottom:0;left:0;width:100%;height:8.3vh;border-radius:6vh;display:flex;align-items:center;justify-content:center;padding:0 .6vw 1.1vh 5.6vw;background:linear-gradient(#fffef3,#ffe4a9);border:.36vmin solid #fff9e4;box-shadow:inset 0 0 0 .25vmin #efa744,0 .55vmin #aa5d1f,0 .95vmin 1vmin #51280055;text-shadow:0 .16vmin white}
+.isleLabel em{position:absolute;left:-.5vw;top:50%;transform:translateY(-50%);height:8.9vmin;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:.38vmin solid white;font:inherit;font-size:4.8vmin;color:white;background:linear-gradient(#ffffff66,transparent 47%,#0003),var(--c);box-shadow:inset 0 .4vmin .3vmin #fffa,inset 0 -.5vmin .3vmin #0002,0 .45vmin #89431e;text-shadow:0 .25vmin .35vmin #0007}
+.isleLabel strong{font-size:min(2.24vw,3.1vh);line-height:.95;letter-spacing:-.025em}
+.isle[data-i="4"] strong,.isle[data-i="5"] strong{font-size:min(1.77vw,2.45vh)}
+.isleMeter{position:absolute;left:31%;bottom:7%;width:43%;height:.65vh;background:#8b4c2044;border-radius:2vh;overflow:hidden}
+.isleMeter span{display:block;background:#19bf58;height:100%}
+.isleLabel small{position:absolute;bottom:0;right:10%;font-size:1.55vh;line-height:1.1}
+.isle.current .isleLabel{outline:.45vmin solid gold;box-shadow:0 0 1.4vmin .65vmin #fff565,0 .7vmin #b56009}
+#map.islands #progressBtn,.islands .dock{position:absolute;z-index:3;left:46%;bottom:5.2%;width:21%;height:10.5%;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 .4vw;border:.4vmin solid white;border-radius:4vmin;color:white;font-family:inherit;font-size:min(2.55vw,3.35vh);font-weight:700;text-shadow:0 .28vmin .3vmin #14214d99;line-height:1;--paint:#9f38ee;background:linear-gradient(#ffffff8c,transparent 40%,#0002 95%),var(--paint);box-shadow:inset 0 .5vmin .3vmin #ffffff99,inset 0 -.7vmin .4vmin #0003,0 .7vmin #642e28,0 1.2vmin 1vmin #22142c55;transition:transform .16s}
+.islands #progressBtn::before{content:'📊';margin-right:.6vw}
+.islands .repeatDock{left:23%;--paint:#078eee;font-size:min(2.1vw,3vh)}
+.islands .bonusDock{left:69%;--paint:#ff7609}
+.islands .isle:active,.islands .dock:active,#map.islands #progressBtn:active{transform:scale(1.045)}
+.reviewNotice{position:absolute;left:23%;bottom:17%;background:white;font-size:2.3vmin;border-radius:3vmin;padding:1vmin 2vmin}
+.skyCloud,.ripples{position:absolute;pointer-events:none}
+.skyCloud{top:5%;left:18%;width:8%;height:3%;border-radius:50%;background:#fff9;filter:blur(.4vmin);box-shadow:2vmin -1vmin white}
+.ripples{left:31%;top:80%;width:2vw;height:.35vh;background:white;border-radius:100%;box-shadow:4vw 1vh white,15vw -37vh white,28vw 1vh white,34vw -39vh white,41vw 3vh white,55vw -37vh white,-24vw -23vh white}
+@media(prefers-reduced-motion:no-preference){
+.skyCloud{animation:islandDrift 13s ease-in-out infinite alternate}
+.ripples{animation:islandGlints 2.8s ease-in-out infinite alternate}
+}
+@keyframes islandDrift{to{transform:translateX(-5vw)}}
+@keyframes islandGlints{from{opacity:.12}to{opacity:.96;transform:translateX(2vw)}}
+@media(min-aspect-ratio:16/10){#map.islands{background-size:100% 100%}.isleLabel{padding-left:5vw}#islandPanda{height:48%}}
+@media(max-height:560px){#map.islands #daily:not([hidden]){top:1.5%;right:calc(4% + 88px)}.islands #daily div{display:none}.islands #daily button{min-height:32px}.isleLabel{height:10vh}.isleLabel small{font-size:2vh}.isleLabel em{height:10vh}}
