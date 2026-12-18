@@ -15,7 +15,10 @@ const Access = {
     for(const key of ['large','contrast','motion'])
       document.documentElement.classList.toggle('pl-'+key,this.p[key]);
     if(Sfx.bus) Sfx.bus.gain.value=.54*this.p.effects/100;
-    if(this.welcome) this.audio(this.welcome);
+    if(this.welcome){
+      this.audio(this.welcome);
+      if(!this.welcome.paused && this.welcome.readyState>=3)PV.talk(!this.welcome.muted,this.p.speed);
+    }
   },
   mount(){
     this.p=this.defaults();
@@ -65,12 +68,13 @@ const Access = {
         this.p[k]=val;
       input.oninput=()=>{
         this.p[k]=flag?input.checked:Number(input.value);
+        if(k==='mic' && input.checked)Mic.blocked=false;
         save();
       };
       box.querySelector('.choices').append(label);
     }
     box.querySelector('.choices').append(box.querySelector('button[type=reset]'));
-    box.querySelector('form').onreset=e=>{ e.preventDefault(); this.p=this.defaults(); save(); };
+    box.querySelector('form').onreset=e=>{ e.preventDefault(); this.p=this.defaults(); Mic.blocked=false; save(); };
     box.onclose=()=>{
       if(this.p.motion) PV.pause();
       const node=document.querySelector('.screen.on .panda');
