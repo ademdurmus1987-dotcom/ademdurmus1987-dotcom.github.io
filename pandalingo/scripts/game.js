@@ -19,7 +19,6 @@ const SETTINGS = {
   pitch: 1.17,
   findOptions: 3,      // "Dinle ve Bul" aşamasında seçenek sayısı (3-4)
   speakTries: 2,       // telaffuzda deneme hakkı
-  listenMs: 5500,      // mikrofon dinleme süresi
   showTurkish: true,   // Keşif ve Telaffuz'da Türkçe anlamı göster
   guideTurkish: true,  // pandanın yönlendirme/övgü cümleleri Türkçe (öğrenilen kelimeler hep İngilizce)
   sayTurkish: true,    // Keşif'te ilk dokunuşta İngilizceden sonra Türkçe anlamı da seslendir (tr-TR ses varsa)
@@ -753,9 +752,9 @@ const Panda = {
   set(node, pose) {
     if (!node) return;
     node.dataset.pose = pose;
-    if (PV.ok && node.closest('.screen.on')) { PV.attach(node, pose); return; }
+    if (!Access.p.motion && PV.ok && node.closest('.screen.on')) { PV.attach(node, pose); return; }
     node.classList.remove('vid');
-    const key=PV.talking && pose!=='listen'?'speak':pose;
+    const key=Access.p.motion?"idle":PV.talking && pose!=='listen'?'speak':pose;
     const src=PANDA_IMAGES[key] || PANDA_IMAGES.idle;
     let img=node.querySelector('img');
     if(!img){
@@ -878,6 +877,7 @@ const PV = {
     else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 85); // kelime araları titremesin
   },
   update() {
+    if(Access.p.motion) return;
     if (!this.ok) {
       const visible=document.querySelector('.screen.on .panda');
       if(visible) Panda.set(visible,visible.dataset.pose || 'idle');
@@ -924,7 +924,7 @@ const PV = {
     if (this.raf) return;
     const step = now => {
       this.raf = 0;
-      if (!this.ok || !this.node || !this.node.closest('.screen.on') || document.hidden) return;
+      if (Access.p.motion || !this.ok || !this.node || !this.node.closest('.screen.on') || document.hidden) return;
       this.draw(now);
       this.raf = requestAnimationFrame(step);
     };
@@ -950,7 +950,7 @@ const PV = {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   },
   pause() { this.vids.forEach(v => v.pause()); },
-  resume() { if (this.ok && this.cur && this.node?.closest('.screen.on')) { for (const item of [this.cur,this.nxt]) if (item) item.v.play().catch(() => {}); this.loop(); } },
+  resume() { if (!Access.p.motion && this.ok && this.cur && this.node?.closest('.screen.on')) { for (const item of [this.cur,this.nxt]) if (item) item.v.play().catch(() => {}); this.loop(); } },
 };
 const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
@@ -966,7 +966,7 @@ const Sfx = {
     if(!C) return;
     if(!this.ctx){
       const c=this.ctx=new C();
-      this.bus=c.createGain(); this.bus.gain.value=.54;
+      this.bus=c.createGain(); this.bus.gain.value=.54*Access.p.effects/100;
       const limiter=c.createDynamicsCompressor();
       limiter.threshold.value=-15; limiter.ratio.value=5;
       this.bus.connect(limiter); limiter.connect(c.destination);
@@ -1081,12 +1081,13 @@ const PandaVoice = {
     return new Promise(resolve=>{
       const node=ctx.createBufferSource(), warmth=ctx.createBiquadFilter();
       node.buffer=buf;warmth.type='highshelf';warmth.frequency.value=5300;warmth.gain.value=-2;
-      node.connect(warmth);warmth.connect(ctx.destination);
+      const level=ctx.createGain();level.gain.value=Access.p.voice/100;
+      node.connect(warmth);warmth.connect(level);level.connect(ctx.destination);
       const stop=()=>{
         if(this.stop!==stop)return;
         this.stop=null;node.onended=null;clearTimeout(timer);
         try{node.stop()}catch{}
-        node.disconnect();warmth.disconnect();PV.talk(false);resolve(current());
+        node.disconnect();warmth.disconnect();level.disconnect();PV.talk(false);resolve(current());
       };
       const timer=setTimeout(stop,buf.duration*1000+1200);
       node.onended=stop;node.start();this.stop=stop;PV.talk(true);
@@ -1153,7 +1154,7 @@ const Clips = {
         }, 500);
       };
       try {
-        el.src = src;
+        el.src = src; Access.audio(el);
         el.play().catch(e => { Debug.log('clip', 'play hata', e && e.name); if (this.pend === cancel && !started) fin(null); });
       } catch (_) { fin(null); }
     });
@@ -1192,10 +1193,11 @@ const TTS = {
   async say(text, opt = {}) {
     this.stop();
     const id = this.seq;
+    if(!Access.p.voice){ opt.onUnavailable?.(); await wait(650); return id===this.seq; }
     if (Clips.has(text, opt.tr)) {
       const src=Clips.map[Clips.key(text,opt.tr)];
       // audio/panda/ kayıtları zaten panda sesine dönüştürüldü; tarayıcıda yeniden inceltilmez
-      const shaped=src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
+      const shaped=Access.p.speed!==1 || src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
       if(id!==this.seq)return false;
       if(shaped!==null)return shaped;
       const r = await Clips.play(text, opt.tr, () => id === this.seq).catch(() => null);
@@ -1213,7 +1215,7 @@ const TTS = {
       const u = new SpeechSynthesisUtterance(text);
       if (opt.tr) { u.lang = 'tr-TR'; if (this.trVoice) u.voice = this.trVoice; }
       else { u.lang = SETTINGS.lang; if (this.voice) u.voice = this.voice; }
-      u.rate = rate; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = 1;
+      u.rate = rate*Access.p.speed; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = Access.p.voice/100;
       let done = false;
       const fin = (failed = false) => {
         if (done) return;
@@ -1282,7 +1284,7 @@ const Mic = {
             button.style.setProperty('--level',Math.min(1,rms/16));
             frame=requestAnimationFrame(sample);
           };
-          sample(); clearTimeout(timeout); timeout=setTimeout(()=>close(),4000);
+          sample(); clearTimeout(timeout); timeout=setTimeout(()=>close(),Access.p.listenMs);
         }).catch(e=>close(e.name==='NotAllowedError'?'not-allowed':'audio-capture'));
       }catch(_){close('start-failed');}
     });
@@ -1293,8 +1295,8 @@ const Mic = {
       if (!this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
       let rec;
       try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
-      // Çocuk telaffuzu için birkaç tahmin ve ara sonuçlar: doğru söylenince beklemeden geç
-      rec.lang = SETTINGS.lang; rec.interimResults = true;
+      // Çocuk telaffuzu için yalnızca kesinleşmiş sonuçları değerlendir
+      rec.lang = SETTINGS.lang; rec.interimResults = false;
       rec.maxAlternatives = 5; rec.continuous = false;
       AudioSession.set('play-and-record');
       let finished=false, timer, heard=[];
@@ -1317,19 +1319,15 @@ const Mic = {
         timer=setTimeout(()=>{
           timer=setTimeout(()=>finish('no-speech'),1800);
           try {rec.stop();} catch (_) {finish('no-speech');}
-        },SETTINGS.listenMs);
+        },Access.p.listenMs);
       };
       rec.onresult=e=>{
-        const list=[];
-        let final=true;
-        for (let i=0;i<e.results.length;i++) {
-          const r=e.results[i];
-          if (r.isFinal===false) final=false;
-          for (let j=0;j<r.length;j++) { const t=r[j]?.transcript?.trim(); if (t && !list.includes(t)) list.push(t); }
-        }
-        if (!list.length) return;
-        heard=list;
-        if (isMatch(list,word) || final) finish(null,list);
+        const parts=Array.from(e.results);
+        if(!parts.length || parts.some(r=>r.isFinal===false)) return;
+        const list=parts.length===1
+          ? Array.from(parts[0],v=>v.transcript.trim()).filter(Boolean)
+          : [parts.map(r=>r[0].transcript.trim()).join(' ')];
+        if(list.length) finish(null,list);
       };
       rec.onerror=e=>finish(e.error);
       rec.onend=()=>finish('no-speech');
@@ -1364,9 +1362,8 @@ function isMatch(transcripts,word) {
   const extra = expected.length === 1 ? (word.sounds || []).map(s => soundWords(s).join(' ')) : [];
   return transcripts.some(t => {
     const got=soundWords(t);
-    // beklenen ifade, söylenenin içinde aynı sırayla ve bitişik geçmeli ("a cat", "cat!" kabul; "not happy" ≠ "happy")
-    for (let i=0;i+expected.length<=got.length;i++) if (expected.every((w,k)=>got[i+k]===w)) return true;
-    return extra.includes(got.join(' '));
+    if(got.length===expected.length+1 && ['a','an','the'].includes(got[0])) got.shift();
+    return got.length>0 && (got.join(' ')===expected.join(' ') || extra.includes(got.join(' ')));
   });
 }
 
@@ -1375,6 +1372,7 @@ function isMatch(transcripts,word) {
    ===================================================================== */
 const FX = $('#fx');
 function confetti(x, y, n = 42) {
+  if(Access.p.motion) return;
   const colors = ['#ff5d8f', '#ffd23f', '#3bceac', '#5aaee8', '#a06cd5', '#ff8c42'];
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
@@ -1395,6 +1393,7 @@ function confetti(x, y, n = 42) {
 }
 /** küçük parıltı patlaması (doğru yuvaya oturunca) */
 function sparkle(x, y, n = 12) {
+  if(Access.p.motion) return;
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i'); p.className = 'spk';
     p.textContent = i % 3 ? '✨' : '⭐'; p.style.left = x + 'px'; p.style.top = y + 'px';
@@ -1488,6 +1487,16 @@ function inZone(pt, el, pad = 50) {
 }
 function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
   node.classList.add('drag');
+  const choice=node.matches('.opt,.bw');
+  if(choice){
+    node.tabIndex=0; node.setAttribute('role','button');
+    node.addEventListener('click',e=>{
+      if(e.detail===0 && !node.dataset.locked && onDrop()===true) Sfx.playTap();
+    });
+    node.onkeydown=e=>{
+      if(!e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();node.click();}
+    };
+  }
   let id = null, sx = 0, sy = 0, moved = false;
   node.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || id !== null || node.dataset.locked) return;
@@ -1510,7 +1519,8 @@ function makeDraggable(node, { zone, pad = 50, onTap, onDrop }) {
     id = null; node.classList.remove('dragging'); zone.classList.remove('target', 'hot');
     const pt = { x: e.clientX, y: e.clientY };
     let kept = false;
-    if (e.type === 'pointerup' && !moved) onTap && onTap();
+    if (e.type === 'pointerup' && !moved && choice && Access.p.tap) kept=onDrop(pt)===true;
+    else if (e.type === 'pointerup' && !moved) onTap && onTap();
     else if (e.type === 'pointerup' && inZone(pt, zone, pad)) kept = onDrop(pt) === true;
     if (kept) Sfx.playTap();
     else { node.classList.add('back'); node.style.transform = ''; }
@@ -1601,7 +1611,7 @@ async function stageExplore(t) {
 
 /* 2) DİNLE VE BUL — doğru nesneyi pandaya sürükle */
 async function stageFind(t) {
-  hint('Dinle ve doğru resmi pandaya sürükle 🐼');
+  hint(Access.p.tap?'Doğru resme dokun 👆':'Dinle ve doğru resmi pandaya sürükle 🐼');
   const order = shuffle(LEVEL.words);
   for (let r = 0; r < order.length; r++) {
     if (!alive(t)) return;
@@ -1634,6 +1644,7 @@ function roundFind(w, t) {
     let finished = false;
     stageEl.querySelectorAll('.opt').forEach(node => {
       const o = opts[node.dataset.i];
+      node.setAttribute('aria-label',o.text);
       makeDraggable(node, {
         zone: $('#pandaZone'), pad: 30,
         onTap: () => { Sfx.playTap(); node.classList.remove('boing'); void node.offsetWidth; node.classList.add('boing'); TTS.say(o.text); },
@@ -1705,7 +1716,13 @@ function roundSpeak(w, t, isRetry = false) {
     const paint = (error='') => {
       mic.innerHTML = micIcon + '<span>' + (error ? 'Dene' : 'Söyle') + '</span>';
       mic.setAttribute('aria-label','Mikrofona dokun ve söyle');
-      skip.hidden = !error;
+      skip.hidden = false;
+      if(!Access.p.mic){
+        mic.hidden=true; stageEl.querySelector('.tries').hidden=true;
+        skip.textContent='Devam et';
+        hint('Kendin tekrar et. Hazır olunca devam et.');
+        return;
+      }
       hint(error ? errors[error] || errors['start-failed'] : '🎤 Dokun ve İngilizcesini söyle');
     };
     skip.onclick = () => {
@@ -1719,7 +1736,7 @@ function roundSpeak(w, t, isRetry = false) {
       busy = true; mic.classList.remove('glow');
       const complete = await pandaSay(w.text, 'encourage');
       if (!alive(t) || finished || mic.classList.contains('listening')) return;
-      if (!complete) { busy=false; return; }
+      if (!Access.p.mic || !complete) { busy=false; return; }
       if (Mic.usable()) {
         // Yönerge başladığında dokunulabilir. TTS, dinlemeden önce durur.
         busy = false; mic.classList.add('glow');
@@ -1736,6 +1753,7 @@ function roundSpeak(w, t, isRetry = false) {
     hero.onclick = () => ear.onclick();
     hero.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') hero.click(); };
     mic.onclick = async () => {
+      if(!Access.p.mic) return;
       if (finished || !alive(t) || mic.classList.contains('listening') || (busy && tries)) return;
       busy = true; TTS.stop(); Sfx.stop(); skip.hidden = true;
       mic.classList.remove('glow'); mic.classList.add('listening');
@@ -1791,7 +1809,7 @@ function roundSpeak(w, t, isRetry = false) {
 
 /* 4) HARF TAMAMLAMA — eksik harfi balondan boşluğa sürükle */
 async function stageLetters(t) {
-  hint('Eksik harfi boşluğa sürükle 🎈');
+  hint(Access.p.tap?'Eksik harfe dokun 👆':'Eksik harfi boşluğa sürükle 🎈');
   const words = LEVEL.words;
   for (let r = 0; r < words.length; r++) {
     if (!alive(t)) return;
@@ -1839,6 +1857,7 @@ function roundLetters(w, t) {
     let finished = false, wrongL = 0;
     stageEl.querySelectorAll('.bw').forEach(node => {
       const l = node.dataset.l;
+      node.setAttribute('aria-label',l);
       makeDraggable(node, {
         zone: blank, pad: 70,
         onTap: () => { Sfx.playTap(); TTS.say(l); },
@@ -2358,7 +2377,11 @@ async function showStageCard(s, t) {
   c.querySelector('b').textContent = s.en;
   c.querySelector('i').textContent = s.tr;
   c.classList.add('show');
-  await guide(s.line);
+  if(!Access.p.mic && s.line==='speak'){
+    c.querySelector('i').textContent='Kendin tekrar et';
+    await wait(850);
+  } else if(Access.p.tap && ['find','letters'].includes(s.line)) await wait(850);
+  else await guide(s.line);
   await wait(300);
   if (alive(t)) c.classList.remove('show');
 }
@@ -2409,7 +2432,7 @@ async function finishLevel(t) {
   $('#doneStars').textContent = runStars;
   $('#done h2').textContent=LEVEL.voiceOnly?'Say It':'You did it!';
   $('#done .tr').textContent=skippedVoice.size
-    ? 'Atlanan ifade: '+skippedVoice.size+' · İlerlemem’den tekrar dene'
+    ? (Access.p.mic?'Atlanan ifade: ':'Mikrofonsuz pratik: ')+skippedVoice.size+' · İlerlemem’den tekrar dene'
     : LEVEL.voiceOnly?'Tanınan ifade: '+runStars+' / '+LEVEL.words.length:'Harika iş çıkardın!';
   $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
   $('#memBtn').style.display = !LEVEL.voiceOnly && LEVEL.words.length >= 4 ? '' : 'none';
@@ -2514,7 +2537,7 @@ function installTouchFeedback() {
     if(!el)return;
     const tilt=el.style.getPropertyValue('--lean');
     el.classList.remove('squish');
-    if(tilt && el.isConnected && !reduced.matches && el.animate){
+    if(tilt && el.isConnected && !Access.p.motion && !reduced.matches && el.animate){
       el.animate([{rotate:tilt},{rotate:'0deg'}],{duration:350,easing:'cubic-bezier(.25,1.7,.45,1)'});
     }
     held.delete(e.pointerId);
@@ -2538,7 +2561,7 @@ function installTouchFeedback() {
         el.addEventListener('click',()=>Haptics.play(kind),{once:true});
       }else Haptics.play(kind);
     }
-    if(reduced.matches) return;
+    if(Access.p.motion || reduced.matches) return;
     if(!el.matches('.drag')){
       release(e);
       if(el.matches('.lvl,.card,.speak .hero')){
@@ -2563,6 +2586,7 @@ function startGreeting(){
   const voice=new Audio();
   voice.preload='auto';
   voice.src=Clips.map[Clips.key(GUIDE.hello[1],true)] || 'audio/panda/tr/a0b4d5d163e4.mp3';
+  Access.welcome=voice; Access.audio(voice);
   const original=note.textContent;
   let closed=false, attempted=false, pending=false, timer;
   const visible=()=>!closed && !document.hidden && screen.classList.contains('on');
@@ -2571,7 +2595,7 @@ function startGreeting(){
     if(visible()) note.textContent='🔊 Karşılamayı dinlemek için pandaya dokun.';
   }
   function play(){
-    if(!visible() || pending || !voice.paused)return;
+    if(!Access.p.voice || !visible() || pending || !voice.paused)return;
     attempted=true; pending=true;
     try { voice.play().catch(blocked); } catch { blocked(); }
   }
@@ -2597,7 +2621,7 @@ function startGreeting(){
   PV.startSpeech=auto;
   timer=setTimeout(auto,2200);
   return ()=>{
-    closed=true;clearTimeout(timer);PV.startSpeech=null;
+    Access.welcome=null;closed=true;clearTimeout(timer);PV.startSpeech=null;
     document.removeEventListener('visibilitychange',hide);
     panda.onclick=panda.onkeydown=null;
     voice.onplaying=voice.onpause=voice.onended=voice.onerror=null;
@@ -2609,6 +2633,7 @@ function startGreeting(){
 function init() {
   Learning.mount();
   Haptics.mount();
+  Access.mount();
   const refreshDay=()=>{
     const map=$('#map');
     if(map.classList.contains('on') && $('#backBtn').classList.contains('hide') &&
