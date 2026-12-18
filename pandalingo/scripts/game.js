@@ -1521,11 +1521,11 @@ async function success(t, from) {
   if (alive(t)) setPose('idle');
 }
 /** Yanlış cevap: CEZA YOK — nesne sallanır, adını söyler, panda nazikçe tekrar ister */
-async function tryAgain(t, node, name) {
+async function tryAgain(t, node, name, explanation) {
   Sfx.playTryAgain();
   if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
   if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
-  return (await guide('again', 'encourage')) && alive(t);
+  return (await guide('again', 'encourage', explanation ? {html:explanation} : {})) && alive(t);
 }
 
 /* =====================================================================
@@ -1673,7 +1673,15 @@ async function stageFind(t,words=LEVEL.words) {
 function roundFind(w, t) {
   return new Promise(res => {
     const pool = LEVEL.review ? WORD_INDEX[targetKey(w)].m.words : LEVEL.words;
-    const others = shuffle(pool.filter(x => x.text !== w.text)).slice(0, SETTINGS.findOptions - 1);
+    const count=Focus.choiceCount(w,'listen',SETTINGS.findOptions)-1;
+    const choices=shuffle(pool.filter(x=>x.text!==w.text));
+    // Prefer words with words, sentences with sentences, and distinct pictures.
+    const sentence=x=>/[.!?]$/.test(x.text);
+    const image=x=>studioArt(x)||artBody(x);
+    const seen=new Set([image(w)]);
+    const distinct=choices.sort((a,b)=>Number(sentence(a)!==sentence(w))-Number(sentence(b)!==sentence(w)))
+      .filter(x=>{const id=image(x);if(seen.has(id))return false;seen.add(id);return true;});
+    const others=(distinct.length?distinct:choices).slice(0,count);
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
       `<div class="opt" data-i="${i}" data-w="${LEVEL.words.indexOf(o)}" style="--d:${i * 50}ms">${artHTML(o)}</div>`).join('')}</div>`;
@@ -1712,7 +1720,10 @@ function roundFind(w, t) {
             return true;
           }
           if (++wrong === 1) { Learning.record(w,'listen','miss'); }
-          tryAgain(t, node, o.text).then(go => go && !finished && ask());
+          const contrast=SETTINGS.showTurkish && o.tr && w.tr && o.text.length+w.text.length<29
+            ? o.text+' · '+o.tr+'<small class="tr">Aradığımız: '+w.text+' · '+w.tr+'</small>'
+            : o.text+' → '+w.text;
+          tryAgain(t, node, o.text,contrast).then(go => go && !finished && ask());
           return false;
         },
       });
@@ -1883,7 +1894,7 @@ function roundLetters(w, t) {
     let wrong = [...new Set(w.choices || [])].filter(c => c !== ans);
     const pool = shuffle('bdfgklmnprstaeiou'.split('').filter(c => c !== ans && !wrong.includes(c) && !sp.includes(c)));
     while (wrong.length < 2) wrong.push(pool.pop());
-    const letters = shuffle([ans, ...wrong.slice(0, 2)]);
+    const letters = shuffle([ans, ...wrong.slice(0, Focus.choiceCount(w,'spell',3)-1)]);
     const colors = ['#ff7aa2', '#5aaee8', '#ffb627', '#7bd389', '#a685e2'];
     const slots = `<span class="slotgroup" style="--n:${sp.length}">${[...sp].map((ch, i) =>
       i === mi ? `<span class="slot blank" aria-label="missing letter"></span>` : `<span class="slot">${ch}</span>`).join('')}</span>`;
@@ -1940,7 +1951,8 @@ function roundLetters(w, t) {
             return true;
           }
           if (++wrongL === 1) { Learning.record(w,'spell','miss'); }
-          tryAgain(t, node.querySelector('.balloon'), l).then(go => go && !finished && ask());
+          const clue=sp.slice(0,mi)+'<u>'+ans+'</u>'+sp.slice(mi+1);
+          tryAgain(t, node.querySelector('.balloon'), l,clue+'<small class="tr">Eksik harf: '+ans+'</small>').then(go => go && !finished && ask());
           return false;
         },
       });
