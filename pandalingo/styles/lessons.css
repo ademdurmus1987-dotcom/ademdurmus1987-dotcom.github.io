@@ -140,3 +140,8 @@
 #focusPicker .focusChoices span{font-size:.88em;font-weight:500}
 #focusPicker button:active{transform:scale(.96)}
 @media(max-width:530px){#focusPicker .focusChoices{flex-direction:column;align-items:center}#focusPicker .focusChoices button{width:100%;min-height:80px}}
+
+/* Yatay tablette durum çubuğunun altındaki geçiş alanını boş bırak. */
+@media (orientation:landscape) and (min-height:600px) and (any-pointer:coarse){
+  #map:not(.islands){padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 32px))}
+}
