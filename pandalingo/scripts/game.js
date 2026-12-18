@@ -849,18 +849,32 @@ const PV = {
     if (!window.WebGLRenderingContext || !v.canPlayType('video/mp4')) return;
     this.ready = (async () => {
       try {
-        const r = await fetch('vid/meta.json'); if (!r.ok) return;
+        const r = await fetch('vid/pl-meta.json'); if (!r.ok) return;
         this.meta = await r.json();
-        // klipleri blob olarak indir: Safari'de aralıklı istek sorunu olmaz, çevrimdışı önbelleğe de girer
-        await Promise.all(Object.entries(this.meta.clips).map(async ([k, c]) => {
-          const q = await fetch(c.src); if (!q.ok) throw new Error(k);
-          this.urls[k] = URL.createObjectURL(await q.blob());
-        }));
+        // Show the first clip without waiting for the full pack.
+        const first=document.querySelector('#start.on')?'hello':'idle';
+        await this.loadClip(first);
         if (!this.setupGL()) return;
         this.ok = true;
         const n = document.querySelector('.screen.on .panda'); if (n) Panda.set(n, n.dataset.pose || 'idle');
+        for(const k of ['idle','talk','listen','happy','encourage','thinking','celebrate','dance','bye','hello']){
+          if (navigator.connection?.saveData || document.hidden || !this.ok) break;
+          await this.loadClip(k).catch(()=>{});
+        }
       } catch (e) { this.ok = false; }
     })();
+  },
+  pending: new Map(),
+  async loadClip(name){
+    if(this.urls[name]) return this.urls[name];
+    if(this.pending.has(name)) return this.pending.get(name);
+    const task=(async()=>{
+      const q=await fetch(this.meta.clips[name].src);
+      if(!q.ok) throw new Error(name);
+      return this.urls[name]=URL.createObjectURL(await q.blob());
+    })();
+    this.pending.set(name,task);
+    try{return await task;}finally{this.pending.delete(name);}
   },
   setupGL() {
     const c = this.canvas = document.createElement('canvas');
@@ -898,9 +912,9 @@ const PV = {
   },
   /** poz → klip: bitiş ekranında kutlama, girişte el sallama */
   clipFor(node, pose) {
-    if (node.id === 'donePanda') return 'celebrate';
+    if (node.id === 'donePanda') return pose==='encourage'?'encourage':'celebrate';
     if (node.id === 'startPanda') return 'hello';
-    return { happy: 'happy', thinking: 'thinking' }[pose] || 'idle';
+    return ['happy','thinking','encourage','listen'].includes(pose)?pose:'idle';
   },
   attach(node, pose) {
     this.lastSig = null;
@@ -923,6 +937,12 @@ const PV = {
     if (!this.ok || !this.node || !this.node.closest('.screen.on')) return;
     const name = this.talking && this.base === 'idle' ? 'talk' : this.base;
     if (name === this.want) return;
+    if(!this.urls[name]){
+      this.loadClip(name).then(()=>this.update()).catch(()=>{
+        if(this.base===name && name!=='idle'){this.base='idle';this.update();}
+      });
+      return;
+    }
     this.want = name;
     if (this.nxt) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; }
     const free = this.vids.find(v => v !== (this.cur && this.cur.v) && v !== (this.nxt && this.nxt.v)) || this.vids[1];
@@ -935,6 +955,11 @@ const PV = {
       this.ok = false;
       this.pause();
       Panda.set(this.node, this.node.dataset.pose || 'idle');
+    };
+    v.onended=()=>{
+      if(this.ticket!==ticket || v.loop || !this.node?.closest('.screen.on'))return;
+      this.base=({celebrate:'dance',dance:'bye'})[name] || 'idle';
+      this.update();
     };
     v.onerror = fail;
     const go = () => {
@@ -963,7 +988,7 @@ const PV = {
       if (m >= 1) { this.cur.v.pause(); this.cur = this.nxt; this.nxt = null; m = 0; }
     }
     // Video 24 kare/sn; iPad ekranı 120 Hz olabilir. Yalnızca yeni kare geldiğinde yükle ve çiz (donmayı önler).
-    const sig = this.cur.v.currentTime + '|' + (this.nxt ? this.nxt.v.currentTime + '|' + m.toFixed(2) : '');
+    const sig = this.cur.name + '|' + Math.floor(this.cur.v.currentTime * 24) + '|' + (this.nxt ? this.nxt.v.currentTime + '|' + m.toFixed(2) : '');
     if (sig === this.lastSig) return;
     this.lastSig = sig;
     const up = (i, v) => { if (v.readyState >= 2) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } };
@@ -1475,7 +1500,7 @@ async function pandaSay(text, pose = 'idle', opt = {}) {
   return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: SETTINGS.pitch } : {});
 }
 /** Yönlendirme cümlesi söyle (GUIDE anahtarı ya da [en,tr]) */
-function guide(key, pose = 'encourage', opt = {}) {
+function guide(key, pose = 'idle', opt = {}) {
   const [en, tr] = Array.isArray(key) ? key : GUIDE[key];
   const useTr = guideTr();
   return pandaSay(useTr ? tr : en, pose, { ...opt, tr: useTr });
@@ -1501,7 +1526,7 @@ async function tryAgain(t, node, name) {
   Sfx.playTryAgain();
   if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
   if (name) { setPose('thinking'); bubble(name); if (!(await TTS.say(name)) || !alive(t)) return false; }
-  return (await guide('again', 'thinking')) && alive(t);
+  return (await guide('again', 'encourage')) && alive(t);
 }
 
 /* =====================================================================
@@ -1767,10 +1792,12 @@ function roundSpeak(w, t, isRetry = false) {
       mic.innerHTML = '🎙️ <span>...</span>';
       hint('Mikrofon açılıyor…'); bubble('🎙️ …');
       const practice = !Mic.usable();
+      setPose('listen');
       const r = await (practice ? Mic.meter(mic, micIcon) : Mic.listen(w, () => {
         if (alive(t)) { hint('Dinliyorum… Şimdi söyle!'); bubble('👂 …'); }
       })).catch(() => ({err:'start-failed',heard:[]}));
       if (!alive(t)) return;
+      setPose('idle');
       mic.classList.remove('listening');
       if (r.ok) {
         Learning.record(w,'speak',tries||isRetry?'recovered':'first');
@@ -2067,7 +2094,7 @@ function reviewMission(day=studyDay(),theme=null){
 }
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  if (id === 'map') PV.pause();
+  if (id === 'map') { PV.pause(); PV.want=null; PV.ticket=null; PV.cur=PV.nxt=null; }
   const pn = document.querySelector(`#${id} .panda`);
   if (pn && PV.ok) { Panda.set(pn, pn.dataset.pose || 'idle'); PV.resume(); }
 }
