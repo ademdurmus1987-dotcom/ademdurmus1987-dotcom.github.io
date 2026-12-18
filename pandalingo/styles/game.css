@@ -689,3 +689,5 @@ button:focus-visible{outline:4px solid #3151bb;outline-offset:5px}
 .card:has(.illustrated) .label{align-self:end}
 .card:has(.illustrated) .tr{align-self:start}
 }
+
+#startPanda.vid::before{content:none}
