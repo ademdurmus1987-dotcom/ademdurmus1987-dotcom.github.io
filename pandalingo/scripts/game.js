@@ -353,7 +353,7 @@ lesson(3,'birthday','My Birthday','Doğum günüm',[
 ]);
 lesson(4,'looks','Family Portrait','Ailemi tanıtıyorum',[
   ['Dad is tall.','Babam uzun boylu.','👨📏'],['My Blond Sister','Sarı saçlı kız kardeşim','👱‍♀️','blond'],
-  ['My Baby Brother','Bebek erkek kardeşim','👶','baby'],['My Beautiful Mom','Güzel annem','👩🌷','mom']
+  ['My Baby Brother','Bebek erkek kardeşim','👶','baby'],['She is my mother.','Bu benim annem.','👩🌷','mother']
 ]);
 lesson(6,'veg','Vegetables','Sebzeler',[
   ['Carrots','Havuçlar','🥕🥕'],['Potatoes','Patatesler','🥔🥔'],['Broccoli','Brokoli','🥦'],['Garlic','Sarımsak','🧄'],['Cucumbers','Salatalıklar','🥒🥒']
@@ -408,7 +408,7 @@ illustratedLesson(4,'relatives','Family Album','Aile albümü','closet',[
 LEVELS[3].missions.at(-1).words[2].tile=['family',0];
 LEVELS[3].missions.at(-1).words[3].tile=['family',1];
 illustratedLesson(4,'features','Describing People','İnsanları tanıtalım','neighbors',[
- ['Short blond hair','Kısa sarı saç',12,'short'],['Long dark hair','Uzun koyu saç',13,'long'],['Handsome','Yakışıklı',14],['Nice','Nazik',15]
+ ['Short blond hair','Kısa sarı saç',12,'short'],['Long dark hair','Uzun koyu saç',13,'long'],['He is my father.','Bu benim babam.',14,'father'],['Nice','Nazik',15]
 ]);
 illustratedLesson(5,'around','Around the House','Evde gezelim','neighbors',[
  ['Dining room','Yemek odası',0],['Balcony','Balkon',1],['Doorbell','Kapı zili',2],['Dollhouse','Oyuncak ev',3],['Coffee table','Sehpa',4]
@@ -448,7 +448,7 @@ const GUIDE = {
 };
 const PRAISE = {
   en: ['Great job!', 'Yes! You got it!', 'Awesome!', 'Super!', 'Well done!', 'Wow, amazing!'],
-  tr: ['Süper!', 'Aferin sana!', 'Harikasın!', 'Çok güzel!', 'Bravo!', 'Müthiş!', 'Evet, buldun!'],
+  tr: ['Süper!', 'Aferin sana!', 'Harikasın!', 'Bravo!', 'Müthiş!', 'Evet, buldun!'],
 };
 /** Türkçe yönlendirme açık ve cihazda Türkçe ses varsa true */
 const guideTr = () => SETTINGS.guideTurkish && !!(Clips.langs.has('tr') || TTS.trVoice || !TTS.ok);
@@ -700,7 +700,7 @@ function lessonScenes(){
   scenes['My Sister']=E(33,72,52,'👧')+E(76,78,34,'👦')+E(33,30,26,'👇');
   scenes['My Baby Brother']=E(33,72,51,'👶')+E(76,78,34,'👧')+E(33,30,26,'👇');
   scenes['My Blond Sister']=E(33,72,51,'👱‍♀️')+E(76,78,34,'👦')+E(33,30,26,'👇');
-  scenes['My Beautiful Mom']=E(43,77,62,'👩')+E(74,35,34,'🌷');
+  scenes['She is my mother.']=E(43,77,62,'👩')+E(74,35,34,'🌷');
   scenes['My Mom']=E(48,77,61,'👩');
   scenes['My Dad']=E(48,77,61,'👨');
   scenes['I am hungry.']=E(36,67,52,'😋')+E(75,79,36,'🍽️');
@@ -1549,7 +1549,7 @@ function setRounds(i, n) {
 }
 const nextButton = (label = '▶') => new Promise(res => {
   const b = document.createElement('button');
-  b.className = 'next-btn'; b.textContent = label; b.setAttribute('aria-label', 'Next');
+  b.className = 'next-btn'; b.textContent = label; b.setAttribute('aria-label', 'Devam et');
   b.onclick = () => { b.disabled = true; Sfx.playTap(); res(); };
   stageEl.appendChild(b);
   fitExplore();
@@ -1606,7 +1606,7 @@ async function stageExplore(t) {
   if (!alive(t)) return;
   guide('play');
   hint('');
-  await nextButton('▶ Next');
+  await nextButton('▶ Devam et');
 }
 
 /* 2) DİNLE VE BUL — doğru nesneyi pandaya sürükle */
@@ -1998,7 +1998,11 @@ const ReviewPlan={
     let old={};
     try{
       const stored=JSON.parse(localStorage.getItem(this.key));
-      if(stored && typeof stored==='object' && !Array.isArray(stored))return this.current=stored;
+      if(stored && typeof stored==='object' && !Array.isArray(stored)){
+        // Removed questions must not reappear in scheduled reviews.
+        this.current=Object.fromEntries(Object.entries(stored).filter(([key])=>Object.hasOwn(WORD_INDEX,key)));
+        return this.current;
+      }
       old=JSON.parse(localStorage.getItem('pandalingo.weak'))||{};
     }catch{}
     this.current={};

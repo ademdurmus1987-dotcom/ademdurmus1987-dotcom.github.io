@@ -88,6 +88,11 @@ function prepareCards(levels){
   });
  }
 }
+// Coordinates in the original 800px sheets. Some portraits cross the 200px grid.
+const portraitBounds={
+ closet:[[0,576,200,800],[200,576,396,800],[396,576,596,800],[596,576,800,800]],
+ neighbors:[[0,586,195,800],[195,586,400,800],[400,580,600,800],[600,583,800,800]]
+};
 function studioArt(w){
  if(w.original==='My name is Panda.' || w.tile?.[0]==='vocab' && w.tile[1]===4){
   const pose=w.original==='My name is Panda.'?'happy':'thinking';
@@ -95,6 +100,18 @@ function studioArt(w){
  }
  if(w.tile){
   const [file,n]=w.tile;
+  const rect=portraitBounds[file]?.[n-12];
+  if(rect){
+    const [x,y,right,bottom]=rect, width=right-x, height=bottom-y;
+    const unit=92/Math.max(width,height);
+    const style='width:'+width*unit+'%;height:'+height*unit+'%;inset:0;margin:auto;'+
+      'background-image:url(art/'+file+'.webp);background-size:'+80000/width+'% '+80000/height+'%;'+
+      'background-position:'+100*x/(800-width)+'% '+100*y/(800-height)+'%';
+    return '<span class="model ready tile" style="'+style+'"></span>';
+  }
+  if(file==='closet' && n>=8 && n<12){
+    return '<span class="model ready tile" style="background-image:url(art/closet.webp);background-position:'+n%4*100/3+'% 66.666667%;clip-path:inset(0 0 12%);transform:translateY(6%)"></span>';
+  }
   return `<span class="model ready tile${w.touch?" point":""}" style="background-image:url('art/${file}.webp');background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%;transform:scale(${w.scale||1})"></span>`;
  }
  if(w.swatch)return `<span class="swatch" style="background-color:${w.swatch}"></span>`;
