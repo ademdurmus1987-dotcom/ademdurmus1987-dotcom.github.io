@@ -49,7 +49,7 @@ const sheets = {
  't3-feel1':'feel0 feel1 feel2 feel3 feel4','t3-feel2':'feel5 feel6 feel7 feel8 feel9',
  't3-weather':'family12 family13 family14 family15','t3-birthday':'- - play12 play13',
  't4-fam1':'family0 family1 family2 family3 family4',
- 't4-fam2':'family5 family6 touch6 touch7 family7 touch15',
+ 't4-fam2':'family5 family6 touch6 touch7 family7 -',
  't4-looks':'family8 family9 family10 family11',
  't4-toys':'play0 play1 play2 play3 play4 play5','t4-clothes':'play6 play7 play8 play9 play10 play11',
  't5-rooms':'home0 home1 - home2 home3 home4','t5-things':'home5 home6 home7 home8 home9',
@@ -94,6 +94,7 @@ const portraitBounds={
  neighbors:[[0,586,195,800],[195,586,400,800],[400,580,600,800],[600,583,800,800]]
 };
 function studioArt(w){
+ if(w.text==='I love my family.')return '<span class="model ready tile familyLove" style="background-image:url(art/family.webp);background-position:100% 33.333333%"><img src="img/neo-happy.webp" alt="" draggable="false"></span>';
  if(w.original==='My name is Panda.' || w.tile?.[0]==='vocab' && w.tile[1]===4){
   const pose=w.original==='My name is Panda.'?'happy':'thinking';
   return '<img class="model ready" alt="" draggable="false" src="img/neo-'+pose+'.webp">';

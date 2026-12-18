@@ -87,3 +87,35 @@
 #levels .lvl::before{z-index:0}
 #levels .lvl :is(b,i,.best,.prev){position:relative}
 #game .explore .art:has(>.tile){scale:.94}
+.familyLove img{position:absolute;right:-3%;bottom:0;width:41%;height:50%;object-fit:contain}
+.familyLove::before{content:"♥";position:absolute;color:#ee3263;top:-5%;left:2%;font-size:30cqmin;text-shadow:0 2px white}
+#lessonActions{gap:1vw;max-width:98%;justify-content:center}
+#buildSentence,#sentences button{font:inherit;font-weight:600;min-height:44px;border-radius:20px;padding:6px 14px;background:linear-gradient(#50cafa,#076bb6);color:white;border:2px solid #1769a2;box-shadow:inset 0 3px #fff6,0 4px #164b80}
+#buildSentence,#sentences .check{background:linear-gradient(#43c892,#08724e);border-color:#076946;box-shadow:inset 0 3px #fff6,0 4px #05553d;text-shadow:0 1px 3px #064633}
+#buildSentence{font-size:clamp(15px,2.6vmin,24px)}
+#sentences{width:min(94vw,840px);max-height:95dvh;margin:auto;padding:clamp(10px,2vmin,24px);background:linear-gradient(#ddf6ff,#fff);border:3px solid white;border-radius:26px;box-shadow:0 6px #70aeda,0 14px 32px #1939654a;overflow:auto;touch-action:pan-y;color:#183653;font-size:clamp(17px,3vmin,26px)}
+#sentences::backdrop{background:#0c2955a6}
+#sentences :is(header,footer,.prompt,.bank){display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center}
+#sentences .prompt,#sentences .bank{justify-content:center;flex-wrap:wrap;margin:2vmin 0}
+#sentences .art{width:clamp(52px,15vmin,125px)}
+#sentences .answer{padding:1.5vmin;background:#fff8db;border-radius:16px;border:2px dashed #c68120;font-weight:600;text-align:center;min-height:44px}
+#sentences .bank button{background:linear-gradient(white,#cceeff);color:#163c60}
+#sentences button:disabled{opacity:.48}
+#sentences button:active,#buildSentence:active{transform:scale(.95)}
+#sentences footer{font-size:.88em;padding:6px 0}
+#sentences footer button{flex:none}
+#skills .achievements{flex:none;font-size:clamp(13px,2vmin,19px)}
+#skills .skillGrid{flex:1 1 auto}
+@media(max-height:480px){
+ #sentences{padding:7px 10px 10px}
+ #sentences .prompt,#sentences .bank{margin:7px 0}
+ #sentences button{padding:4px 10px}
+ #lessonActions button{font-size:14px;padding-inline:8px;white-space:normal}
+ #skills .achievements span{padding:3px 7px}
+}
+@media(max-width:620px){
+ #lessonActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:96%;gap:8px}
+ #lessonActions button{margin:0;width:100%}
+ #sentences .bank{gap:7px}
+ #sentences .bank button{padding-inline:7px}
+}
