@@ -1,12 +1,17 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v41';
+const CACHE = 'pandalingo-v42';
 const CORE = ['./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
   ...'market supplies closet neighbors welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
   ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),
   ...Array.from({length:6},(_,i)=>'./art/room-'+i+'.webp'),
   './', './index.html', './manifest.webmanifest',
-  './img/panda_idle.png', './img/panda_thinking.png', './img/panda_happy.png', './img/panda_encourage.png',
+  './img/neo-idle.webp',
+  './img/neo-happy.webp',
+  './img/neo-thinking.webp',
+  './img/neo-listen.webp',
+  './img/neo-encourage.webp',
+  './img/neo-speak.webp',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './audio/manifest.json'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(path => new Request(path,{cache:'reload'})))).then(() => self.skipWaiting()));

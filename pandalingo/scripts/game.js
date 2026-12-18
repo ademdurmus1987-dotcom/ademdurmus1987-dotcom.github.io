@@ -4,13 +4,13 @@
    ★ YAPILANDIRMA — kendi görsellerini ve kelime paketlerini buradan ekle
    ===================================================================== */
 
-/** Panda görselleri. Bir pozun PNG'si yüklenemezse otomatik olarak
- *  yerleşik SVG çizimi kullanılır. Hepsini SVG'ye döndürmek için: null */
 const PANDA_IMAGES = {
-  idle:      'img/panda_idle.png',      // el sallayan / bekleyen
-  thinking:  'img/panda_thinking.png',  // düşünen / tekrar dene
-  happy:     'img/panda_happy.png',     // zıplayarak kutlayan
-  encourage: 'img/panda_encourage.png', // teşvik eden
+  idle: 'img/neo-idle.webp',
+  happy: 'img/neo-happy.webp',
+  thinking: 'img/neo-thinking.webp',
+  listen: 'img/neo-listen.webp',
+  encourage: 'img/neo-encourage.webp',
+  speak: 'img/neo-speak.webp',
 };
 
 const SETTINGS = {
@@ -747,91 +747,23 @@ function artHTML(w, sil = false) {
 const shapeKey = w => SCENES[w.text] ? w.text : w.scene ? `scene:${w.scene.base.art}:${w.scene.item.art}` : `${w.art}:${w.count || 1}`;
 
 /* =====================================================================
-   PANDA (SVG yedek + PNG desteği)
+   PANDA — video desteği yoksa aynı kliplerden üretilen WebP pozları
    ===================================================================== */
-const POSES = ['idle', 'thinking', 'happy', 'encourage'];
-function pandaSVG(pose) {
-  const K = '#2b2626', W = '#fffdf8', PAD = '#5e4d4d', B = '#5aaee8', B2 = '#3e8fcf';
-  const arm = (x, y, rot, len = 56, paw = false) => `
-    <g transform="translate(${x} ${y}) rotate(${rot})">
-      <rect x="-14" y="-6" width="28" height="${len}" rx="14" fill="${K}"/>
-      ${paw ? `<ellipse cx="0" cy="${len - 22}" rx="8" ry="7" fill="${PAD}"/>
-        <circle cx="-7" cy="${len - 11}" r="3" fill="${PAD}"/><circle cx="0" cy="${len - 9}" r="3" fill="${PAD}"/><circle cx="7" cy="${len - 11}" r="3" fill="${PAD}"/>` : ''}
-    </g>`;
-  const L = [62, 140], R = [138, 140];
-  let back = '', front = '', eyes, mouth;
-  const openEyes = (dx = 0, dy = 0) => `
-    <circle cx="80" cy="84" r="8" fill="#fff"/><circle cx="120" cy="84" r="8" fill="#fff"/>
-    <circle cx="${80 + dx}" cy="${85 + dy}" r="6" fill="#161212"/><circle cx="${120 + dx}" cy="${85 + dy}" r="6" fill="#161212"/>
-    <circle cx="${82 + dx}" cy="${82 + dy}" r="2.2" fill="#fff"/><circle cx="${122 + dx}" cy="${82 + dy}" r="2.2" fill="#fff"/>`;
-  switch (pose) {
-    case 'happy':
-      back = arm(...L, 140, 58, true) + arm(...R, -140, 58, true);
-      eyes = `<path d="M72 87Q80 77 88 87M112 87Q120 77 128 87" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-      mouth = `<path d="M86 107Q100 132 114 107Q100 112 86 107Z" fill="#c4475a"/><ellipse cx="100" cy="119" rx="7" ry="4" fill="#ff8f9c"/>`;
-      break;
-    case 'thinking':
-      front = arm(...L, -60, 50) + arm(...R, 130, 42, true);
-      eyes = openEyes(2, -3);
-      mouth = `<path d="M94 113Q100 109 106 113" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-      break;
-    case 'encourage':
-      back = arm(...R, -100, 56, true);
-      front = arm(...L, -75, 40);
-      eyes = openEyes();
-      mouth = `<path d="M91 108Q100 117 109 108" stroke="${K}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
-      break;
-    default: // idle: el sallar
-      back = arm(...L, 18, 54) + arm(...R, -150, 56, true);
-      eyes = openEyes();
-      mouth = `<path d="M90 107Q100 124 110 107Q100 112 90 107Z" fill="#c4475a"/>`;
-  }
-  return `<svg viewBox="0 0 200 232" aria-label="panda">
-    <ellipse cx="78" cy="214" rx="21" ry="15" fill="${K}"/><ellipse cx="122" cy="214" rx="21" ry="15" fill="${K}"/>
-    <ellipse cx="78" cy="217" rx="9" ry="6" fill="${PAD}"/><ellipse cx="122" cy="217" rx="9" ry="6" fill="${PAD}"/>
-    <ellipse cx="100" cy="166" rx="54" ry="52" fill="${W}"/>
-    <ellipse cx="100" cy="136" rx="46" ry="13" fill="${K}"/>
-    ${back}
-    <circle cx="57" cy="38" r="18" fill="${K}"/><circle cx="143" cy="38" r="18" fill="${K}"/>
-    <circle cx="100" cy="80" r="55" fill="${W}"/>
-    <ellipse cx="79" cy="86" rx="15" ry="19" fill="${K}" transform="rotate(35 79 86)"/>
-    <ellipse cx="121" cy="86" rx="15" ry="19" fill="${K}" transform="rotate(-35 121 86)"/>
-    ${eyes}
-    <ellipse cx="100" cy="101" rx="7.5" ry="5.2" fill="${K}"/>
-    ${mouth}
-    <ellipse cx="66" cy="106" rx="9" ry="5.5" fill="#ffb3b8" opacity=".75"/><ellipse cx="134" cy="106" rx="9" ry="5.5" fill="#ffb3b8" opacity=".75"/>
-    <path d="M56 128Q100 150 144 128L146 140Q100 164 54 140Z" fill="${B}"/>
-    <path d="M58 132Q38 126 28 136Q42 140 56 140Z" fill="${B}"/>
-    <path d="M118 146L110 170L124 160Z" fill="${B2}"/><path d="M122 146L136 168L128 152Z" fill="${B2}"/>
-    <circle cx="120" cy="147" r="8" fill="${B2}"/>
-    ${front}
-  </svg>`;
-}
 const Panda = {
-  imgs: {},
-  ready: null,
-  load() {
-    if (!PANDA_IMAGES) return (this.ready = Promise.resolve());
-    const jobs = POSES.map(p => new Promise(res => {
-      if (!PANDA_IMAGES[p]) return res();
-      const im = new Image();
-      im.onload = () => { this.imgs[p] = im.src; res(); };
-      im.onerror = () => res();
-      im.src = PANDA_IMAGES[p];
-    }));
-    return (this.ready = Promise.race([Promise.all(jobs), wait(2500)]));
-  },
   set(node, pose) {
     if (!node) return;
     node.dataset.pose = pose;
     if (PV.ok && node.closest('.screen.on')) { PV.attach(node, pose); return; }
     node.classList.remove('vid');
-    const src = this.imgs[pose];
-    if (src) {
-      let img = node.querySelector('img');
-      if (!img) { node.innerHTML = '<img alt="panda" draggable="false">'; img = node.firstChild; }
-      if (img.getAttribute('src') !== src) img.src = src;
-    } else node.innerHTML = pandaSVG(pose);
+    const key=PV.talking && pose!=='listen'?'speak':pose;
+    const src=PANDA_IMAGES[key] || PANDA_IMAGES.idle;
+    let img=node.querySelector('img');
+    if(!img){
+      img=new Image();img.alt='PandaLingo';img.draggable=false;
+      img.onerror=()=>{img.onerror=null;img.src=PANDA_IMAGES.idle;};
+      node.replaceChildren(img);
+    }
+    if(img.getAttribute('src')!==src)img.src=src;
     // animasyonu yeniden başlat
     [...node.children].forEach(c => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
   },
@@ -946,7 +878,12 @@ const PV = {
     else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 85); // kelime araları titremesin
   },
   update() {
-    if (!this.ok || !this.node || !this.node.closest('.screen.on')) return;
+    if (!this.ok) {
+      const visible=document.querySelector('.screen.on .panda');
+      if(visible) Panda.set(visible,visible.dataset.pose || 'idle');
+      return;
+    }
+    if (!this.node || !this.node.closest('.screen.on')) return;
     const name = this.talking && this.base !== 'listen' ? 'talk' : this.base;
     if (name === this.want) return;
     if(!this.urls[name]){
@@ -2682,10 +2619,8 @@ function init() {
   document.fonts?.ready.then(fitExplore);
   $('.logo').innerHTML = [...'PandaLingo'].map((ch, i) =>
     `<span style="color:${['#2f3a4a', '#5aaee8', '#46c167', '#ff7aa2', '#ffb627'][i % 5]};animation-delay:${i * .08}s">${ch}</span>`).join('');
-  Panda.load().then(() => {
-    Panda.set($('#startPanda'), 'idle');
-    Panda.set(gamePanda(), 'idle');
-  });
+  Panda.set($('#startPanda'),'idle');
+  Panda.set(gamePanda(),'idle');
 
   if (new URLSearchParams(location.search).get('practice') === 'places') {
     $('#playBtn').textContent = '🎤 Söyle';
