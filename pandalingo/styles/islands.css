@@ -1,9 +1,7 @@
-#map.islands{padding:0;gap:0;background:#76ccea url(../art/islands.webp) center/100% 100% no-repeat;isolation:isolate;font-weight:700;color:#102754}
+#map.islands{padding:0;gap:0;background:#9fe0fa;isolation:isolate;font-weight:700;color:#102754}
 #map.islands .map-head{display:contents}
 .islands #mapTitle{display:none}
 #map.islands #levels{position:absolute;inset:0;display:block;overflow:hidden;padding:0;width:100%;max-width:none;perspective:none;touch-action:manipulation}
-.islands .mute-btn,#map.islands #vibrateBtn{position:absolute;top:2.5%;right:2%;margin:0;z-index:4;width:max(44px,7vmin);height:max(44px,7vmin)}
-#map.islands #vibrateBtn{right:calc(3% + max(44px,7vmin))}
 #map.islands #daily:not([hidden]){position:absolute;z-index:3;top:10%;right:1%;width:auto;max-width:23%;padding:.5vmin .7vmin;gap:.5vmin;border-radius:2vmin;background:#fffbe9ee;box-shadow:0 .4vmin #d79338}
 .islands #daily .goalMark{display:none}
 .islands #daily b,.islands #daily small{font-size:clamp(11px,1.46vmin,19px)}
@@ -48,3 +46,79 @@
  .isle[data-i="4"] strong,.isle[data-i="5"] strong{font-size:2.9vh}
  .islands .dock,#map.islands #progressBtn{height:11%;bottom:3%}
 }
+
+/* The artwork and the six hit areas share the same undistorted coordinate system. */
+#map.islands{
+ --world:133.333333dvh;--scenery:url(../art/islands.webp);
+ --edge:max(1.6vw,env(safe-area-inset-right));--top:max(2dvh,env(safe-area-inset-top));
+ overflow:hidden;
+ background:linear-gradient(#a4dffb,#bcecff 26%,#7fe6ea 27%,#9aeff3 84%,#c6f5a3 85%,#adf073)
+}
+#map.islands::before,#map.islands::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:var(--scenery) center/auto 100% no-repeat
+}
+#map.islands::before{background-size:cover;filter:blur(16px);opacity:.55}
+#map.islands::after{mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent);width:var(--world);left:50%;transform:translateX(-50%)}
+#map.islands #levels{z-index:1}
+#map.islands .isle{left:calc(50% + var(--world) * var(--dx));transform-origin:center bottom;translate:-50% 0;width:min(24vw,31dvh)}
+.isle[data-i="0"]{--dx:-.295}
+.isle[data-i="1"]{--dx:0}
+.isle[data-i="2"]{--dx:.294}
+.isle[data-i="3"]{--dx:.336}
+.isle[data-i="4"]{--dx:.065}
+.isle[data-i="5"]{--dx:-.21}
+#map.islands .islandScore{left:max(2%,env(safe-area-inset-left));top:var(--top)}
+.mapTools{display:contents}
+#map.islands .mapTools{
+ display:flex;position:absolute;z-index:5;inset:var(--top) var(--edge) auto auto;
+ align-items:center;gap:1vw
+}
+#map.islands .mapTools :is(.mute-btn,#vibrateBtn){
+ position:relative;inset:auto;transform:none;translate:none;flex:none;
+ margin:0;width:clamp(44px,7dvh,72px);height:clamp(44px,7dvh,72px);
+ font-size:clamp(22px,3.7dvh,37px);display:grid;place-items:center
+}
+#map.islands #daily:not([hidden]){top:calc(var(--top) + clamp(44px,7dvh,72px) + 1dvh);right:var(--edge)}
+@media(min-aspect-ratio: 7/4){
+ #map.islands{--world:217.647059dvh;--scenery:url(../art/wide.webp)}
+ #map.islands .isle{bottom:55%;width:min(21vw,42dvh)}
+ #map.islands .isle[data-i="0"]{--dx:-.286}
+ #map.islands .isle[data-i="1"]{--dx:0}
+ #map.islands .isle[data-i="2"]{--dx:.279}
+ #map.islands .isle[data-i="3"]{--dx:.319;bottom:23.5%}
+ #map.islands .isle[data-i="4"]{--dx:.06;bottom:23.5%}
+ #map.islands .isle[data-i="5"]{--dx:-.194;bottom:23.5%}
+ #map.islands #islandPanda{left:max(0px,env(safe-area-inset-left));width:16%;height:42%}
+ #map.islands .isleLabel{width:95%;left:2.5%;height:8.4dvh}
+ #map.islands .isleLabel small{font-size:2.2dvh;bottom:-2.7dvh}
+}
+@media(max-height:560px),(min-aspect-ratio:7/4){
+ #map.islands #daily:not([hidden]){top:var(--top);right:auto;left:calc(max(2vw,env(safe-area-inset-left)) + 19dvh);padding:0;background:none;border:0;box-shadow:none}
+ #map.islands #daily div{display:none}
+ #map.islands #daily button{min-height:36px;font-size:clamp(12px,2.8dvh,20px)}
+}
+@media(max-aspect-ratio: 13/10){
+ #map.islands{--world:100vw}
+ #map.islands::after{background-size:100% auto}
+ #map.islands .isle{bottom:calc(50% + 4.875vw)}
+ #map.islands .isle:nth-of-type(n+4){bottom:calc(50% - 19vw)}
+}
+
+/* Welcome scene: the animated character remains a separate, tappable layer. */
+#start{background:#a6e4ff url(../art/welcome.webp) center 65%/cover no-repeat;overflow:hidden}
+#start #startPanda{position:absolute;left:29%;bottom:10%;width:min(42vw,61dvh);height:75dvh;translate:-50% 0;cursor:pointer}
+#start>div:last-child{position:absolute;top:12%;left:44%;width:48%;text-align:center}
+#start .logo{font-size:min(8.1vw,12.5dvh);white-space:nowrap;line-height:1.2;letter-spacing:-.035em;filter:drop-shadow(0 .65dvh .4dvh #1c619040)}
+#start .logo span{paint-order:stroke fill;-webkit-text-stroke:.105em white;text-shadow:0 .05em #fff,0 .095em #adcbe2,0 .13em #7aaacb;animation:none}
+#start .logo span:nth-child(-n+5){color:#3833a6!important}
+#start .logo span:nth-child(6){color:#ff8426!important}
+#start .logo span:nth-child(7){color:#ffbf17!important}
+#start .logo span:nth-child(8){color:#5ac934!important}
+#start .logo span:nth-child(9){color:#378bf5!important}
+#start .logo span:nth-child(10){color:#fa358c!important}
+#start .sub{font-size:min(3.5vw,5dvh);font-weight:600;color:#173e73;margin:3dvh auto;text-shadow:0 2px 1px #fff9}
+#start .sub small{display:inline-block;background:#ffffffde;border-radius:3em;font-size:.66em;padding:.18em .85em;margin-top:1.2dvh;box-shadow:0 .4dvh .6dvh #4375b22b}
+#start #playBtn{font-size:min(5.2vw,7.7dvh);padding:.34em 1.12em .38em}
+#start .note{width:fit-content;max-width:96%;margin:4dvh auto 0;font-size:clamp(12px,2.2dvh,20px);padding:.45em .9em;background:#ffffffe8;color:#284a65;border-radius:2em;line-height:1.2}
+@media(max-aspect-ratio:3/2){#start{background-position:32% 65%}#start>div:last-child{top:19%}#start #startPanda{left:23%;height:68dvh}}
