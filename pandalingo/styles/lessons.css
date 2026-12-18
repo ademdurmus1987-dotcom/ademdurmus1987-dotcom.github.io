@@ -145,3 +145,17 @@
 @media (orientation:landscape) and (min-height:600px) and (any-pointer:coarse){
   #map:not(.islands){padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 32px))}
 }
+
+#talk [hidden]{display:none}
+#talk .hear::before{content:'🔊 '}
+#talk .talkTools{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:5px}
+#talk .record{background:linear-gradient(#9b58df,#6020ac);border-color:#491282;box-shadow:0 4px #401271}
+#talk .talkTools button{min-height:44px}
+#talk .talkTools .advance{margin:0}
+#talk .replies button.picked:disabled{opacity:1}
+@media(orientation:landscape) and (max-height:450px){
+ #talk{padding:8px 12px}
+ #talk .talkPanda{height:17dvh}
+ #talk .talkTools{gap:8px}
+ #talk .exchange{margin:5px auto}
+}

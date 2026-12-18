@@ -872,6 +872,9 @@ const PV = {
   },
   /** konuşma: ses çalarken 'talk' klibi (dinleme dışında tüm pozlarda) */
   talk(on,rate=1) {
+    const face=document.querySelector('#talk .talkPanda');
+    if(face && !Access.p.motion && (on || face.getAttribute('src')===PANDA_IMAGES.speak))
+      face.src=PANDA_IMAGES[on?'speak':'idle'];
     if(on){
       this.talkRate=rate;
       for(const item of [this.cur,this.nxt]) if(item?.name==='talk')item.v.playbackRate=rate;
@@ -1407,6 +1410,7 @@ const SAME_SOUND = {to:'two',too:'two',for:'four',fore:'four',ate:'eight',won:'o
   there:'their',hear:'here',wear:'where',whole:'hole',night:'knight',by:'bye',buy:'bye'};
 const soundWords = value => spokenForm(value).split(' ').filter(Boolean).map(w => SAME_SOUND[w] || w);
 function isMatch(transcripts,word) {
+  if(word.dialogMatch)return !!word.dialogMatch(transcripts);
   const expected=soundWords(word.text);
   if (!expected.length) return false;
   const extra = expected.length === 1 ? (word.sounds || []).map(s => soundWords(s).join(' ')) : [];
@@ -2252,6 +2256,7 @@ function renderThemes() {
 // Each turn has a visual cue, a question, and context-specific valid responses.
 const conversations=[
  [
+  ['I am happy.','How are you?','Nasılsın?',['I am fine.','I am happy.'],true],
   ['My name is Panda.','What is your name?','Adın ne?',['My name is Panda.','It is Monday.']],
   ['Monday','What day is it?','Bugün hangi gün?',['It is Monday.','It is Friday.']],
   ['Library','Where are you?','Neredesin?',['I am in the library.','I am in the garden.']]
@@ -2282,38 +2287,145 @@ const conversations=[
   ['Milk','Do you like milk?','Sütü sever misin?',['Yes, I do.','No, I don’t.'],true]
  ]
 ];
+// Accept only complete, curated replies. Never keep a child's transcript.
+const talkForms={
+  'I am fine.':['Fine','I am fine thank you','I am good','Good'],
+  'I am happy.':['Happy'],
+  'My name is Panda.':['Panda','I am Panda'],
+  'It is Monday.':['Monday','Today is Monday'],
+  'I am in the library.':['In the library','Library','The library'],
+  'Yes, you can.':['Yes','Come in'],
+  'It is blue.':['Blue'], 'It is a pencil.':['Pencil','A pencil'],
+  'I am seven.':['Seven','I am seven years old','Seven years old'],
+  'It is raining.':['Raining','It is rainy','Rainy'],
+  'It is a hat.':['Hat','A hat'],
+  'She is my mother.':['My mother','My mom','Mom','Mother','She is my mom'],
+  'He is my father.':['My father','My dad','Dad','Father','He is my dad'],
+  'It is blond.':['Blond','His hair is blond'],
+  'On the bed.':['The cat is on the bed','It is on the bed'],
+  'In the bowl.':['The fish is in the bowl','It is in the bowl'],
+  'In the bag.':['The book is in the bag','It is in the bag'],
+  'Yes, I do.':['Yes','I do'], 'No, I don’t.':['No','I do not','No I do not',"I don't"],
+  'I have got some beans.':['Beans','Some beans','I have beans','I have got beans']
+};
+function talkAnswer(heard,choices,free){
+  const normalize=s=>spokenForm(s).replace(/\bdont\b/g,"don't");
+  for(const raw of heard){
+    const got=normalize(raw);
+    // Do not let a lower-ranked hypothesis reverse a clear negative or age.
+    if(!free && /\b(no|not|never|don't|can't|isn't|cannot)\b/.test(got))return null;
+    if(choices[0]==='I am seven.' && got.split(' ').some(t=>DIGITS.includes(t)&&t!=='seven'))return null;
+    const match=choices.find(c=>[c,...(talkForms[c]||[])].some(s=>normalize(s)===got));
+    if(match)return free||match===choices[0]?match:null;
+  }
+  return null;
+}
 function openTalk(ti){
-  const d=document.createElement('dialog');
-  d.id='talk';d.setAttribute('aria-label','Pandayla konuş');document.body.append(d);
-  let i=0;
-  const tasks=conversations[ti];
-  const close=()=>{TTS.stop();d.close();d.remove();};
+  if(document.getElementById('talk'))return;
+  const d=document.createElement('dialog'), tasks=conversations[ti];
+  d.id='talk';d.lang='tr';d.setAttribute('aria-label','Pandayla konuş');document.body.append(d);
+  let i=0,seq=0,independent=0;
+  const pose=name=>{
+    const img=d.querySelector('.talkPanda');
+    if(img)img.src=PANDA_IMAGES[Access.p.motion?'idle':name];
+  };
+  const stop=()=>{seq++;Mic.stop();TTS.stop();Sfx.stop();};
+  const close=()=>{
+    stop();Clips.stopWarm();document.removeEventListener('visibilitychange',visibility);
+    d.close();d.remove();
+  };
+  const visibility=()=>{if(document.hidden){stop();d.resetInput?.();}};
+  document.addEventListener('visibilitychange',visibility);
   d.oncancel=e=>{e.preventDefault();close();};
   const draw=()=>{
+    stop();
     const [image,question,tr,choices,free]=tasks[i];
+    const trained=Store.get().talkPractice?.[ti]?.ready;
+    let done=false,assisted=false,listening=false;
+    const canSpeak=()=>Mic.usable()&&Mic.permitted();
+    const challenge=trained && canSpeak() && !Access.p.tap;
+    const role=question==='What is your name?'?'Panda rolündesin.':question==='How old are you?'?'Resimdeki çocuğun yaşını söyle.':'';
     d.innerHTML=`<header>Pandayla konuş · ${i+1}/${tasks.length}<button class="leave">Kapat</button></header>
-      <div class="exchange"><img class="talkPanda" src="img/neo-encourage.webp" alt="">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" aria-label="Soruyu tekrar dinle">🔊 ${question}</button><small>${tr}</small></div></div>
-      <div class="replies"></div><p role="status">${free?'Kendi cevabını seç.':'Soruyu dinle ve cevabı seç.'}</p><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button>`;
-    const ask=d.querySelector('.hear'), next=d.querySelector('.advance'), info=d.querySelector('p');
-    d.querySelector('.leave').onclick=close;
-    ask.onclick=()=>TTS.say(question);
+      <div class="exchange"><img class="talkPanda" alt="Panda">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" lang="en">${question}</button><small>${tr}</small></div></div>
+      <div class="replies"></div><p role="status"></p><div class="talkTools"><button class="record"></button><button class="reveal">Seçenekleri göster</button><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button></div>`;
+    const el=s=>d.querySelector(s),ask=el('.hear'),next=el('.advance'),info=el('p'),
+      mic=el('.record'),reveal=el('.reveal'),list=el('.replies');
+    ask.setAttribute('aria-label','Soruyu tekrar dinle: '+question);
+    el('.leave').onclick=close;
+    list.hidden=!!challenge;reveal.hidden=!challenge;
+    const showChoices=()=>{list.hidden=false;reveal.hidden=true;};
+    const reset=()=>{
+      listening=false;mic.textContent='🎙 Söyle';mic.hidden=done||!canSpeak();
+      if(mic.hidden)showChoices();
+      pose(done?'happy':'encourage');
+    };
+    d.resetInput=()=>{reset();if(!done)info.textContent='Soruyu tekrar dinleyebilirsin.';};
+    const speak=async text=>{
+      stop();reset();const id=seq;
+      await TTS.say(text);
+      if(seq===id)pose(done?'happy':'idle');
+    };
+    ask.onclick=()=>speak(question);
+    reveal.onclick=()=>{stop();reset();showChoices();info.textContent='Bir cevap seç.';};
+    const response=answer=>{
+      if(question==='What is your name?')return 'Nice to meet you.';
+      if(question==='How are you?')return answer==='I am happy.'?'Great job!':'I am fine.';
+      if(question==='Do you like milk?' && answer===choices[0])return 'I like milk.';
+      if(question==='Where is the cat?'||question==='Where is the fish?'||question==='Where is the book?')return image;
+      return i%2?'Well done!':'Great job!';
+    };
+    const correct=(answer,voice)=>{
+      if(done)return;
+      done=true;showChoices();
+      if(voice&&!assisted)independent++;
+      for(const b of list.children){b.disabled=true;b.classList.toggle('picked',b.textContent===answer);}
+      info.textContent=voice?response(answer):'Dinle ve sen de söyle.';
+      next.hidden=false;Haptics.play('success');
+      speak(voice?response(answer):answer);Sfx.playSuccess();
+    };
     for(const answer of shuffle(choices)){
-      const b=document.createElement('button');b.textContent=answer;
-      d.querySelector('.replies').append(b);
+      const b=document.createElement('button');b.lang='en';b.textContent=answer;list.append(b);
       b.onclick=()=>{
-        const ok=free||answer===choices[0];
-        if(!ok){Sfx.playTryAgain();info.textContent='Resme tekrar bak ve dinle.';ask.onclick();return;}
-        Haptics.play('success'); Sfx.playSuccess();TTS.say(answer);b.classList.add('picked');
-        info.textContent='Şimdi sen de sesli söyle!';
-        d.querySelectorAll('.replies button').forEach(el=>el.disabled=true);
-        next.hidden=false;
+        if(done)return;
+        if(free||answer===choices[0])return correct(answer,false);
+        assisted=true;info.textContent='Resme bak ve soruyu tekrar dinle.';speak(question);Sfx.playTryAgain();
       };
     }
-    next.onclick=()=>{if(++i===tasks.length)close();else draw();};
-    ask.onclick();
+    mic.onclick=async()=>{
+      if(done)return;
+      stop();
+      if(listening||!canSpeak()){reset();showChoices();info.textContent='Dokunarak cevaplayabilirsin.';return;}
+      const id=seq;
+      listening=true;mic.textContent='Durdur';info.textContent='Mikrofon açılıyor…';pose('listen');
+      const r=await Mic.listen({text:choices[0],dialogMatch:heard=>talkAnswer(heard,choices,free)},()=>{
+        if(seq===id)info.textContent='Dinliyorum… Şimdi söyle!';
+      }).catch(()=>({err:'start-failed',heard:[]}));
+      if(id!==seq||done)return;
+      reset();
+      const answer=!r.err&&talkAnswer(r.heard,choices,free);
+      if(answer)return correct(answer,true);
+      showChoices();
+      if(r.err||!r.heard.length){
+        info.textContent=mic.hidden?'Mikrofon kullanılamıyor. Bir cevap seç.':'Net duyamadım. Tekrar söyle veya dokun.';
+        return;
+      }
+      assisted=true;info.textContent=free?'Bir örnek dinle, sonra kendi cevabını söyle.':'Birlikte deneyelim. Dinle ve tekrar söyle.';
+      speak(choices[0]);
+    };
+    next.onclick=()=>{
+      if(!done)return;
+      if(++i<tasks.length)return draw();
+      const data=Store.get().talkPractice||{};
+      if(independent>=Math.ceil(tasks.length*.75))Store.set({talkPractice:{...data,[ti]:{ready:true}}});
+      close();
+    };
+    reset();info.textContent=role||(free?'Kendi cevabını ver.':challenge?'Önce kendi cevabını söyle.':mic.hidden?'Resme göre cevap seç.':'Söyle veya cevaba dokun.');
+    speak(question);
+    Clips.ready.then(()=>{if(d.open&&d.contains(ask))Clips.warm([...choices,...choices.map(response),...(tasks[i+1]?[tasks[i+1][1]]:[])].map(t=>[t]));});
   };
   d.showModal();draw();
 }
+
 
 // Optional listening games. Activity results are separate from the lesson star economy.
 const sceneGames = {
@@ -2456,6 +2568,11 @@ function renderMissions(ti) {
     const b=document.createElement('button');
     b.id='startTalk';b.textContent='Pandayla konuş';
     b.onclick=()=>openTalk(ti);
+    // Preload the first question while the child chooses an activity.
+    Clips.ready.then(()=>{
+      if(b.isConnected && !document.querySelector('dialog[open]') && b.closest('.screen.on'))
+        Clips.warm([[conversations[ti][0][1]]]);
+    });
     const actions=document.createElement('div');
     actions.id='lessonActions';actions.append(b);
     const build=document.createElement('button');
