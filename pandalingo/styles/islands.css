@@ -33,7 +33,10 @@
 .islands #progressBtn::before{content:'▂▅█';font-size:2.4vh;color:#6049c0}
 .reviewNotice{position:absolute;left:23%;bottom:15%;background:white;font-size:2.3vmin;border-radius:3vmin;padding:1vmin 2vmin}
 @media(prefers-reduced-motion:no-preference){
- .isle:active,.islands .dock:active,#map.islands #progressBtn:active{transform:scale(1.04)}
+ #map.islands .isleLabel{transform-origin:center;transition:transform .16s ease-out}
+ #map.islands .isle:is(:active,.squish) .isleLabel{transform:scale(.92);transition-duration:.065s}
+ #map.islands :is(.dock,#progressBtn){transform-origin:center;transition:transform .16s ease-out!important}
+ #map.islands :is(.dock,#progressBtn):is(:active,.squish){transform:scale(.94);transition-duration:.065s!important}
  .isle.current .isleLabel{animation:mapLight 3s ease-in-out infinite alternate}
  @keyframes mapLight{to{box-shadow:0 0 .7vh .22vh #ecff9b,0 .3vh .5vh #21533942}}
 }
@@ -61,7 +64,7 @@
 #map.islands::before{background-size:cover;filter:blur(16px);opacity:.55}
 #map.islands::after{mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent);width:var(--world);left:50%;transform:translateX(-50%)}
 #map.islands #levels{z-index:1}
-#map.islands .isle{left:calc(50% + var(--world) * var(--dx));transform-origin:center bottom;translate:-50% 0;width:min(24vw,31dvh)}
+#map.islands .isle{--hit:min(24vw,31dvh);left:calc(50% + var(--world) * var(--dx) - var(--hit) / 2);width:var(--hit);height:min(29dvh,22vw);border-radius:0}
 .isle[data-i="0"]{--dx:-.295}
 .isle[data-i="1"]{--dx:0}
 .isle[data-i="2"]{--dx:.294}
@@ -82,7 +85,7 @@
 #map.islands #daily:not([hidden]){top:calc(var(--top) + clamp(44px,7dvh,72px) + 1dvh);right:var(--edge)}
 @media(min-aspect-ratio: 7/4){
  #map.islands{--world:217.647059dvh;--scenery:url(../art/wide.webp)}
- #map.islands .isle{bottom:55%;width:min(21vw,42dvh)}
+ #map.islands .isle{bottom:55%;--hit:min(21vw,42dvh);height:30dvh}
  #map.islands .isle[data-i="0"]{--dx:-.286}
  #map.islands .isle[data-i="1"]{--dx:0}
  #map.islands .isle[data-i="2"]{--dx:.279}
@@ -103,6 +106,17 @@
  #map.islands::after{background-size:100% auto}
  #map.islands .isle{bottom:calc(50% + 4.875vw)}
  #map.islands .isle:nth-of-type(n+4){bottom:calc(50% - 19vw)}
+}
+
+/* Keep the original hit rectangle throughout the global squish effect. */
+#map.islands :is(.isle,.dock,#progressBtn){translate:none!important;scale:1!important;touch-action:manipulation}
+#map.islands .isle{transform:none!important;transition:none!important}
+#map.islands .isleLabel{pointer-events:none}
+#map.islands .isle::after{content:"";position:absolute;inset:100% 0 auto;height:2.8dvh}
+#map.islands :is(.dock,#progressBtn)::after{content:"";position:absolute;inset:-3.5%}
+#map.islands .isle[data-i="3"],#map.islands .isle[data-i="4"],#map.islands .isle[data-i="5"]{height:min(28dvh,21vw)}
+@media(prefers-reduced-motion:reduce){
+ #map.islands :is(.dock,#progressBtn){transform:none!important}
 }
 
 /* Welcome scene: the animated character remains a separate, tappable layer. */
