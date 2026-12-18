@@ -1,0 +1,26 @@
+#start .pl-settings,#map.islands .pl-settings{
+ position:relative;inset:auto;flex:none;display:grid;place-items:center;
+ width:clamp(44px,7dvh,72px);height:clamp(44px,7dvh,72px);
+ font: bold clamp(26px,4dvh,40px) system-ui;color:#153862;background:white;
+ border:0;border-radius:50%;box-shadow:0 3px 7px #14305e33;z-index:6
+}
+#start .pl-settings{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+#map:not(.islands) .pl-settings{display:none}
+#preferences{margin:auto;padding:0;border:none;border-radius:24px;background:#f3faff;color:#163458;width:min(92vw,700px);max-height:90dvh;overflow:auto;touch-action:pan-y;font:600 17px/1.3 system-ui}
+#preferences::backdrop{background:#10264099}
+#preferences form{padding:0 18px 16px}
+#preferences header,#preferences label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#preferences header{position:sticky;top:0;background:#f3faff;z-index:1;padding:10px 0}
+#preferences h2{font-size:24px;margin:0}
+#preferences .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px;margin-bottom:12px}
+#preferences label{background:white;padding:6px 10px;min-height:54px;border-radius:14px;flex-wrap:wrap;touch-action:pan-y}
+#preferences input{accent-color:#07589b;width:28px;height:28px}
+#preferences input[type=range]{width:36%;height:44px;touch-action:none}
+#preferences button,#preferences select{font:inherit;border-radius:14px;min-height:44px;border:1px solid #245682;padding:5px 10px;color:#163458;background:white}
+#preferences header button{background:#07589b;color:white}
+.pl-contrast :is(#hint,.word,.tr,.label,.isleLabel,.lvl,.note,.skipVoice,#preferences label){background:#fff!important;color:#081b32!important;text-shadow:none!important;outline:2px solid #081b32;border-radius:10px}
+.pl-contrast :is(button,.opt,.bw){outline:3px solid #112541;box-shadow:0 0 0 5px white!important}
+:focus-visible{outline:4px solid #6325bc!important;outline-offset:3px}
+.pl-motion *,.pl-motion *::after,.pl-motion *::before{animation-duration:1ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+.ctrls .skipVoice[hidden],.ctrls .mic[hidden],.speak .tries[hidden]{display:none!important}
+.pl-large :is(#hint,.speak .word,.card .label,.lvl b){zoom:1.14;overflow-wrap:anywhere}
