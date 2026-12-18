@@ -69,6 +69,7 @@ const Access = {
       };
       box.querySelector('.choices').append(label);
     }
+    box.querySelector('.choices').append(box.querySelector('button[type=reset]'));
     box.querySelector('form').onreset=e=>{ e.preventDefault(); this.p=this.defaults(); save(); };
     box.onclose=()=>{
       if(this.p.motion) PV.pause();

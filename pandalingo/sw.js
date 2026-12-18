@@ -1,7 +1,7 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v43';
-const CORE = ['./scripts/access.js','./styles/access.css','./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
-  ...'market supplies closet neighbors welcome food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
+const CACHE = 'pandalingo-v44';
+const CORE = ['./styles/lessons.css','./scripts/access.js','./styles/access.css','./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
+  ...'market supplies closet neighbors vocab food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
   ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),
   ...Array.from({length:6},(_,i)=>'./art/room-'+i+'.webp'),
