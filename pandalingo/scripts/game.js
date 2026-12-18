@@ -860,6 +860,7 @@ const PV = {
         for(const k of ['talk','idle','listen','happy','encourage','thinking','celebrate','dance','bye','hello']){
           if (navigator.connection?.saveData || document.hidden || !this.ok) break;
           await this.loadClip(k).catch(()=>{});
+          if(k==='talk')PV.startSpeech?.();
         }
       } catch (e) { this.ok = false; }
     })();
@@ -924,7 +925,7 @@ const PV = {
   /** poz → klip: bitiş ekranında kutlama, girişte el sallama */
   clipFor(node, pose) {
     if (node.id === 'donePanda') return pose==='encourage'?'encourage':'celebrate';
-    if (node.id === 'startPanda') return 'hello';
+    if (node.id === 'startPanda') return this.talking ? 'idle' : 'hello';
     return ['happy','thinking','encourage','listen'].includes(pose)?pose:'idle';
   },
   attach(node, pose) {
@@ -2606,6 +2607,55 @@ function installTouchFeedback() {
   }, {passive:true});
 }
 installTouchFeedback();
+// Opening narration belongs only to the start screen.
+function startGreeting(){
+  const screen=$('#start'), panda=$('#startPanda'), note=$('#start .note');
+  const voice=new Audio();
+  voice.preload='auto';
+  voice.src=Clips.map[Clips.key(GUIDE.hello[1],true)] || 'audio/panda/tr/a0b4d5d163e4.mp3';
+  const original=note.textContent;
+  let closed=false, attempted=false, pending=false, timer;
+  const visible=()=>!closed && !document.hidden && screen.classList.contains('on');
+  function blocked(){
+    pending=false;
+    if(visible()) note.textContent='🔊 Karşılamayı dinlemek için pandaya dokun.';
+  }
+  function play(){
+    if(!visible() || pending || !voice.paused)return;
+    attempted=true; pending=true;
+    try { voice.play().catch(blocked); } catch { blocked(); }
+  }
+  function auto(){
+    if(!attempted)play();
+  }
+  voice.onplaying=()=>{
+    pending=false;
+    if(!visible()){voice.pause();return;}
+    note.textContent=original;
+    if(PV.node===panda)PV.base='idle';
+    PV.talk(true);
+  };
+  voice.onpause=voice.onended=()=>{pending=false;if(!closed)PV.talk(false);};
+  voice.onerror=()=>{if(!closed){PV.talk(false);blocked();}};
+  panda.setAttribute('role','button');
+  panda.setAttribute('aria-label','Karşılamayı dinle');
+  panda.tabIndex=0;
+  panda.onclick=play;
+  panda.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}};
+  const hide=()=>{if(document.hidden)voice.pause();else auto();};
+  document.addEventListener('visibilitychange',hide);
+  PV.startSpeech=auto;
+  timer=setTimeout(auto,2200);
+  return ()=>{
+    closed=true;clearTimeout(timer);PV.startSpeech=null;
+    document.removeEventListener('visibilitychange',hide);
+    panda.onclick=panda.onkeydown=null;
+    voice.onplaying=voice.onpause=voice.onended=voice.onerror=null;
+    voice.pause();voice.removeAttribute('src');voice.load();
+    clearTimeout(PV.talkOff);PV.talking=false;PV.pause();
+  };
+}
+
 function init() {
   Learning.mount();
   Haptics.mount();
@@ -2629,7 +2679,9 @@ function init() {
     $('#playBtn').setAttribute('aria-label','Söyle');
     $('#start .note').textContent = 'Okulun bölümleri • Mikrofon denemesi';
   }
-  $('#playBtn').onclick = async () => {
+  const stopGreeting=startGreeting();
+  $('#playBtn').onclick = () => {
+    stopGreeting();
     // Safari ses kilitlerini dokunma sırasında aç. İzin penceresi menüyü bekletmez.
     AudioSession.set('playback');
     try { Sfx.init(); Sfx.playTap(); } catch (_) {}
@@ -2637,7 +2689,6 @@ function init() {
     try { Clips.unlock(); } catch (_) {}
     $('#playBtn').disabled = true;
 
-    await Panda.ready;
     const lesson = new URLSearchParams(location.search).get('lesson');
     const id = new Map([['school','t1-school'],['intro','t1-name'],['pets','t5-pets'],['places','t1-places']]).get(lesson) || lesson;
     const ti = LEVELS.findIndex(t=>t.missions.some(m=>m.id===id && id));
@@ -2651,8 +2702,7 @@ function init() {
       runMission({...m, practice:true, _t:0, _m:LEVELS[0].missions.indexOf(m)});
     } else {
       renderThemes();
-      TTS.stop();
-      TTS.say(GUIDE.hello[1],{tr:true,rate:.95});
+
     }
     $('#playBtn').disabled = false;
   };
