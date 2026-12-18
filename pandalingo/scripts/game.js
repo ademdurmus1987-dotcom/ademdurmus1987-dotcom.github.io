@@ -2156,18 +2156,16 @@ function renderThemes() {
   const total=stats.reduce((sum,x)=>sum+x.got,0);
   const {ti}=nextLesson(Store.get());
   $('#levels').innerHTML=`
-    <div class="skyCloud"></div><div class="ripples"></div>
     <div class="panda" id="islandPanda" data-pose="idle"></div>
     <div class="islandScore" aria-label="${total} yıldız">⭐ ${total}</div>
     ${LEVELS.map((th,i)=>{
-      if(th===bonus)return '<button class="dock bonusDock" data-i="'+i+'">🎒 Bonus</button>';
+      if(th===bonus)return '<button class="dock bonusDock" data-i="'+i+'">🎁 Bonus</button>';
       const {got,done}=stats[i], count=th.missions.length;
-      return `<button data-theme="${i}" data-i="${i}" class="isle ${ti===i?'current':''}" aria-label="${th.titleTr}, ${th.title}, ${done} / ${count}, ${got} yıldız">
+      return `<button data-theme="${i}" data-i="${i}" class="isle ${ti===i && done<count?'current':''}" aria-label="${th.titleTr}, ${th.title}, ${done} / ${count}, ${got} yıldız">
         <span class="isleLabel"><em>${i+1}</em><strong>${th.titleTr}</strong>
-        <span class="isleMeter"><span style="width:${100*done/count}%"></span></span>
-        <small>${done===count?'⭐ ':''}${done}/${count}</small></span></button>`;
+        ${done===count?'<span class="isleStars" aria-hidden="true">★<b>★</b>★</span>':done?'<small>'+done+' / '+count+'</small>':''}</span></button>`;
     }).join('')}
-    <button class="dock repeatDock" id="reviewCard">📚 Akıllı Tekrar${rv?' · '+rv.total:''}</button>
+    <button class="dock repeatDock" id="reviewCard">⟳ Akıllı Tekrar${rv?' · '+rv.total:''}</button>
     <div class="reviewNotice" role="status" hidden>Bugün tekrarın yok. Bir tema seçebilirsin!</div>`;
   $('#levels').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
     Sfx.playTap();renderMissions(+b.dataset.i);TTS.say(LEVELS[+b.dataset.i].title);
