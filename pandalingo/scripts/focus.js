@@ -2,6 +2,39 @@
 // Keep the skill-specific queue separate from the whole-word review schedule.
 const Focus = {
   skills:['listen','speak','spell'],
+  // Keep the first encounter at the usual difficulty. Support a retry until
+  // a first-try success restores the normal number of choices.
+  choiceCount(w,skill,normal){
+    const row=Learning.read()[targetKey(w)]?.[skill];
+    return row && ['miss','recovered'].includes(row.last)?Math.min(normal,2):normal;
+  },
+  context(history,day=studyDay()){
+    const models=sentenceSets.flat();
+    const related=new Map([
+      ['Cat',['The cat is on the bed.']],['Bed',['The cat is on the bed.']],
+      ['Book',['The book is in the bag.','Open the book.','Close the book.']],
+      ['Bag',['The book is in the bag.']],['Fish',['The fish is in the bowl.']],
+      ['Mother',['She is my mother.']],['Father',['He is my father.']],
+      ['Mom',['She is my mother.']],['Dad',['He is my father.']]
+    ]);
+    const weakWords=new Set();
+    for(const [key,entry] of Object.entries(history)){
+      if(WORD_INDEX[key] && this.skills.some(skill=>['miss','recovered'].includes(entry[skill]?.last))){
+        weakWords.add(WORD_INDEX[key].w.text);
+      }
+    }
+    const ranked=[];
+    for(const model of models){
+      const [word,,line]=model;
+      const build=history['sentence/'+line]?.build;
+      if(build?.focusDay===day || build?.scoredDay===day && build.last==='first')continue;
+      const keys=[word,...Array.from(related).filter(([,lines])=>lines.includes(line)).map(([k])=>k)];
+      const weak=keys.some(k=>weakWords.has(k));
+      const retry=build?.last==='recovered';
+      if(retry||weak)ranked.push({model,retry,at:build?.at||0});
+    }
+    return ranked.sort((a,b)=>Number(b.retry)-Number(a.retry)||a.at-b.at).slice(0,3).map(x=>x.model);
+  },
   plan(day=studyDay()){
     const history=Learning.read(), schedule=ReviewPlan.load(), candidates=[];
     for(const [key,{w}] of Object.entries(WORD_INDEX)){
@@ -15,7 +48,7 @@ const Focus = {
         if(!weak && (!(due<=day)||row.scoredDay===day))continue;
         if(weak && due>day && schedule[key]?.weak)continue;
         const errors=(row.miss||0)/Math.max(1,(row.first||0)+(row.miss||0));
-        candidates.push({w,key,skill,priority:(row.last==='miss'?4:weak?2:0)+errors,at:row.at||0});
+        candidates.push({w,key,skill,weak,priority:(row.last==='miss'?4:weak?2:0)+errors,at:row.at||0});
       }
     }
     candidates.sort((a,b)=>b.priority-a.priority||a.at-b.at);
@@ -26,7 +59,16 @@ const Focus = {
       if(tasks.length===5)break;
     }
     if(!tasks.length)return null;
-    return {id:'focus',focus:true,review:true,practice:true,sil:false,tasks,words:tasks.map(t=>t.w)};
+    const words=tasks.map(t=>t.w);
+    // Add at most two cross-skill questions without duplicating lesson words.
+    for(const item of tasks.filter(t=>t.weak)){
+      if(tasks.length>=words.length+2)break;
+      const skill=item.skill==='spell'?'listen':'spell';
+      const prior=history[item.key]?.[skill];
+      if((skill==='listen'&&!Access.p.voice)||prior?.focusDay===day)continue;
+      tasks.push({key:item.key,w:item.w,skill});
+    }
+    return {id:'focus',focus:true,review:true,practice:true,sil:false,tasks,words};
   },
   stages(m){
     return this.skills.flatMap((skill,i)=>{
@@ -51,10 +93,7 @@ const Focus = {
   open(){
     const plan=this.plan(),full=reviewMission();
     const history=Learning.read();
-    const sentences=sentenceSets.flat().filter(([, ,line])=>{
-      const row=history['sentence/'+line]?.build;
-      return row?.last==='recovered' && row.focusDay!==studyDay();
-    }).sort((a,b)=>history['sentence/'+a[2]].build.at-history['sentence/'+b[2]].build.at).slice(0,3);
+    const sentences=this.context(history);
     TTS.stop();
     const d=document.createElement('dialog');
     d.id='focusPicker';d.lang='tr';d.setAttribute('aria-labelledby','focusTitle');
@@ -77,7 +116,7 @@ const Focus = {
       }).filter(Boolean).join(' · ');
       add('Sana özel',summary,()=>runMission(plan));
     }
-    if(sentences.length)add('Cümleleri hatırla',sentences.length+' cümle',()=>openSentences(null,sentences));
+    if(sentences.length)add('Cümlede kullan',sentences.length+' cümle',()=>openSentences(null,sentences));
     if(full)add('Tam tekrar',full.words.length+' ifade · Tüm aşamalar',()=>runMission(full));
     if(!d.querySelector('.focusChoices button')){
       const {ti,mi,m}=nextLesson(Store.get());
