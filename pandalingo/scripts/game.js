@@ -1949,8 +1949,15 @@ const Learning = {
     const body=words.sort((a,b)=>priority(b)-priority(a)||latest(b)-latest(a)).map(w=>
       `<tr><th scope="row">${w.text}<small>${w.tr}</small><small class="dueDate">${ReviewPlan.label(w.text)}</small></th>${['listen','speak','spell'].map(skill=>'<td>'+this.summary(all[w.text]?.[skill])+'</td>').join('')}</tr>`).join('');
     dlg.querySelector('tbody').innerHTML=body||'<tr><td colspan="4">İlk dinleme sorusunu yanıtlayınca sonuçların burada görünecek.</td></tr>';
-    dlg.querySelector('p').textContent=(this.temporary?'Kayıt kapalı. Bu oturumdaki sonuçlar gösteriliyor. ':'Bu cihazda '+words.length+' ifade çalışıldı. ')+
-      'Üstte son sonuç, altta ilk denemede doğru sayısı / ölçülen tur sayısı. Atlamalar ayrı gösterilir.';
+    dlg.querySelector('p').textContent=(this.temporary?'Kayıt kapalı. Bu oturumdaki sonuçlar gösteriliyor. ':'')+
+      'Üstte son sonucun, altta ilk denemede doğru sayın / toplam deneme sayın var.';
+    const stars=LEVELS.reduce((sum,th)=>sum+themeStats(th).got,0);
+    const badges=dlg.querySelector('.achievements');
+    badges.replaceChildren();
+    for(const label of ['⭐ '+stars+' yıldız','📚 '+words.length+' ifade','🔁 '+words.filter(priority).length+' tekrar']){
+      const chip=document.createElement('span');
+      chip.textContent=label; badges.append(chip);
+    }
     const retry=dlg.querySelector('#retryVoice');
     const pending=words.filter(w=>['miss','skip'].includes(all[w.text]?.speak?.last))
       .sort((a,b)=>all[a.text].speak.at-all[b.text].speak.at).slice(0,4);
@@ -1968,7 +1975,7 @@ const Learning = {
     $('#backBtn').before(button);
     button.onclick=()=>{Sfx.playTap();this.open();};
     document.body.insertAdjacentHTML('beforeend',`<dialog id="skills" aria-labelledby="skillHeading" lang="tr">
-      <header><strong id="skillHeading">İlerlemem</strong><button type="button" id="retryVoice" hidden></button><button type="button" id="closeSkills">Kapat</button></header><p></p>
+      <header><strong id="skillHeading">İlerlemem</strong><button type="button" id="retryVoice" hidden></button><button type="button" id="closeSkills">Kapat</button></header><div class="achievements"></div><p></p>
       <div class="skillGrid"><table><thead><tr><th>İfade</th><th>Dinleme</th><th>Söyleme</th><th>Harf</th></tr></thead><tbody></tbody></table></div></dialog>`);
     $('#closeSkills').onclick=()=>$('#skills').close();
   }
@@ -2180,8 +2187,8 @@ function openTalk(ti){
   const draw=()=>{
     const [image,question,tr,choices,free]=tasks[i];
     d.innerHTML=`<header>Pandayla konuş · ${i+1}/${tasks.length}<button class="leave">Kapat</button></header>
-      <div class="exchange">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" aria-label="Soruyu tekrar dinle">🔊 ${question}</button><small>${tr}</small></div></div>
-      <div class="replies"></div><p role="status">${free?'Kendi cevabını seç.':'Resme göre cevap seç.'}</p><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button>`;
+      <div class="exchange"><img class="talkPanda" src="img/neo-encourage.webp" alt="">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" aria-label="Soruyu tekrar dinle">🔊 ${question}</button><small>${tr}</small></div></div>
+      <div class="replies"></div><p role="status">${free?'Kendi cevabını seç.':'Soruyu dinle ve cevabı seç.'}</p><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button>`;
     const ask=d.querySelector('.hear'), next=d.querySelector('.advance'), info=d.querySelector('p');
     d.querySelector('.leave').onclick=close;
     ask.onclick=()=>TTS.say(question);
@@ -2345,11 +2352,12 @@ function renderMissions(ti) {
   $('#daily').hidden=true;
   const suggested=nextLesson(Store.get()).m.id;
   const th = LEVELS[ti], best = Store.get().best;
+  $('#map').dataset.theme=ti;
   $('#mapTitle').innerHTML = `${th.icon} ${th.title} <small>${th.titleTr}</small>`;
   $('#backBtn').classList.remove('hide');
   $('#levels').innerHTML = th.missions.map((m, mi) => `
     <button data-theme="${ti}" class="lvl${suggested===m.id?" suggested":""}${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 50}ms">
-      <div class="prev">${m.words.slice(0, 3).map(w => artHTML(w)).join('')}</div>
+      <div class="prev" aria-hidden="true">${artHTML(m.words[0])}</div>
       <b>${m.title}</b><i>${m.titleTr}</i>
       <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
     </button>`).join('');
@@ -2400,10 +2408,11 @@ async function runMission(mission) {
   TTS.stop();
   const t = ++RUN; ReviewPlan.load(); ReviewPlan.attempts.clear(); skippedVoice.clear();
   LEVEL = mission;
+  $('#game').dataset.theme=mission._t ?? 'review';
   const stages = LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
   runStars = 0; $('#starNum').textContent = 0;
   stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
-  $('#stages').innerHTML = stages.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.en}</span></div>`).join('');
+  $('#stages').innerHTML = stages.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.tr}</span></div>`).join('');
   show('game');
   setPose('idle');
   if (LEVEL.review) { bubble('🔁'); await guide('review', 'encourage'); if (!alive(t)) return; }

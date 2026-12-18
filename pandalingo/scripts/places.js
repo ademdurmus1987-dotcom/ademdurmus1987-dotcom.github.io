@@ -38,12 +38,12 @@ const editions = {
  't6-city':'Car:Araba|Bus:Otobüs|Bike:Bisiklet|Park:Park|Zoo:Hayvanat bahçesi'
 };
 const sheets = {
- 't1-name':'- - welcome4', 't1-hello':'- welcome0 welcome1 welcome2 welcome3',
+ 't1-name':'- - vocab4', 't1-hello':'- vocab0 vocab1 vocab2 vocab3',
  't2-things':'schoolkit4 schoolkit5 schoolkit6 schoolkit7 schoolkit8',
  't2-room':'schoolkit9 schoolkit10 schoolkit11 schoolkit12 schoolkit13',
  't2-devices':'schoolkit14 schoolkit15 home15 schoolkit7',
  't2-cmd':'feel10 feel11 feel12 feel13 feel14 feel15',
- 't3-body':'welcome5 welcome6 welcome7 welcome8 welcome9 welcome10',
+ 't3-body':'vocab5 vocab6 vocab7 vocab8 vocab9 vocab10',
  't3-touch':'touch0 touch1 touch2 touch3 touch4 touch5',
  't3-size':'touch9 touch9 touch10 touch10 touch12 touch13',
  't3-feel1':'feel0 feel1 feel2 feel3 feel4','t3-feel2':'feel5 feel6 feel7 feel8 feel9',
@@ -54,7 +54,7 @@ const sheets = {
  't4-toys':'play0 play1 play2 play3 play4 play5','t4-clothes':'play6 play7 play8 play9 play10 play11',
  't5-rooms':'home0 home1 - home2 home3 home4','t5-things':'home5 home6 home7 home8 home9',
  't5-pets':'- - - touch8','t5-inon':'home10 home11 home12 home13 home14',
- 't6-food':'welcome11 welcome12 welcome13 welcome14 welcome15',
+ 't6-food':'vocab11 vocab12 vocab13 vocab14 vocab15',
  't6-fruit':'food0 food1 food2 food3 food4 food5','t6-veg':'food6 food7 food8 food9 food10',
  't6-table':'food11 food12 food13 food14 food15','t6-meals':'schoolkit0 schoolkit1 schoolkit2 schoolkit3',
  't6-nature':'out0 out1 out2 out3 out4','t6-animals':'out5 out6 out7 out8 out9',
@@ -78,7 +78,7 @@ function prepareCards(levels){
    if(m.id==='t3-size') w.scale=[1,.5,1,.5,1,.55][i];
    if(m.id==='t2-morecolors') w.swatch=C[w.text.toLowerCase()];
    if(m.id==='t3-touch' && i>0){
-    w.tile=['welcome',[0,6,7,5,8,9][i]];
+    w.tile=['vocab',[0,6,7,5,8,9][i]];
     w.touch=true;
    }
    if(m.id==='t2-colors') w.swatch=w.color;
@@ -89,6 +89,10 @@ function prepareCards(levels){
  }
 }
 function studioArt(w){
+ if(w.original==='My name is Panda.' || w.tile?.[0]==='vocab' && w.tile[1]===4){
+  const pose=w.original==='My name is Panda.'?'happy':'thinking';
+  return '<img class="model ready" alt="" draggable="false" src="img/neo-'+pose+'.webp">';
+ }
  if(w.tile){
   const [file,n]=w.tile;
   return `<span class="model ready tile${w.touch?" point":""}" style="background-image:url('art/${file}.webp');background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%;transform:scale(${w.scale||1})"></span>`;
