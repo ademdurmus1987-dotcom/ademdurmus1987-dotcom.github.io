@@ -1660,9 +1660,9 @@ async function stageExplore(t) {
 }
 
 /* 2) DİNLE VE BUL — doğru nesneyi pandaya sürükle */
-async function stageFind(t) {
+async function stageFind(t,words=LEVEL.words) {
   hint(Access.p.tap?'Doğru resme dokun 👆':'Dinle ve doğru resmi pandaya sürükle 🐼');
-  const order = shuffle(LEVEL.words);
+  const order = shuffle(words);
   for (let r = 0; r < order.length; r++) {
     if (!alive(t)) return;
     setRounds(r, order.length);
@@ -1722,8 +1722,8 @@ function roundFind(w, t) {
 }
 
 /* 3) SÖYLE — mikrofon (SpeechRecognition) ya da "Dinle ve Tekrar Et" yedeği */
-async function stageSpeak(t) {
-  const queue = LEVEL.words.map(w => ({ w, retry: false }));
+async function stageSpeak(t,words=LEVEL.words) {
+  const queue = words.map(w => ({ w, retry: false }));
   for (let r = 0; r < queue.length; r++) {
     if (!alive(t)) return;
     setRounds(r, queue.length);
@@ -1868,9 +1868,8 @@ function roundSpeak(w, t, isRetry = false) {
 }
 
 /* 4) HARF TAMAMLAMA — eksik harfi balondan boşluğa sürükle */
-async function stageLetters(t) {
+async function stageLetters(t,words=LEVEL.words) {
   hint(Access.p.tap?'Eksik harfe dokun 👆':'Eksik harfi boşluğa sürükle 🎈');
-  const words = LEVEL.words;
   for (let r = 0; r < words.length; r++) {
     if (!alive(t)) return;
     setRounds(r, words.length);
@@ -1998,7 +1997,7 @@ const Learning = {
     }catch{this.temporary=true;}
     return this.session;
   },
-  record(w,skill,result){
+  record(w,skill,result,focused=false){
     if(skill!=='build') ReviewPlan.note(w,skill,result);
     const all=this.read(), item=all[targetKey(w)] ||= {};
     const row=item[skill] ||= {first:0,miss:0,recovered:0,skip:0};
@@ -2011,6 +2010,7 @@ const Learning = {
       }
       row.scoredDay=day;
     }
+    if(focused)row.focusDay=studyDay();
     row[result]++;
     row.last=result;
     row.at=Date.now();
@@ -2224,16 +2224,13 @@ function renderThemes() {
         <span class="isleLabel"><em>${i+1}</em><strong>${th.titleTr}</strong>
         ${done===count?'<span class="isleStars" aria-hidden="true">★<b>★</b>★</span>':done?'<small>'+done+' / '+count+'</small>':''}</span></button>`;
     }).join('')}
-    <button class="dock repeatDock" id="reviewCard">⟳ Akıllı Tekrar${rv?' · '+rv.total:''}</button>
-    <div class="reviewNotice" role="status" hidden>Bugün tekrarın yok. Bir tema seçebilirsin!</div>`;
+    <button class="dock repeatDock" id="reviewCard">⟳ Akıllı Tekrar${rv?' · '+rv.total:''}</button>`;
   $('#levels').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
     Sfx.playTap();renderMissions(+b.dataset.i);TTS.say(LEVELS[+b.dataset.i].title);
   });
   $('#reviewCard').onclick=()=>{
     Sfx.playTap();
-    if(rv)return startReview();
-    const notice=$('.reviewNotice');notice.hidden=false;
-    setTimeout(()=>notice.hidden=true,2500);
+    return startReview();
   };
   $('#levels').scrollTop = 0;
   show('map');
@@ -2498,17 +2495,13 @@ function startLevel(ti, mi) {
   Store.set({lastLesson:m.id});
   return runMission(m);
 }
-function startReview() {
-  const m = reviewMission(); if (!m) return goMap();
-  m._t = null; m._m = null;
-  return runMission(m);
-}
+function startReview(){return Focus.open();}
 async function runMission(mission) {
   TTS.stop();
   const t = ++RUN; ReviewPlan.load(); ReviewPlan.attempts.clear(); skippedVoice.clear();
   LEVEL = mission;
   $('#game').dataset.theme=mission._t ?? 'review';
-  const stages = LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
+  const stages = LEVEL.focus ? Focus.stages(LEVEL) : LEVEL.practice ? [STAGES[2]] : LEVEL.review ? STAGES.slice(1) : STAGES;   // tekrarda Keşif yok
   runStars = 0; $('#starNum').textContent = 0;
   stageEl.innerHTML = ''; hint(''); setRounds(0, 0); hideBubble();
   $('#stages').innerHTML = stages.map((s, i) => `<div class="pill" data-i="${i}"><span class="ic">${s.icon}</span><span class="lbl">${s.tr}</span></div>`).join('');
@@ -2544,11 +2537,15 @@ async function finishLevel(t) {
   $('#done .tr').textContent=skippedVoice.size
     ? (Access.p.mic?'Atlanan ifade: ':'Mikrofonsuz pratik: ')+skippedVoice.size+' · İlerlemem’den tekrar dene'
     : LEVEL.voiceOnly?'Tanınan ifade: '+runStars+' / '+LEVEL.words.length:'Harika iş çıkardın!';
+  if(LEVEL.focus){
+    $('#done h2').textContent='Sana özel';
+    $('#done .tr').textContent=Focus.finish(LEVEL);
+  }
   $('#nextLvlBtn').style.display = LEVEL._t != null && nextOf(LEVEL._t, LEVEL._m) ? '' : 'none';
-  $('#memBtn').style.display = !LEVEL.voiceOnly && LEVEL.words.length >= 4 ? '' : 'none';
+  $('#memBtn').style.display = !LEVEL.focus && !LEVEL.voiceOnly && LEVEL.words.length >= 4 ? '' : 'none';
   Panda.set($('#donePanda'), 'happy');
   show('done');
-  if(LEVEL.voiceOnly && !runStars){Panda.set($('#donePanda'),'encourage');return;}
+  if((LEVEL.focus||LEVEL.voiceOnly) && !runStars){Panda.set($('#donePanda'),'encourage');return;}
   Haptics.play('finish'); Sfx.playFanfare();
   const burst = () => alive(t) && confetti(innerWidth * (.3 + Math.random() * .5), innerHeight * (.25 + Math.random() * .3), 50);
   burst(); setTimeout(burst, 450); setTimeout(burst, 900);

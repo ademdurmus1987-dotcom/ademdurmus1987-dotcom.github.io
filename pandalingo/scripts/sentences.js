@@ -8,12 +8,12 @@ const sentenceSets = [
   [['The cat is on the bed.','Kedi yatağın üstünde.','The cat is on the bed.'],['The fish is in the bowl.','Balık fanusun içinde.','The fish is in the bowl.'],['The book is in the bag.','Kitap çantanın içinde.','The book is in the bag.']],
   [['Apple','Elmaları severim.','I like apples.'],['Milk','Sütü severim.','I like milk.'],['Beans','Biraz fasulyem var.','I have got some beans.']]
 ];
-function openSentences(ti){
+function openSentences(ti,review=null){
   TTS.stop();
   const d=document.createElement('dialog');
   d.id='sentences'; d.lang='tr'; d.setAttribute('aria-label','Cümle kur');
   document.body.append(d);
-  const tasks=shuffle(sentenceSets[ti]);
+  const tasks=shuffle(review||sentenceSets[ti]);
   let turn=0,score=0;
   const close=()=>{TTS.stop(); d.close();d.remove();};
   d.oncancel=e=>{e.preventDefault();close();};
@@ -63,7 +63,7 @@ function openSentences(ti){
       }
       done=true;
       if(!assisted)score++;
-      Learning.record({text:'sentence/'+line},'build',assisted?'recovered':'first');
+      Learning.record({text:'sentence/'+line},'build',assisted?'recovered':'first',!!review);
       paint();get('.answer').textContent=line;Sfx.playSuccess();TTS.say(line);
       note.textContent='Başardın! İlk denemede yardımsız '+score+' / '+(turn+1);
       check.textContent=turn===tasks.length-1?'Bitir':'Sıradaki';
