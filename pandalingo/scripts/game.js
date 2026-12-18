@@ -1622,7 +1622,7 @@ async function stageFind(t) {
 }
 function roundFind(w, t) {
   return new Promise(res => {
-    const pool = LEVEL.review ? WORD_INDEX[w.text].m.words : LEVEL.words;
+    const pool = LEVEL.review ? WORD_INDEX[targetKey(w)].m.words : LEVEL.words;
     const others = shuffle(pool.filter(x => x.text !== w.text)).slice(0, SETTINGS.findOptions - 1);
     const opts = shuffle([w, ...others]);
     stageEl.innerHTML = `<div class="opts">${opts.map((o, i) =>
@@ -1907,10 +1907,24 @@ const Store = {
   save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (_) {} },
 };
 const maxStars = lvl => (lvl.review ? 0 : 1) + lvl.words.length * 3;
+function starLabel(m,best){
+  const possible=maxStars(m);
+  if(Access.p.mic || best>possible-m.words.length)return best+' / '+possible;
+  return best+' / '+(possible-m.words.length)+' · mikrofonsuz';
+}
 
 /** Tekrar havuzunda aynı ifade tek kez yer alır. */
 const WORD_INDEX = {};
-LEVELS.forEach(th => th.missions.forEach(m => m.words.forEach(w => { if (!WORD_INDEX[w.text]) WORD_INDEX[w.text] = { w, m }; })));
+const targetKey=w=>w.reviewKey||w.text;
+LEVELS.forEach(th=>th.missions.forEach(m=>m.words.forEach(w=>{
+  // Keep the original key for pre-V46 scores. Separate later contexts without duplicating credit.
+  if(WORD_INDEX[w.text]){
+    w.reviewKey=m.id+'/'+w.text;
+    w.context=m.titleTr;
+    WORD_INDEX[w.text].w.context=WORD_INDEX[w.text].m.titleTr;
+  }
+  WORD_INDEX[targetKey(w)]={w,m};
+})));
 const oldTargets = new Map(LEVELS.flatMap(t=>t.missions.flatMap(m=>m.words.map(w=>[w.original,w.text]))));
 // Store only counters by curriculum target, never audio or recognized speech.
 const skippedVoice=new Set();
@@ -1925,9 +1939,18 @@ const Learning = {
     return this.session;
   },
   record(w,skill,result){
-    ReviewPlan.note(w,skill,result);
-    const all=this.read(), item=all[w.text] ||= {};
+    if(skill!=='build') ReviewPlan.note(w,skill,result);
+    const all=this.read(), item=all[targetKey(w)] ||= {};
     const row=item[skill] ||= {first:0,miss:0,recovered:0,skip:0};
+    // Only the first scored encounter per skill on a later day counts as recall.
+    if(result!=='skip' && (result!=='recovered'||skill==='build')){
+      const day=studyDay();
+      if(row.scoredDay!=null && day>row.scoredDay){
+        row.recalls=(row.recalls||0)+1;
+        if(result==='first')row.remembered=(row.remembered||0)+1;
+      }
+      row.scoredDay=day;
+    }
     row[result]++;
     row.last=result;
     row.at=Date.now();
@@ -1942,25 +1965,34 @@ const Learning = {
   },
   open(){
     const dlg=$('#skills'), all=this.read();
-    const words=Object.values(WORD_INDEX).map(x=>x.w).filter(w=>all[w.text]||ReviewPlan.load()[w.text]);
-    const latest=w=>Math.max(0,...Object.values(all[w.text]||{}).map(v=>v.at));
+    const words=Object.values(WORD_INDEX).map(x=>x.w).filter(w=>all[targetKey(w)]||ReviewPlan.load()[targetKey(w)]);
+    const latest=w=>Math.max(0,...Object.values(all[targetKey(w)]||{}).map(v=>v.at));
     const today=studyDay(), schedule=ReviewPlan.load();
-    const priority=w=>Number(schedule[w.text]?.due<=today);
+    const priority=w=>Number(schedule[targetKey(w)]?.due<=today);
     const body=words.sort((a,b)=>priority(b)-priority(a)||latest(b)-latest(a)).map(w=>
-      `<tr><th scope="row">${w.text}<small>${w.tr}</small><small class="dueDate">${ReviewPlan.label(w.text)}</small></th>${['listen','speak','spell'].map(skill=>'<td>'+this.summary(all[w.text]?.[skill])+'</td>').join('')}</tr>`).join('');
+      `<tr><th scope="row">${w.text}<small>${w.tr}${w.context?' · '+w.context:''}</small><small class="dueDate">${ReviewPlan.label(targetKey(w))}</small></th>${['listen','speak','spell'].map(skill=>'<td>'+this.summary(all[targetKey(w)]?.[skill])+'</td>').join('')}</tr>`).join('');
     dlg.querySelector('tbody').innerHTML=body||'<tr><td colspan="4">İlk dinleme sorusunu yanıtlayınca sonuçların burada görünecek.</td></tr>';
     dlg.querySelector('p').textContent=(this.temporary?'Kayıt kapalı. Bu oturumdaki sonuçlar gösteriliyor. ':'')+
-      'Üstte son sonucun, altta ilk denemede doğru sayın / toplam deneme sayın var.';
+      'İlk deneme ders sorularını, sonraki günler her becerinin o günkü ilk ölçümünü gösterir. Atlamalar sayılmaz.';
     const stars=LEVELS.reduce((sum,th)=>sum+themeStats(th).got,0);
     const badges=dlg.querySelector('.achievements');
     badges.replaceChildren();
-    for(const label of ['⭐ '+stars+' yıldız','📚 '+words.length+' ifade','🔁 '+words.filter(priority).length+' tekrar']){
+    const skills=words.flatMap(w=>Object.values(all[targetKey(w)]||{}));
+    const built=sentenceSets.flat().map(([, ,line])=>all['sentence/'+line]?.build).filter(Boolean);
+    const sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]||0),0);
+    const ratio=(a,b)=>b?a+' / '+b:'—';
+    const first=sum(skills,'first'), sentences=sum(built,'first');
+    const measured=skills.concat(built);
+    const completed=LEVELS.flatMap(t=>t.missions).filter(m=>Store.get().best[m.id]).length;
+    for(const label of [completed+' ders', 'İlk deneme '+ratio(first,first+sum(skills,'miss')),
+      'Sonraki günlerde '+ratio(sum(measured,'remembered'),sum(measured,'recalls')),
+      'Yardımsız cümle '+ratio(sentences,sentences+sum(built,'recovered')),'⭐ '+stars+' yıldız','📚 '+words.length+' ifade','🔁 '+words.filter(priority).length+' tekrar']){
       const chip=document.createElement('span');
       chip.textContent=label; badges.append(chip);
     }
     const retry=dlg.querySelector('#retryVoice');
-    const pending=words.filter(w=>['miss','skip'].includes(all[w.text]?.speak?.last))
-      .sort((a,b)=>all[a.text].speak.at-all[b.text].speak.at).slice(0,4);
+    const pending=words.filter(w=>['miss','skip'].includes(all[targetKey(w)]?.speak?.last))
+      .sort((a,b)=>all[targetKey(a)].speak.at-all[targetKey(b)].speak.at).slice(0,4);
     retry.hidden=!pending.length;
     retry.textContent='🎤 Tekrar söyle · '+pending.length;
     retry.onclick=()=>{
@@ -2023,30 +2055,30 @@ const ReviewPlan={
   },
   note(w,skill,result){
     if(result==='skip')return;
-    const attempts=this.attempts.get(w.text)||{};
+    const attempts=this.attempts.get(targetKey(w))||{};
     attempts[skill]=attempts[skill]==='miss'?'miss':result;
-    this.attempts.set(w.text,attempts);
+    this.attempts.set(targetKey(w),attempts);
     if(result==='miss'){
       const day=studyDay();
-      this.load()[w.text]={step:0,due:day,weak:true,last:day};
+      this.load()[targetKey(w)]={step:0,due:day,weak:true,last:day};
       this.save();
     }
   },
   complete(m,day=studyDay()){
     const rows=this.load();
     for(const w of m.words){
-      const attempts=this.attempts.get(w.text);
+      const attempts=this.attempts.get(targetKey(w));
       if(!attempts)continue;
-      const prev=rows[w.text];
+      const prev=rows[targetKey(w)];
       const weak=Object.values(attempts).some(r=>r!=='first');
       if(weak){
-        rows[w.text]={step:0,due:day+(m.review?1:0),weak:true,last:day};
+        rows[targetKey(w)]={step:0,due:day+(m.review?1:0),weak:true,last:day};
         continue;
       }
       // A quick replay must not advance the interval twice or delay a scheduled review.
       if(prev && prev.due>day)continue;
       const step=prev && prev.last<day && !prev.weak ? Math.min(prev.step+1,this.gaps.length-1):0;
-      rows[w.text]={step,due:day+this.gaps[step],weak:false,last:day};
+      rows[targetKey(w)]={step,due:day+this.gaps[step],weak:false,last:day};
     }
     this.save();
   },
@@ -2059,7 +2091,7 @@ const ReviewPlan={
   }
 };
 function reviewMission(day=studyDay(),theme=null){
-  const scope=theme==null?null:new Set(LEVELS[theme].missions.flatMap(m=>m.words.map(w=>w.text)));
+  const scope=theme==null?null:new Set(LEVELS[theme].missions.flatMap(m=>m.words.map(targetKey)));
   const due=Object.entries(ReviewPlan.load()).filter(([text,r])=>WORD_INDEX[text] && (!scope || scope.has(text)) && r?.due<=day)
     .sort((a,b)=>Number(b[1].weak)-Number(a[1].weak)||a[1].due-b[1].due);
   const seen=new Set(), words=[];
@@ -2332,10 +2364,13 @@ function renderMissions(ti) {
   document.querySelector('#lessonActions')?.remove();
   if(conversations[ti]){
     const b=document.createElement('button');
-    b.id='startTalk';b.textContent='Pandayla konuş · 3 soru';
+    b.id='startTalk';b.textContent='Pandayla konuş';
     b.onclick=()=>openTalk(ti);
     const actions=document.createElement('div');
     actions.id='lessonActions';actions.append(b);
+    const build=document.createElement('button');
+    build.id='buildSentence';build.textContent='Cümle kur';
+    build.onclick=()=>openSentences(ti);actions.append(build);
     const key=Object.keys(sceneGames).find(k=>sceneGames[k].theme===ti);
     if(key){
       const play=document.createElement('button');
@@ -2363,7 +2398,7 @@ function renderMissions(ti) {
     <button data-theme="${ti}" class="lvl${suggested===m.id?" suggested":""}${best[m.id] ? ' played' : ''}" data-i="${mi}" style="--d:${mi * 50}ms">
       <div class="prev" aria-hidden="true">${artHTML(m.words[0])}</div>
       <b>${m.title}</b><i>${m.titleTr}</i>
-      <div class="best">⭐ ${best[m.id] || 0} / ${maxStars(m)}</div>
+      <div class="best">⭐ ${starLabel(m,best[m.id]||0)}</div>
     </button>`).join('');
   $('#levels').querySelectorAll('.lvl').forEach(b => b.onclick = () => { Sfx.playTap(); startLevel(ti, +b.dataset.i); });
   $('#levels').scrollTop = 0;
