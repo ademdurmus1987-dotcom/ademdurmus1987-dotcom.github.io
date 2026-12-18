@@ -788,8 +788,8 @@ const PV = {
         if (!this.setupGL()) return;
         this.ok = true;
         const n = document.querySelector('.screen.on .panda'); if (n) Panda.set(n, n.dataset.pose || 'idle');
-        for(const k of ['talk','idle','listen','happy','encourage','thinking','celebrate','dance','bye','hello']){
-          if (navigator.connection?.saveData || document.hidden || !this.ok) break;
+        for(const k of ['talk','idle','listen']){
+          if (Access.p.motion || navigator.connection?.saveData || document.hidden || !this.ok) break;
           await this.loadClip(k).catch(()=>{});
           if(k==='talk')PV.startSpeech?.();
         }
@@ -871,13 +871,17 @@ const PV = {
     this.loop();
   },
   /** konuşma: ses çalarken 'talk' klibi (dinleme dışında tüm pozlarda) */
-  talk(on) {
+  talk(on,rate=1) {
+    if(on){
+      this.talkRate=rate;
+      for(const item of [this.cur,this.nxt]) if(item?.name==='talk')item.v.playbackRate=rate;
+    }
     clearTimeout(this.talkOff);
     if (on) { this.talking = true; this.update(); }
     else this.talkOff = setTimeout(() => { this.talking = false; this.update(); }, 85); // kelime araları titremesin
   },
   update() {
-    if(Access.p.motion) return;
+    if(Access.p.motion || document.hidden) return;
     if (!this.ok) {
       const visible=document.querySelector('.screen.on .panda');
       if(visible) Panda.set(visible,visible.dataset.pose || 'idle');
@@ -900,6 +904,7 @@ const PV = {
     const ticket = this.ticket = Symbol(name);
     v.loop = !!this.meta.clips[name].loop;
     v.src = this.urls[name]; v.currentTime = 0;
+    v.playbackRate=name==='talk' ? this.talkRate||1 : 1;
     const fail = () => {
       if (ticket !== this.ticket || this.want !== name || !this.ok || !this.node) return;
       this.ok = false;
@@ -913,7 +918,7 @@ const PV = {
     };
     v.onerror = fail;
     const go = () => {
-      if (!this.ok || this.want !== name || this.ticket !== ticket) return;
+      if (!this.ok || this.want !== name || this.ticket !== ticket || document.hidden || Access.p.motion) { v.pause(); return; }
       if (!this.cur) { this.cur = entry; this.mix = 1; return; }
       this.nxt = entry; this.mixStart = performance.now();
     };
@@ -949,8 +954,17 @@ const PV = {
     gl.uniform1f(this.uMix, m);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   },
-  pause() { this.vids.forEach(v => v.pause()); },
-  resume() { if (!Access.p.motion && this.ok && this.cur && this.node?.closest('.screen.on')) { for (const item of [this.cur,this.nxt]) if (item) item.v.play().catch(() => {}); this.loop(); } },
+  pause() {
+    cancelAnimationFrame(this.raf);this.raf=0;
+    this.vids.forEach(v=>v.pause());
+  },
+  resume() {
+    if(Access.p.motion || !this.ok || !this.node?.closest('.screen.on'))return;
+    if(!this.cur || (this.want!==this.cur.name && !this.nxt))this.want=null;
+    this.update();
+    for(const item of [this.cur,this.nxt]) if(item) item.v.play().catch(()=>{});
+    this.loop();
+  },
 };
 const gamePanda = () => $('#gamePanda');
 const setPose = p => Panda.set(gamePanda(), p);
@@ -1104,7 +1118,12 @@ const Clips = {
   mk() {
     if (this.el) return this.el;
     const el = this.el = new Audio(); el.preload = 'auto';
-    el.addEventListener('playing', () => { if (this.pend && !el.muted) PV.talk(true); });
+    el.addEventListener('playing', () => {
+      if(this.pend && !el.muted && !el.paused) PV.talk(true,el.playbackRate);
+    });
+    for(const type of ['waiting','pause']) el.addEventListener(type,()=>{
+      if(this.pend && (el.paused || el.readyState<3)) PV.talk(false);
+    });
 
     return el;
   },
@@ -1116,12 +1135,26 @@ const Clips = {
   },
   stop() { if (this.pend) this.pend(); if (this.el) { try { this.el.pause(); } catch (_) {} } },
   /** Görevin seslerini arka planda indir: ilk dokunuşta bekleme olmasın */
-  warm(list) {
-    const seen = new Set();
-    list.forEach(([text, tr]) => { const src = this.map[this.key(text, tr)]; if (src && !seen.has(src)) { seen.add(src); fetch(src).catch(() => {}); } });
+  warming:null,
+  stopWarm(){this.warming?.abort();this.warming=null;},
+  warm(list){
+    this.stopWarm();
+    if(!Access.p.voice || document.hidden || navigator.connection?.saveData)return;
+    const controller=this.warming=new AbortController();
+    const queue=[...new Set(list.map(([t,tr])=>this.map[this.key(t,tr)]).filter(Boolean))];
+    const worker=async()=>{
+      while(queue.length && !controller.signal.aborted){
+        const src=queue.shift();
+        try{
+          const r=await fetch(src,{signal:controller.signal,priority:'low'});
+          if(r.ok)await r.arrayBuffer();
+        }catch{}
+      }
+    };
+    return Promise.all([worker(),worker()]);
   },
   /** true: bitti, false: araya başka ses girdi, null: dosya yok/çalınamadı */
-  play(text, tr, isCurrent) {
+  play(text, tr, isCurrent, speed) {
     const src = this.map[this.key(text, tr)];
     if (!src) return Promise.resolve(null);
     const el = this.mk();
@@ -1150,11 +1183,11 @@ const Clips = {
           if (el.currentTime !== last) { last = el.currentTime; still = 0; return; }
           still += 500;
           if (el.paused && kicks < 2 && still >= 500) { kicks++; Debug.log('clip', 'durdu, sürdürülüyor'); el.play().catch(() => {}); }
-          if (still >= 6000) { try { el.pause(); } catch (_) {} fin(isCurrent()); }
+          if (still >= 6000) { try { el.pause(); } catch (_) {} fin(false); }
         }, 500);
       };
       try {
-        el.src = src; Access.audio(el);
+        el.src = src; Access.audio(el); el.playbackRate=speed;
         el.play().catch(e => { Debug.log('clip', 'play hata', e && e.name); if (this.pend === cancel && !started) fin(null); });
       } catch (_) { fin(null); }
     });
@@ -1197,10 +1230,11 @@ const TTS = {
     if (Clips.has(text, opt.tr)) {
       const src=Clips.map[Clips.key(text,opt.tr)];
       // audio/panda/ kayıtları zaten panda sesine dönüştürüldü; tarayıcıda yeniden inceltilmez
-      const shaped=Access.p.speed!==1 || src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
+      const speed=opt.slow?0.7:Access.p.speed;
+      const shaped=speed!==1 || src.startsWith('audio/panda/')?null:await PandaVoice.play(src,()=>id===this.seq).catch(()=>null);
       if(id!==this.seq)return false;
       if(shaped!==null)return shaped;
-      const r = await Clips.play(text, opt.tr, () => id === this.seq).catch(() => null);
+      const r = await Clips.play(text, opt.tr, () => id === this.seq,speed).catch(() => null);
       if (r !== null) return r;
       if (id !== this.seq) return false;
     }
@@ -1208,14 +1242,14 @@ const TTS = {
   },
   speak(text, opt, id) {
     return new Promise(res => {
-      const rate = opt.rate || SETTINGS.rate;
+      const rate = (opt.rate || SETTINGS.rate)*(opt.slow?0.7:Access.p.speed);
       const est = 900 + text.length * 95 / rate;
       if (!this.ok) { opt.onUnavailable?.(); return setTimeout(() => res(id === this.seq), Math.min(est, 1600)); }
 
       const u = new SpeechSynthesisUtterance(text);
       if (opt.tr) { u.lang = 'tr-TR'; if (this.trVoice) u.voice = this.trVoice; }
       else { u.lang = SETTINGS.lang; if (this.voice) u.voice = this.voice; }
-      u.rate = rate*Access.p.speed; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = Access.p.voice/100;
+      u.rate = rate; u.pitch = opt.pitch ?? SETTINGS.pitch; u.volume = Access.p.voice/100;
       let done = false;
       const fin = (failed = false) => {
         if (done) return;
@@ -1228,7 +1262,7 @@ const TTS = {
         res(id === this.seq);
       };
       this.cancelSpeech = () => fin();
-      u.onstart = () => { if (!done && id === this.seq) PV.talk(true); };
+      u.onstart = () => { if (!done && id === this.seq) PV.talk(true,opt.slow?0.7:Access.p.speed); };
       u.onend = () => fin();
       u.onerror = () => fin(true);
       const to = setTimeout(() => { fin(true); speechSynthesis.cancel(); }, est + 2500);
@@ -1243,6 +1277,8 @@ if (TTS.ok) speechSynthesis.onvoiceschanged = () => TTS.pickVoice();
    ===================================================================== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const Mic = {
+  blocked:false,
+  permitted(){return Access.p.mic && !this.blocked && !document.hidden;},
   reason(){return !SR ? 'unsupported' : navigator.onLine === false ? 'offline' : '';},
   usable(){return !this.reason();},
   stop(){this.cancel?.();},
@@ -1250,6 +1286,7 @@ const Mic = {
   // Ses depolanmaz, gönderilmez ve sözcük doğrulaması yerine sayılmaz.
   meter(button,icon){
     this.stop();
+    if(!this.permitted())return Promise.resolve({err:"not-allowed",heard:[]});
     return new Promise(resolve=>{
       let stream,ctx,frame,timeout,closed=false,sound=false;
       const close=(err=null)=>{
@@ -1259,6 +1296,7 @@ const Mic = {
         if(ctx) ctx.close().catch(()=>{});
         this.cancel=null;
         AudioSession.set('playback');
+        if(err==='not-allowed')this.blocked=true;
         resolve({practice:!err,err,sound,heard:[]});
       };
       this.cancel=()=>close('aborted');
@@ -1292,6 +1330,7 @@ const Mic = {
   listen(word,onReady){
     this.stop();
     return new Promise(resolve => {
+      if(!this.permitted())return resolve({ok:false,err:'not-allowed',heard:[]});
       if (!this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
       let rec;
       try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
@@ -1303,12 +1342,13 @@ const Mic = {
       const finish = (err=null, list=heard) => {
         if(finished) return;
         finished=true; clearTimeout(timer); this.cancel=null;
-        rec.onstart=rec.onresult=rec.onend=rec.onerror=null;
+        rec.onstart=rec.onresult=rec.onend=rec.onerror=rec.onnomatch=null;
         try { rec.abort(); } catch (_) {}
         AudioSession.set('playback');
         if (Sfx.ctx && Sfx.ctx.state !== 'running') Sfx.ctx.resume().catch(()=>{});
         const ok = list.length>0 && isMatch(list,word);
-        Debug.log('mic', err||'sonuç', JSON.stringify(list.slice(0,4)), ok?'DOĞRU':'');
+        if(err==='not-allowed'||err==='service-not-allowed')this.blocked=true;
+        Debug.log('mic',err||'sonuç',ok?'DOĞRU':'');
         resolve({ok,heard:list,err:ok?null:(list.length?null:err)});
       };
       this.cancel=()=>finish('aborted',[]);
@@ -1327,8 +1367,13 @@ const Mic = {
         const list=parts.length===1
           ? Array.from(parts[0],v=>v.transcript.trim()).filter(Boolean)
           : [parts.map(r=>r[0].transcript.trim()).join(' ')];
-        if(list.length) finish(null,list);
+        if(!list.length)return;
+        // Do not score uncertain recognition as a child's mistake.
+        const confidence=parts[0][0]?.confidence;
+        if(!isMatch(list,word) && confidence>0 && confidence<0.55)return finish('uncertain',[]);
+        finish(null,list);
       };
+      rec.onnomatch=()=>finish('uncertain',[]);
       rec.onerror=e=>finish(e.error);
       rec.onend=()=>finish('no-speech');
       try { rec.start(); } catch (e) { finish('start-failed'); }
@@ -1344,6 +1389,11 @@ function spokenForm(value) {
     .replace(/\btshirt\b/g,'t shirt')
     .replace(/\bjuly fifteenth\b|\bfifteenth of july\b/g,'fifteen july')
     .replace(/\bi'm\b/g,'i am')
+    .replace(/\b(i|you|we|they)'ve\b/g,'$1 have')
+    .replace(/\b(you|we|they)'re\b/g,'$1 are')
+    .replace(/\bcolour(ed)?\b/g,'color$1')
+    .replace(/\bblonde\b/g,'blond')
+    .replace(/\bmum\b/g,'mom')
     .replace(/\b(it|what|that|where|who|he|she|name)'s\b/g,'$1 is')
     .replace(/\blet's\b/g,'let us')
     .replace(/\bbye[ -]?bye\b/g,'bye bye')
@@ -1446,7 +1496,7 @@ const alive = t => t === RUN;
 async function pandaSay(text, pose = 'idle', opt = {}) {
   setPose(pose);
   if (opt.html !== false) bubble(opt.html || text, opt.kind);
-  return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: SETTINGS.pitch } : {});
+  return TTS.say(opt.speak || text, opt.tr ? { tr: true, rate: 0.95, pitch: SETTINGS.pitch } : {slow:opt.slow});
 }
 /** Yönlendirme cümlesi söyle (GUIDE anahtarı ya da [en,tr]) */
 function guide(key, pose = 'idle', opt = {}) {
@@ -1691,7 +1741,8 @@ function roundSpeak(w, t, isRetry = false) {
       <div class="word${w.text.length > 14 ? ' long' : ''}">${w.text}</div>${SETTINGS.showTurkish && w.tr ? `<div class="tr">${w.tr}</div>` : ''}
       <div class="tries">${'<i></i>'.repeat(SETTINGS.speakTries)}</div>
       <div class="ctrls">
-        <button class="ear" aria-label="Listen">🔊</button>
+        <button class="ear" aria-label="Tekrar dinle"><svg aria-hidden="true" width="60%" viewBox="0 0 32 32"><path fill="white" d="M3 11h6l8-7v24l-8-7H3z"/><path d="M21 10q6 6 0 12M25 6q10 10 0 20" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/></svg></button>
+        <button class="ear slowListen" aria-label="Yavaş dinle" title="Yavaş dinle"><svg aria-hidden="true" width="76%" viewBox="0 0 48 40"><g fill="#246645"><ellipse cx="11" cy="32" rx="5" ry="4"/><ellipse cx="28" cy="32" rx="5" ry="4"/><circle cx="38" cy="19" r="8"/><path d="M29 23l8-6 5 6-11 8z"/></g><circle cx="40" cy="17" r="2" fill="white"/><path d="M3 28a16 18 0 0 1 32 0Z" fill="#177448" stroke="#114733" stroke-width="2"/><path d="M12 13l7 6 7-6m-7 6v9M4 28h30" fill="none" stroke="#ffe387" stroke-width="3" stroke-linecap="round"/></svg></button>
         <button class="mic" aria-label="Mikrofona dokun ve söyle">🎤 Söyle</button>
       </div></div>`;
     const mic = stageEl.querySelector('.mic'), ear = stageEl.querySelector('.ear');
@@ -1701,7 +1752,8 @@ function roundSpeak(w, t, isRetry = false) {
     skip.className = 'skipVoice'; skip.hidden = true; skip.textContent = 'Atla';
     mic.after(skip);
     const errors = {
-      unsupported:'Sesini dene. Otomatik kontrol için Safari veya Chrome’da aç.',
+      uncertain:'Net duyamadım. Tekrar söyle, hakkın duruyor.',
+      unsupported:'Sadece ses düzeyi ölçülebilir. İstersen atla.',
       offline:'Çevrimdışı ses denemesi • Otomatik kontrol kapalı.',
       'not-allowed':'Mikrofon iznini aç ve tekrar dokun.',
       'service-not-allowed':'Konuşma tanıma kapalı. Tarayıcı izinlerini kontrol et.',
@@ -1717,6 +1769,12 @@ function roundSpeak(w, t, isRetry = false) {
       mic.innerHTML = micIcon + '<span>' + (error ? 'Dene' : 'Söyle') + '</span>';
       mic.setAttribute('aria-label','Mikrofona dokun ve söyle');
       skip.hidden = false;
+      if(Mic.blocked && Access.p.mic){
+        mic.hidden=true;skip.textContent='Devam et';
+        hint('Mikrofon kapalı. İzin verdikten sonra Ayarlar’dan tekrar aç.');
+        return;
+      }
+      if(!Mic.usable())mic.setAttribute('aria-label','Yalnızca ses düzeyini ölç');
       if(!Access.p.mic){
         mic.hidden=true; stageEl.querySelector('.tries').hidden=true;
         skip.textContent='Devam et';
@@ -1737,7 +1795,7 @@ function roundSpeak(w, t, isRetry = false) {
       const complete = await pandaSay(w.text, 'encourage');
       if (!alive(t) || finished || mic.classList.contains('listening')) return;
       if (!Access.p.mic || !complete) { busy=false; return; }
-      if (Mic.usable()) {
+      if (Mic.usable() && !Mic.blocked) {
         // Yönerge başladığında dokunulabilir. TTS, dinlemeden önce durur.
         busy = false; mic.classList.add('glow');
         guide('turn', 'encourage', { html: `${w.text} 🗣️` });
@@ -1745,15 +1803,17 @@ function roundSpeak(w, t, isRetry = false) {
         paint(Mic.reason()); busy = false;
       }
     };
-    ear.onclick = async () => {
-      if (finished || mic.classList.contains('listening') || busy) return;
-      Sfx.playTap(); await pandaSay(w.text,'encourage');
+    const replayWord = async slow => {
+      if (finished || !alive(t) || mic.classList.contains('listening') || busy) return;
+      Sfx.playTap(); await pandaSay(w.text,'encourage',{slow});
     };
+    ear.onclick=()=>replayWord(false);
+    stageEl.querySelector('.slowListen').onclick=()=>replayWord(true);
     const hero = stageEl.querySelector('.hero');
     hero.onclick = () => ear.onclick();
     hero.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') hero.click(); };
     mic.onclick = async () => {
-      if(!Access.p.mic) return;
+      if(!Mic.permitted()) return;
       if (finished || !alive(t) || mic.classList.contains('listening') || (busy && tries)) return;
       busy = true; TTS.stop(); Sfx.stop(); skip.hidden = true;
       mic.classList.remove('glow'); mic.classList.add('listening');
@@ -2407,7 +2467,7 @@ function renderMissions(ti) {
   if(recommended) recommended.scrollIntoView({block:'nearest'});
 }
 function goMap() {
-  RUN++; Mic.stop(); Sfx.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
+  RUN++; Clips.stopWarm(); Mic.stop(); Sfx.stop(); TTS.stop(); hideBubble(); $('#stageCard').classList.remove('show'); stageEl.replaceChildren();
   const theme=LEVEL?.theme ?? LEVEL?._t;
   if (theme != null) renderMissions(theme); else renderThemes();
   guideVoice('choose');
@@ -2456,9 +2516,11 @@ async function runMission(mission) {
   setPose('idle');
   if (LEVEL.review) { bubble('🔁'); await guide('review', 'encourage'); if (!alive(t)) return; }
   Clips.ready.then(() => alive(t) && Clips.warm([
-    ...LEVEL.words.flatMap(w => [[w.text], [spellOf(w)], [w.tr, true]]),
-    ...Object.values(GUIDE).flatMap(([en, tr]) => [[en], [tr, true]]),
-    ...PRAISE.en.map(x => [x]), ...PRAISE.tr.map(x => [x, true]),
+    ...LEVEL.words.map(w=>[w.text]),
+    ...Object.values(GUIDE).map(([en,tr])=>guideTr()?[tr,true]:[en]),
+    ...(SETTINGS.sayTurkish?LEVEL.words.map(w=>[w.tr,true]):[]),
+    ...(guideTr()?PRAISE.tr.map(x=>[x,true]):PRAISE.en.map(x=>[x])),
+    ...LEVEL.words.map(w=>[spellOf(w)]),
   ]));
   for (let i = 0; i < stages.length; i++) {
     if (!alive(t)) return;
@@ -2655,8 +2717,9 @@ function startGreeting(){
     if(!visible()){voice.pause();return;}
     note.textContent=original;
     if(PV.node===panda)PV.base='idle';
-    PV.talk(true);
+    PV.talk(!voice.muted,voice.playbackRate);
   };
+  voice.onwaiting=()=>{if(!closed)PV.talk(false);};
   voice.onpause=voice.onended=()=>{pending=false;if(!closed)PV.talk(false);};
   voice.onerror=()=>{if(!closed){PV.talk(false);blocked();}};
   panda.setAttribute('role','button');
@@ -2672,7 +2735,7 @@ function startGreeting(){
     Access.welcome=null;closed=true;clearTimeout(timer);PV.startSpeech=null;
     document.removeEventListener('visibilitychange',hide);
     panda.onclick=panda.onkeydown=null;
-    voice.onplaying=voice.onpause=voice.onended=voice.onerror=null;
+    voice.onwaiting=voice.onplaying=voice.onpause=voice.onended=voice.onerror=null;
     voice.pause();voice.removeAttribute('src');voice.load();
     clearTimeout(PV.talkOff);PV.talking=false;PV.pause();
   };
@@ -2741,7 +2804,7 @@ function init() {
   ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.drag, .scroll')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Mic.stop(); Sfx.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Clips.stopWarm(); Mic.stop(); Sfx.stop(); TTS.stop(); PV.pause(); } else PV.resume(); });
   PV.init();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
