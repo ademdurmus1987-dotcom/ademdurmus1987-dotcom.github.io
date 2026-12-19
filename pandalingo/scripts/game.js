@@ -2240,6 +2240,7 @@ function renderThemes() {
         <span class="isleLabel"><em>${i+1}</em><strong>${th.titleTr}</strong>
         ${done===count?'<span class="isleStars" aria-hidden="true">★<b>★</b>★</span>':done?'<small>'+done+' / '+count+'</small>':''}</span></button>`;
     }).join('')}
+    <button class="dock" id="academyBtn">Akademi</button>
     <button class="dock repeatDock" id="reviewCard">⟳ Akıllı Tekrar${rv?' · '+rv.total:''}</button>`;
   $('#levels').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
     Sfx.playTap();renderMissions(+b.dataset.i);TTS.say(LEVELS[+b.dataset.i].title);
