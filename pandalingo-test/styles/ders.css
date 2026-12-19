@@ -149,5 +149,16 @@
 @keyframes dBurst{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(-6deg);opacity:1}
   30%,80%{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}100%{transform:translate(-50%,-80%) scale(.9) rotate(-6deg);opacity:0}}
 
+@media (orientation:portrait){
+  #ders .dMain{flex-direction:column;padding:0 3vw 1vh}
+  #ders .dWork{order:1;padding-bottom:16vh;justify-content:flex-start;padding-top:2vh}
+  #ders .dCast,#ders .dMain.end .dCast{order:2;width:100%;height:22vh;flex:none;justify-content:flex-start}
+  #ders .dCast .panda{height:100%}
+  #ders .ece{width:auto;height:100%;margin:0}
+  #ders .dCard{width:min(56vw,300px)}
+  #ders .dBubble{margin-left:0;align-self:center}
+  #ders .dSheet{flex-direction:column;align-items:stretch}
+  #ders .dGo,#ders .dCheck{min-width:0;width:100%}
+}
 @media (max-height:520px){#ders .dCast{width:24%}#ders .dWork{gap:1.4vh}}
 @media (prefers-reduced-motion:reduce){#ders .ece *,#ders .dBurst.go{animation:none!important}#ders .dFace{transition:none}}
