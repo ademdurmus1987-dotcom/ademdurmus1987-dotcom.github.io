@@ -27,15 +27,21 @@ function openAcademy(){
   const d=document.createElement('dialog');
   d.id='academy';d.lang='tr';d.setAttribute('aria-label','Panda Akademi');
   document.body.append(d);
-  let seq=0;
-  function stop(){seq++;TTS.stop();}
-  function close(){stop();document.removeEventListener('visibilitychange',pause);d.close();d.remove();}
+  let seq=0,turn=0,mouth;
+  d.classList.toggle('calm',Access.p.motion);
+  function pose(name){
+    const img=d.querySelector('img');
+    if(img)img.src=PANDA_IMAGES[Access.p.motion?'idle':name];
+  }
+  function stop(){seq++;clearInterval(mouth);TTS.stop();}
+  function close(){turn++;stop();document.removeEventListener('visibilitychange',pause);d.close();d.remove();}
   function pause(){if(document.hidden){stop();const img=d.querySelector("img");if(img)img.src=PANDA_IMAGES.idle;}}
   document.addEventListener('visibilitychange',pause);
   d.oncancel=e=>{e.preventDefault();close();};
-  function screen(title,back){
+  function screen(title,back,i=-1){
+    turn++;d.dataset.topic=i;
     stop();
-    d.innerHTML='<header><button>‹ Geri</button><strong>'+title+'</strong><button>Kapat</button></header><section></section>';
+    d.innerHTML='<header><button>‹ Geri</button><strong>'+title+'</strong><button>Kapat</button></header><aside><img src="'+PANDA_IMAGES.idle+'" alt="Panda"></aside><section></section>';
     d.querySelector('button').onclick=back;
     d.querySelector('button:last-child').onclick=close;
     d.scrollTop=0;
@@ -51,26 +57,40 @@ function openAcademy(){
     const area=screen('Panda Akademi',close);
     area.innerHTML='<p>İngilizcesini dinle, birlikte söyle, sonra kendin bul.</p><div class="acGrid"></div>';
     topics.forEach(([title,list,ends],i)=>{
-      button(area.lastChild,'<b>'+['123','🎨','📅','🗓️'][i]+'</b>'+title+'<small>'+count(list)+' / '+list.length+'</small>',()=>levels(i));
+      button(area.lastChild,'<b>'+['🔢','🎨','📅','🗓️'][i]+'</b>'+title+'<small>'+count(list)+' / '+list.length+'</small>',()=>levels(i));
     });
   }
   function levels(i){
-    const [title,list,ends]=topics[i],area=screen(title,home);
+    const [title,list,ends]=topics[i],area=screen(title,home,i);
     area.innerHTML='<p>Her kelimeyi iki kez doğru bul, sonraki grubu aç.</p><div class="acGrid"></div>';
     ends.forEach((end,j)=>{
       const start=ends[j-1]||0,group=list.slice(start,end);
       const locked=count(list.slice(0,start))<start;
       const label=i===1?'Grup '+(j+1):group[0].label+' – '+group.at(-1).label;
-      button(area.lastChild,label+'<small>'+(locked?'🔒':count(group)+' / '+group.length)+'</small>',()=>lesson(i,j,group)).disabled=locked;
+      const complete=group.every(mastered);
+      const card=button(area.lastChild,label+'<small>'+(locked?'🔒':(complete?'⭐ ':'')+count(group)+' / '+group.length)+'</small>',()=>lesson(i,j,group));
+      card.disabled=locked;
+      card.className=locked?'locked':complete?'earned':'current';
     });
     const known=list.filter(mastered);
     if(known.length>=3)button(area,'Karışık tekrar',()=>quiz(i,shuffle(known).slice(0,10),true));
   }
-  const face=w=>(w.color?'<i style="background:#'+w.color+'"></i>':'')+w.label;
+  function face(w){
+    if(w.color)return '<i style="background-color:#'+w.color+'"></i>'+w.label;
+    const day=topics[2][1].indexOf(w),month=topics[3][1].indexOf(w);
+    if(day>=0||month>=0){
+      const season=['❄️','🌸','☀️','🍂'][Math.floor(((month+1)%12)/3)];
+      return '<span class="date">'+(day>=0?day+1:season+' '+(month+1))+'</span>'+w.label;
+    }
+    return '<span class="cube" style="--h:'+([208,150,266,19,335][(+w.label-1)%5])+'">'+w.label+'</span>';
+  }
   async function say(w){
     stop();const id=seq;
     const panda=d.querySelector('img');
-    if(panda&&!Access.p.motion)panda.src=PANDA_IMAGES.speak;
+    if(panda&&!Access.p.motion&&Access.p.voice){
+      pose("speak");let open=true;
+      mouth=setInterval(()=>{open=!open;pose(open?"speak":"idle");},180);
+    }
     const ok=await TTS.say(w.name,{onUnavailable(){
       if(id!==seq||d.querySelector('.acNotice'))return;
       const note=document.createElement('small');
@@ -79,17 +99,18 @@ function openAcademy(){
       d.querySelector('section').append(note);
     }});
     if(seq!==id)return false;
-    if(panda)panda.src=PANDA_IMAGES.idle;
+    clearInterval(mouth);pose("idle");
     return ok;
   }
   function lesson(i,j,group){
-    const area=screen(topics[i][0]+' · '+(j+1),()=>levels(i));
-    area.innerHTML='<div class="acHero"><img alt="Panda" src="'+PANDA_IMAGES.idle+'"><div></div></div><div class="acTiles"></div><footer></footer>';
+    const area=screen(topics[i][0]+' · '+(j+1),()=>levels(i),i);
+    area.innerHTML='<div class="acHero"><div></div></div><div class="acTiles"></div><footer></footer>';
     const tiles=area.querySelector('.acTiles'),foot=area.lastChild,seen=new Set();
     const cards=group.map((w,k)=>button(tiles,face(w),()=>select(k)));
     async function select(k){
       const w=group[k];seen.add(k);
       cards.forEach((b,n)=>b.setAttribute('aria-pressed',String(k===n)));
+      cards[k].classList.add('heard');
       area.querySelector('.acHero div').innerHTML=face(w)+'<b lang="en">'+w.name+'</b><small>Dinle ve sen de söyle.</small>';
       start.disabled=seen.size<group.length;
       start.textContent=start.disabled?'Dinle · '+seen.size+'/'+group.length:'Kendini dene ›';
@@ -108,9 +129,9 @@ function openAcademy(){
     let queue=shuffle(group.filter(w=>review||!mastered(w)));
     if(!queue.length){queue=shuffle(group);review=true;}
     function ask(){
-      const area=screen(topics[i][0],()=>levels(i));
+      const area=screen(topics[i][0],()=>levels(i),i);
       if(!queue.length){
-        area.innerHTML='<p>⭐ Harika! Bu turu tamamladın.</p>';
+        pose('happy');area.innerHTML='<p>⭐ Harika! Bu turu tamamladın.</p>';
         button(area,'Gruplara dön',()=>levels(i));return;
       }
       const w=queue.shift();
@@ -132,7 +153,17 @@ function openAcademy(){
           if(!missed&&!review){scores[w.name]=(scores[w.name]||0)+1;save();}
           if(missed||(!review&&!mastered(w)))queue.push(w);
           info.textContent='✓ '+w.label+' → '+w.name;
-          say(w);button(area,'Devam ›',ask);
+          const token=turn;
+          area.classList.add('success');
+          const next=button(area,'Devam ›',ask);
+          next.className='acNext';
+          say(w).then(()=>{
+            if(token!==turn)return;
+            pose('happy');
+            if(!Access.p.motion)setTimeout(()=>{
+              if(token===turn&&!document.hidden)ask();
+            },850);
+          });
         });
       }
     }
