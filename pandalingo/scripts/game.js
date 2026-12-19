@@ -1373,7 +1373,7 @@ const Mic = {
         if(!list.length)return;
         // Do not score uncertain recognition as a child's mistake.
         const confidence=parts[0][0]?.confidence;
-        if(!isMatch(list,word) && confidence>0 && confidence<0.55)return finish('uncertain',[]);
+        if((word.dialogMatch || !isMatch(list,word)) && confidence>0 && confidence<0.55)return finish('uncertain',[]);
         finish(null,list);
       };
       rec.onnomatch=()=>finish('uncertain',[]);
@@ -2291,34 +2291,44 @@ const conversations=[
 const talkForms={
   'I am fine.':['Fine','I am fine thank you','I am good','Good'],
   'I am happy.':['Happy'],
-  'My name is Panda.':['Panda','I am Panda'],
-  'It is Monday.':['Monday','Today is Monday'],
-  'I am in the library.':['In the library','Library','The library'],
-  'Yes, you can.':['Yes','Come in'],
-  'It is blue.':['Blue'], 'It is a pencil.':['Pencil','A pencil'],
-  'I am seven.':['Seven','I am seven years old','Seven years old'],
-  'It is raining.':['Raining','It is rainy','Rainy'],
-  'It is a hat.':['Hat','A hat'],
-  'She is my mother.':['My mother','My mom','Mom','Mother','She is my mom'],
-  'He is my father.':['My father','My dad','Dad','Father','He is my dad'],
-  'It is blond.':['Blond','His hair is blond'],
-  'On the bed.':['The cat is on the bed','It is on the bed'],
-  'In the bowl.':['The fish is in the bowl','It is in the bowl'],
-  'In the bag.':['The book is in the bag','It is in the bag'],
+  'My name is Panda.':['Panda','I am Panda','You can call me Panda'],
+  'It is Monday.':['Monday','Today is Monday','Today’s Monday'],
+  'I am in the library.':['In the library','Library','The library','I am at the library'],
+  'Yes, you can.':['Yes','Come in','Of course','Sure','Please come in','Yes please come in','Yes of course','Sure come in'],
+  'It is blue.':['Blue','The color is blue'], 'It is a pencil.':['Pencil','A pencil','This is a pencil','That is a pencil'],
+  'I am seven.':['Seven','I am seven years old','Seven years old','I am 7 years old today'],
+  'It is raining.':['Raining','It is rainy','Rainy','The weather is rainy','It is raining today'],
+  'It is a hat.':['Hat','A hat','This is a hat','That is a hat'],
+  'She is my mother.':['My mother','My mom','Mom','Mother','She is my mom','This is my mom','This is my mother'],
+  'He is my father.':['My father','My dad','Dad','Father','He is my dad','This is my dad','This is my father'],
+  'It is blond.':['Blond','His hair is blond','He has blond hair','He has got blond hair'],
+  'On the bed.':['The cat is on the bed','It is on the bed','The cat’s on the bed'],
+  'In the bowl.':['The fish is in the bowl','It is in the bowl','The fish’s in the bowl'],
+  'In the bag.':['The book is in the bag','It is in the bag','The book’s in the bag'],
   'Yes, I do.':['Yes','I do'], 'No, I don’t.':['No','I do not','No I do not',"I don't"],
-  'I have got some beans.':['Beans','Some beans','I have beans','I have got beans']
+  'I have got some beans.':['Beans','Some beans','I have beans','I have got beans','I have some beans']
 };
-function talkAnswer(heard,choices,free){
-  const normalize=s=>spokenForm(s).replace(/\bdont\b/g,"don't");
-  for(const raw of heard){
-    const got=normalize(raw);
-    // Do not let a lower-ranked hypothesis reverse a clear negative or age.
-    if(!free && /\b(no|not|never|don't|can't|isn't|cannot)\b/.test(got))return null;
-    if(choices[0]==='I am seven.' && got.split(' ').some(t=>DIGITS.includes(t)&&t!=='seven'))return null;
-    const match=choices.find(c=>[c,...(talkForms[c]||[])].some(s=>normalize(s)===got));
-    if(match)return free||match===choices[0]?match:null;
+function talkAnswer(heard,choices,free,image){
+  // Only the leading transcript may decide polarity, object, age or location.
+  const got=spokenForm(heard[0]||'').replace(/\b(?:dont|don't)\b/g,'do not');
+  if(!got)return null;
+  const [first,second]=choices;
+  if(free && first==='Yes, I do.'){
+    const item=spokenForm(image);
+    if(['it',item].some(x=>
+      ['i like ','yes i like ','i love ','yes i love ','i really like '].some(prefix=>got===prefix+x)))return first;
+    if(['it',item].some(x=>['i do not like ','no i do not like '].some(prefix=>got===prefix+x)))return second;
   }
-  return null;
+  if(free && first==='I am fine.'){
+    const mood=got.replace(/ (thanks|thank you)( and you)?$/,'').replace(/^i am /,'').replace(/^very /,'');
+    if(['fine','good','great','well','okay','ok','wonderful'].includes(mood))return first;
+    if(['happy'].includes(mood))return second;
+    // A feeling outside the two examples should never highlight a different one.
+    if(['excited','sad','tired','hungry','thirsty','sleepy','sick','angry','not happy','not good'].includes(mood))return 'other';
+  }
+  const match=choices.find(c=>[c,...(talkForms[c]||[])].some(s=>
+    spokenForm(s).replace(/\b(?:dont|don't)\b/g,'do not')===got));
+  return match&&(free||match===first)?match:null;
 }
 function openTalk(ti){
   if(document.getElementById('talk'))return;
@@ -2369,7 +2379,7 @@ function openTalk(ti){
     reveal.onclick=()=>{stop();reset();showChoices();info.textContent='Bir cevap seç.';};
     const response=answer=>{
       if(question==='What is your name?')return 'Nice to meet you.';
-      if(question==='How are you?')return answer==='I am happy.'?'Great job!':'I am fine.';
+      if(question==='How are you?')return answer==='other'?'Thank you.':'Great job!';
       if(question==='Do you like milk?' && answer===choices[0])return 'I like milk.';
       if(question==='Where is the cat?'||question==='Where is the fish?'||question==='Where is the book?')return image;
       return i%2?'Well done!':'Great job!';
@@ -2397,12 +2407,12 @@ function openTalk(ti){
       if(listening||!canSpeak()){reset();showChoices();info.textContent='Dokunarak cevaplayabilirsin.';return;}
       const id=seq;
       listening=true;mic.textContent='Durdur';info.textContent='Mikrofon açılıyor…';pose('listen');
-      const r=await Mic.listen({text:choices[0],dialogMatch:heard=>talkAnswer(heard,choices,free)},()=>{
+      const r=await Mic.listen({text:choices[0],dialogMatch:heard=>talkAnswer(heard,choices,free,image)},()=>{
         if(seq===id)info.textContent='Dinliyorum… Şimdi söyle!';
       }).catch(()=>({err:'start-failed',heard:[]}));
       if(id!==seq||done)return;
       reset();
-      const answer=!r.err&&talkAnswer(r.heard,choices,free);
+      const answer=!r.err&&talkAnswer(r.heard,choices,free,image);
       if(answer)return correct(answer,true);
       showChoices();
       if(r.err||!r.heard.length){
