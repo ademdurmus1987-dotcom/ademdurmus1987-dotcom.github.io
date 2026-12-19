@@ -311,6 +311,8 @@ img{-webkit-user-drag:none}
 
 #rotate{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:linear-gradient(180deg,var(--sky1),var(--sky2));text-align:center;font-size:clamp(22px,5vw,40px);font-weight:600;padding:6vw}
 #rotate .ic{font-size:18vw;animation:turn 2s ease-in-out infinite}
+#rotateBtn{font:inherit;font-weight:700;font-size:clamp(20px,5vw,32px);color:#fff;background:linear-gradient(#5fd068,#2f9e4f);border:0;border-radius:999px;padding:.6em 1.6em;margin-top:2vh;box-shadow:0 6px 0 #237a3c}
+#rotateBtn[hidden]{display:none}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
 
