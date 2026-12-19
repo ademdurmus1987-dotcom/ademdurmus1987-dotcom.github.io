@@ -2357,7 +2357,7 @@ function openTalk(ti){
     const challenge=trained && canSpeak() && !Access.p.tap;
     const role=question==='What is your name?'?'Panda rolündesin.':question==='How old are you?'?'Resimdeki çocuğun yaşını söyle.':'';
     d.innerHTML=`<header>Pandayla konuş · ${i+1}/${tasks.length}<button class="leave">Kapat</button></header>
-      <div class="exchange"><img class="talkPanda" alt="Panda">${artHTML(WORD_INDEX[image].w)}<div><button class="hear" lang="en">${question}</button><small>${tr}</small></div></div>
+      <div class="exchange"><img class="talkPanda" alt="Panda">${image==='My name is Panda.'?'':artHTML(WORD_INDEX[image].w)}<div><button class="hear" lang="en">${question}</button><small>${tr}</small></div></div>
       <div class="replies"></div><p role="status"></p><div class="talkTools"><button class="record"></button><button class="reveal">Seçenekleri göster</button><button class="advance" hidden>${i===tasks.length-1?'Bitir':'Sıradaki'}</button></div>`;
     const el=s=>d.querySelector(s),ask=el('.hear'),next=el('.advance'),info=el('p'),
       mic=el('.record'),reveal=el('.reveal'),list=el('.replies');
