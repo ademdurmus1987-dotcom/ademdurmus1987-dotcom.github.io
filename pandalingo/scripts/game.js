@@ -2982,3 +2982,20 @@ function init() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
 }
 init();
+
+// Telefonda döndürme kilitliyse ekran hiç yatay olmaz: Android'de tam ekran + yatay kilit ile aç
+(() => {
+  const btn = document.getElementById('rotateBtn');
+  const el = document.documentElement;
+  if (!btn || !el.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
+  btn.hidden = false;
+  btn.onclick = async () => {
+    try {
+      if (!document.fullscreenElement) await el.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape');
+    } catch (_) {
+      btn.textContent = 'Ayarlardan otomatik döndürmeyi aç';
+    }
+  };
+})();
+
