@@ -1,6 +1,6 @@
 // PandaLingo — çevrimdışı önbellek (internet yokken de açılır)
-const CACHE = 'pandalingo-v51';
-const CORE = ['./art/scene-0.webp','./art/scene-1.webp','./art/scene-2.webp','./art/scene-3.webp','./art/scene-4.webp','./scripts/focus.js','./scripts/sentences.js','./styles/lessons.css','./scripts/access.js','./styles/access.css','./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
+const CACHE = 'pandalingo-v56';
+const CORE = ['./scripts/brain.js','./styles/brain.css','./art/scene-0.webp','./art/scene-1.webp','./art/scene-2.webp','./art/scene-3.webp','./art/scene-4.webp','./scripts/focus.js','./scripts/sentences.js','./styles/lessons.css','./scripts/access.js','./styles/access.css','./art/wide.webp','./art/welcome.webp','./art/islands.webp','./styles/islands.css','./vid/pl-speak.mp4','./vid/pl-meta.json','./vid/pl-hello.mp4','./vid/pl-idle.mp4','./audio/panda/tr/a0b4d5d163e4.mp3','./art/studio-0.webp','./art/studio-1.webp',
   ...'market supplies closet neighbors vocab food schoolkit play home out family feel touch'.split(' ').map(n=>'./art/'+n+'.webp'),
   './styles/game.css','./styles/places.css','./scripts/game.js','./scripts/places.js',
   ...['pets','school','intro'].flatMap(group=>Array.from({length:6},(_,i)=>'./art/'+group+'-'+i+'.webp')),

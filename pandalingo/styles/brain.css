@@ -1,0 +1,30 @@
+#map.islands #brainLaunch{position:absolute;z-index:4;left:max(1vw,env(safe-area-inset-left));bottom:1%;width:18%;height:30%;display:flex;align-items:flex-end;justify-content:center;touch-action:manipulation}
+#brainLaunch span,#brain button{font:700 clamp(15px,2.35vmin,22px) Fredoka,sans-serif;background:linear-gradient(#238dc8,#074b97);border:2px solid #075491;color:white;box-shadow:inset 0 3px #fff5,0 4px #083965;border-radius:24px;padding:7px 15px}
+#brainLaunch span{background:linear-gradient(#9351da,#5b24a0);border-color:#64319d;box-shadow:inset 0 3px #fff5,0 4px #481783}
+#brain{margin:auto;width:min(94vw,900px);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:clamp(12px,2.8vmin,28px);border:4px solid white;border-radius:30px;background:linear-gradient(#c5efff,#f4fcff 64%);color:#173760;box-shadow:0 10px 38px #0e365e66;text-align:center}
+#brain::backdrop{background:#112c57a8}
+#brain :is(header,nav,section,form,.suggest){display:flex;align-items:center;justify-content:center;gap:clamp(7px,1.3vmin,16px)}
+#brain header{justify-content:space-between;font-size:clamp(20px,4vmin,32px)}
+#brain :is(nav,.suggest){flex-wrap:wrap;margin:1.8vmin auto}
+#brain button{min-height:44px;touch-action:manipulation}
+#brain button:active{transform:scale(.96)}
+#brain nav button,#brain .read{background:white;color:#16456c;border-color:#a2d2e9;box-shadow:0 3px #83b6d3}
+#brain section{margin:2vmin auto;min-height:20dvh}
+#brain section>div{width:74%;border-radius:24px;background:#fff9eb;padding:1.5vmin;box-shadow:0 5px #e4b877}
+#brain img{width:20%;height:25dvh;object-fit:contain;filter:drop-shadow(0 4px 3px #32557045)}
+#brain .read{background:none;border:0;box-shadow:none;font-size:clamp(18px,3.5vmin,30px);padding:0}
+#brain p{font-size:clamp(16px,2.6vmin,23px);margin:.4em 0}
+#brain input{flex:1;width:0;min-width:0;font:500 18px Fredoka,sans-serif;user-select:text;-webkit-user-select:text;border:2px solid #609bb5;border-radius:20px;padding:10px;color:#183253;background:white}
+#brain .send{background:linear-gradient(#15966e,#046141);border-color:#04704c;box-shadow:0 4px #054631}
+#brain small{display:block;margin-top:12px;font-size:14px}
+@media(max-height:480px){
+ #brain{padding:8px 14px}
+ #brain :is(nav,.suggest){margin:9px auto}
+ #brain button{padding:4px 11px}
+ #brain img{height:22dvh}
+ #brain section{margin:6px auto}
+ #brain section>div{padding:3px 9px}
+ #brain p{margin:0 0 3px}
+ #brain small{margin-top:8px}
+}
+@media(max-width:540px){#brain form{flex-wrap:wrap}#brain input{flex:1 0 95%}#brainLaunch span{padding:6px;font-size:13px}}
