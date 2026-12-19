@@ -1,0 +1,26 @@
+#map.islands .repeatDock{left:20%;width:22%}
+#map.islands #progressBtn{left:43%;width:18%}
+#map.islands .bonusDock{left:62%;width:14%}
+#map.islands #academyBtn{left:77%;width:18%;--fill:#94efcd}
+#academy{width:min(92vw,1000px);max-height:91dvh;border:3px solid white;border-radius:5vh;padding:2.5vh 3vw;background:linear-gradient(#d9f5ff,#f7fffa);color:#16395c;text-align:center;font-family:inherit;font-weight:700;line-height:1.25;overflow:auto;overscroll-behavior:contain}
+#academy::backdrop{background:#102f5c99}
+#academy :is(header,footer,.acHero,.acTiles,.acGrid,.acPrompt){display:flex;align-items:center;justify-content:center;gap:1.6vh 1vw;flex-wrap:wrap}
+#academy header{justify-content:space-between;font-size:clamp(16px,3.7vh,32px)}
+#academy section{display:block;margin:2vh auto;font-size:clamp(15px,3vh,26px)}
+#academy button{font:inherit;min-height:42px;line-height:1.15;border-radius:2.8vh;padding:1.4vh 1.6vw;color:#fff;background:linear-gradient(#1683bd,#115792);border:2px solid white;box-shadow:0 .55vh #103e71;cursor:pointer}
+#academy button:active{transform:scale(.96)}
+#academy .acGrid,#academy .acTiles{margin:2.5vh 0;gap:2vh 1vw}
+#academy .acGrid button,#academy .acTiles button{width:31%;min-height:10vh;color:#183458;background:linear-gradient(white,#e3f4ff);box-shadow:0 .6vh #80b4da}
+#academy .acGrid button:has(b){width:44%;min-height:20vh}
+#academy .acHero img{height:23vh;max-width:23vw;object-fit:contain}
+#academy .acHero div{width:53%}
+#academy b,#academy small{display:block}
+#academy b{font-size:clamp(23px,5vh,44px);color:#115792}
+#academy i{display:inline-block;width:1.2em;height:1.2em;vertical-align:middle;border-radius:50%;margin-right:.4em;box-shadow:inset 0 3px 4px #fff6,0 1px 3px #456}
+#academy button:disabled{opacity:.65;cursor:default}
+#academy .acTiles button[aria-pressed=true]{background:#ffe68d;box-shadow:0 .6vh #d68920;opacity:1}
+#academy .acHero+.acTiles button{width:18%;padding-inline:0;font-size:clamp(14px,2.7vh,23px)}
+#academy p{margin:2vh 0}
+@media(max-aspect-ratio:3/2){
+ #academy .acHero+.acTiles button{width:23%}
+}
