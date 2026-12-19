@@ -872,7 +872,7 @@ const PV = {
   },
   /** konuşma: ses çalarken 'talk' klibi (dinleme dışında tüm pozlarda) */
   talk(on,rate=1) {
-    const face=document.querySelector('#talk .talkPanda, #brain img');
+    const face=document.querySelector('#talk .talkPanda');
     if(face && !Access.p.motion && (on || face.getAttribute('src')===PANDA_IMAGES.speak))
       face.src=PANDA_IMAGES[on?'speak':'idle'];
     if(on){
@@ -1334,18 +1334,11 @@ const Mic = {
     this.stop();
     return new Promise(resolve => {
       if(!this.permitted())return resolve({ok:false,err:'not-allowed',heard:[]});
-      if (!word.localLanguage && !this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
+      if (!this.usable()) return resolve({ok:false,err:this.reason(),heard:[]});
       let rec;
       try { rec = new SR(); } catch (e) { return resolve({ok:false,err:'start-failed',heard:[]}); }
       // Çocuk telaffuzu için yalnızca kesinleşmiş sonuçları değerlendir
-      if(word.localLanguage){
-        try{
-          if(!('processLocally' in rec))throw Error();
-          rec.processLocally=true;
-          if(rec.processLocally!==true)throw Error();
-        }catch{return resolve({ok:false,err:'unsupported',heard:[]});}
-      }
-      rec.lang = word.localLanguage||SETTINGS.lang; rec.interimResults = false;
+      rec.lang = SETTINGS.lang; rec.interimResults = false;
       rec.maxAlternatives = 5; rec.continuous = false;
       AudioSession.set('play-and-record');
       let finished=false, timer, heard=[];
@@ -2238,7 +2231,6 @@ function renderThemes() {
   const total=stats.reduce((sum,x)=>sum+x.got,0);
   const {ti}=nextLesson(Store.get());
   $('#levels').innerHTML=`
-    <button id="brainLaunch" aria-label="Panda ile sohbet"><span>Sohbet</span></button>
     <div class="panda" id="islandPanda" data-pose="idle"></div>
     <div class="islandScore" aria-label="${total} yıldız">⭐ ${total}</div>
     ${LEVELS.map((th,i)=>{
@@ -2252,7 +2244,6 @@ function renderThemes() {
   $('#levels').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
     Sfx.playTap();renderMissions(+b.dataset.i);TTS.say(LEVELS[+b.dataset.i].title);
   });
-  $('#brainLaunch').onclick=()=>openBrain();
   $('#reviewCard').onclick=()=>{
     Sfx.playTap();
     return startReview();
