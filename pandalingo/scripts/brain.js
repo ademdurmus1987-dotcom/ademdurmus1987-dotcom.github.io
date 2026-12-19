@@ -19,7 +19,7 @@ function pandaBrain(){
   ].map(([en,tr,forms])=>({en,tr,forms:[en,norm(tr),...forms.split(' ')]}));
   const colors=[['red','kırmızı'],['blue','mavi'],['yellow','sarı'],['green','yeşil'],['pink','pembe'],['purple','mor'],['white','beyaz'],['black','siyah'],['orange','turuncu'],['brown','kahverengi']];
   const feelings=[['happy','mutluyum'],['sad','üzgünüm'],['tired','yorgunum'],['hungry','açım'],['sleepy','uykum var'],['fine','iyiyim']];
-  let topic=null,mode='',step=0,card=null,previous=null,place='';
+  let topic=null,mode='Sohbet',step=0,card=null,previous=null,place='';
   let favorite=null,lastColor=null;
   const places=[['school','okula','okuldayim'],['library','kutuphaneye','kutuphanedeyim'],['zoo','hayvanat bahcesine','hayvanat bahcesindeyim'],['park','parka','parktayim']];
   const out=(en,tr,options=[],say=en)=>({en,tr,options,say});
@@ -27,7 +27,7 @@ function pandaBrain(){
   const yes=s=>/^(yes|evet|yes please|olur|yes i do|i do|yes i did|i did|tamam)$/.test(s);
   const no=s=>/^(no|hayir|no i dont|i dont|no i didnt|i didnt)$/.test(s);
   const article=s=>/^[aeiou]/.test(s)?'an':'a';
-  const menu=['Sohbet','İngilizce','Hikâye','Market','Tekrar'];
+  const menu=['Sohbet','İngilizce','Hikâye','Market','Tekrar','Bilmece'];
   // Only retain references to curated concepts. Never retain the child's wording.
   const memory=new Map(),practice=new Set(),asked=new Set();
   let lastReview=null,game=null,withFriend=false;
@@ -65,11 +65,115 @@ function pandaBrain(){
     return out('Can you say it in English?',(queue.length?'':'Örnek soru · ')+card.tr+' İngilizcede nasıl söylenir?',['İpucu','Cevabı göster']);
   }
   function gameTurn(found){
+    if(activeVisit && step===1)activeVisit.activity='played '+found[0];
     game=found;step=3;topic=null;
     return out('I played '+game[0]+(withFriend?' with my friend':'')+'. Do you like playing '+game[0]+'?',
       'Sen de '+game[1]+' oynamayı sever misin?',['Yes, I do','Hayır','Başka oyun']);
   }
+  // Select a scene by its mixed-radix index. Only the current scene is built.
+  const animals='cat:kedi dog:köpek rabbit:tavşan bird:kuş panda:panda bear:ayı fox:tilki lion:aslan tiger:kaplan monkey:maymun turtle:kaplumbağa duck:ördek frog:kurbağa mouse:fare elephant:fil giraffe:zürafa zebra:zebra horse:at cow:inek goat:keçi'.split(' ').map(x=>x.split(':'));
+  const things='ball:top pencil:kalem book:kitap bag:çanta kite:uçurtma balloon:balon flower:çiçek toy:oyuncak car:araba bike:bisiklet cup:fincan plate:tabak spoon:kaşık bowl:kâse ruler:cetvel crayon:pastel_kalem notebook:defter sock:çorap shoe:ayakkabı button:düğme star:yıldız block:blok marble:bilye drum:davul ribbon:kurdele'.split(' ').map(x=>x.replace('_',' ').split(':'));
+  const sceneCount=animals.length*things.length*colors.length**2*counts.length*2;
+  function puzzleScene(id){
+    const take=a=>{const v=a[id%a.length];id=Math.floor(id/a.length);return v;};
+    const animal=take(animals),thing=take(things),hat=take(colors),paint=take(colors),n=take(counts);
+    const verb=id?'can see':'has',object=thing[0]+(n===counts[0]?'':'s');
+    const line='The '+animal[0]+' in '+article(hat[0])+' '+hat[0]+' hat '+verb+' '+n[0]+' '+paint[0]+' '+object+'.';
+    return {line,animal,thing,hat,paint,n,object};
+  }
+  let scene,question,streak=0,missed=false,sceneId=-1;
+  function puzzle(){
+    const id=Math.floor(Math.random()*sceneCount);
+    sceneId=id===sceneId?(id+1)%sceneCount:id;
+    scene=puzzleScene(sceneId);missed=false;
+    const {animal,thing,hat,paint,n}=scene;
+    const type=streak<2?streak:2+Math.floor(Math.random()*2);
+    const [answer,pool,ask]=[
+      [n,counts,'Kaç tane '+thing[1]+' var?'],
+      [paint,colors,'Nesnenin rengi ne? ('+thing[1]+')'],
+      [hat,colors,'Şapka ne renk?'],
+      [animal,animals,'Şapkayı hangi hayvan takıyor?']
+    ][type];
+    const options=pool.filter(x=>x!==answer);
+    const choices=[answer];
+    while(choices.length<(streak?3:2))choices.push(options.splice(Math.floor(Math.random()*options.length),1)[0]);
+    choices.push(...choices.splice(0,Math.floor(Math.random()*choices.length)));
+    question={answer,ask,choices:choices.map(x=>x[0]),type};
+    return out(scene.line,ask,question.choices);
+  }
+  function solve(s){
+    if(!question)return puzzle();
+    const {answer,ask,choices,type}=question;
+    const attempt=s.replace(/^(it is|its|there are|there is|a|an|the) /,'');
+    const ok=answer.some(x=>norm(x)===attempt)||(type===0&&String(counts.indexOf(answer)+1)===attempt);
+    if(!ok&&!missed){
+      missed=true;
+      return out(scene.line,'İpucu: '+answer[0][0].toUpperCase()+' ile başlıyor. '+ask,choices);
+    }
+    streak=ok&&!missed?streak+1:0;question=null;
+    const label=type===0?String(counts.indexOf(answer)+1):answer[1];
+    return out(answer[0],(ok?'Doğru! ':'Birlikte söyleyelim. ')+answer[0]+' · '+label,['Yeni bilmece','Sohbet']);
+  }
+
+  // At most 30 turns of structured visit facts, never names or audio.
+  let tick=0,activeVisit=null;
+  const visits=[];
+  function visitReply(s,color,item){
+    const when=/\b(dun|yesterday)\b/.test(s)?'yesterday':/\b(bugun|today)\b/.test(s)?'today':'';
+    const target=[['the park','park(a|ta)?'],['school','okul(a|da)?|school'],['the library','kutuphane(ye|de)?|library'],['the zoo','hayvanat bahcesi(ne|nde)?|zoo']]
+      .find(([,pattern])=>new RegExp('\\b('+pattern+')\\b').test(s));
+    const companion=[['mother','annemle|mother|mom|mum'],['father','babamla|father|dad'],['friend','arkadasimla|friend'],['sister','ablamla|sister'],['brother','abimle|brother']]
+      .find(([,pattern])=>new RegExp('\\b('+pattern+')\\b').test(s))?.[0];
+    const recall=/nereye|kiminle|where did i go|who did i go|ne yapmistim|ne yaptim|what did i do|salincak ne renk|colou?r was the swing/.test(s);
+    if(recall){
+      const swing=/salincak|swing/.test(s);
+      const matches=x=>(!when||when===x.when)&&(!target||x.place===target[0])&&
+        (!companion||companion===x.who)&&(!swing||x.color);
+      const v=!when&&!target&&!companion&&activeVisit&&matches(activeVisit)?activeVisit:
+        [...visits].reverse().find(matches);
+      const missing=()=>out('Can you remind me?','Bunu hatırlamıyorum. Birlikte yeniden anlatalım mı?',['Dün annemle parka gittim','Sohbet']);
+      if(!v)return missing();
+      activeVisit=v;v.waiting=false;step=0;topic=null;game=null;
+      if(swing)return v.color?out('The swing was '+v.color[0]+'.','Salıncak '+v.color[1]+' renkti.',['Sohbet','Hikâye']):missing();
+      if(/ne yap|what did/.test(s))return v.activity?out('You '+v.activity+'.','Bunu birlikte anlatmıştık.',['Kiminle gittim?','Sohbet']):missing();
+      if(/kiminle|who did/.test(s)&&!v.who)return missing();
+      return out('You went to '+v.place+(v.who?' with your '+v.who:'')+(v.when?' '+v.when:'')+'.','Hatırladım! Başka ne konuşalım?',['Ne yaptım?','Sohbet']);
+    }
+    if(target && /gitmedim|didnt go|did not go/.test(s)){
+      activeVisit=null;step=0;
+      return out('I didn’t go to '+target[0]+'.','Gitmedim derken “didn’t go” kullanıyoruz.',['Sohbet','Hikâye']);
+    }
+    if(target && /\b(gittim|went)\b/.test(s)){
+      activeVisit={at:tick,when,place:target[0],who:companion};
+      visits.push(activeVisit);topic=null;game=null;withFriend=false;
+      step=target[0]==='the park'?1:2;place=target[0].replace(/^the /,'');
+      return out('I went to '+activeVisit.place+(companion?' with my '+companion:'')+(when?' '+when:'')+'. What did you do?',
+        'Orada ne yaptın?',step===1?['Salıncağa bindim','Arkadaşımla oynadım','Saklambaç']:['Bir kuş gördüm','Kitap gördüm','Sohbet']);
+    }
+    if(!activeVisit)return null;
+    if(companion && /^(annemle|babamla|ablamla|abimle|arkadasimla|with my (mother|father|mom|dad|friend|sister|brother))$/.test(s)){
+      activeVisit.who=companion;
+      return out('I went with my '+companion+'.','Şimdi de orada ne yaptığını anlat.',['Arkadaşımla oynadım','Sohbet']);
+    }
+    if(/salincaga bindim|played on the swing|went on the swing/.test(s)){
+      activeVisit.activity='played on the swing';activeVisit.waiting=true;step=0;
+      return out('I played on the swing. What colour was it?','Salıncak ne renkti?',['Kırmızıydı','Blue','Sarı']);
+    }
+    if(activeVisit.waiting){
+      activeVisit.waiting=false;
+      if(color&&!item){
+        activeVisit.color=color;
+        return out('The swing was '+color[0]+'. Do you like swings?','Salıncak '+color[1]+' renkti. Salıncağı sever misin?',['Evet','Hayır']);
+      }
+    }
+    if(activeVisit.color&&(yes(s)||no(s))&&previous?.en.endsWith('like swings?'))
+      return out(yes(s)?'I like swings.':'I don’t like swings.','Bunu da İngilizce söyleyebildin!',['Nereye gitmiştim?','Sohbet']);
+    return null;
+  }
+
   function start(which){
+    activeVisit=null;
+    if(which==='Bilmece'){mode=which;topic=null;step=0;return puzzle();}
     game=null;withFriend=false;mode=which;topic=null;lastColor=null;step=0;card=null;place='';previous=null;
     if(mode==='Hikâye')return out('Who is in our story?','Hikâyemizin kahramanını seç.',['Kedi','Köpek','Tavşan']);
     if(mode==='Market')return out('Hello! What would you like?','Bir meyve iste. Örneğin “An apple, please.”',['Elma','A banana, please','Armut']);
@@ -80,7 +184,7 @@ function pandaBrain(){
   function reply(raw){
     const s=norm(raw),tokens=s.split(' '),has=k=>(' '+s+' ').includes(' '+norm(k)+' ');
     const item=nouns.find(n=>n.forms.some(k=>tokens.includes(k))||tokens.includes(n.en+'s')||tokens.some(t=>t.startsWith(norm(n.tr))&&/^(lar|ler)(im|imden|in)?$/.test(t.slice(norm(n.tr).length))));
-    const color=colors.find(c=>c.some(has));
+    const color=colors.find(([en,tr])=>has(en)||has(tr)||tokens.some(t=>['ydi','di','ti','ydu','du','tu'].some(end=>t===norm(tr)+end)));
     const emotion=feelings.find(c=>c.some(has));
     const location=places.find(([en,to,at])=>has(en)||has(to)||has(at));
     if(/\b(adres(im)?|telefon(um)?|sifre(m)?|password|address|phone|soyadim)\b/.test(s)||/\d{5}|@/.test(raw))
@@ -91,6 +195,11 @@ function pandaBrain(){
     const switchTo=menu.find(k=>norm(k)===s);
     if(switchTo)return start(switchTo);
     if(/^(bye|goodbye|gorusuruz|hosca kal)$/.test(s))return out('Goodbye!','Görüşürüz!',['Sohbet']);
+    if(mode==='Bilmece')return solve(s);
+    if(mode==='Sohbet'){
+      const answer=visitReply(s,color,item);
+      if(answer)return answer;
+    }
     if(/ne seviyorum|neyi seviyorum|what do i like|favorim ne/.test(s)){
       return favorite?out('You like '+favorite.en+'s!','Senin sevdiğin şey: '+favorite.tr+'.',['Sohbet','Hikâye']):
         out('What do you like?','Henüz bilmiyorum. Neyi seversin?',['I like cats','Elma seviyorum']);
@@ -149,7 +258,8 @@ function pandaBrain(){
     }
     if(step===2 && !topic && item){
       step=0;topic=item;
-      return out('I saw '+article(item.en)+' '+item.en+' at the '+place+'.','Bir '+item.tr+' gördüm. Ne renkti?',['Blue','Sarı','Red']);
+      if(activeVisit)activeVisit.activity='saw '+article(item.en)+' '+item.en;
+      return out('I saw '+article(item.en)+' '+item.en+' at '+(place==='school'?'':'the ')+place+'.','Bir '+item.tr+' gördüm. Ne renkti?',['Blue','Sarı','Red']);
     }
     const found=games.find(g=>g.slice(2).some(has));
     if(found && /sevmiyorum|dont like|do not like|oynamadim|didnt play|did not play/.test(s)){
@@ -185,6 +295,7 @@ function pandaBrain(){
         step=0;return out('I didn’t play.','Oyun oynamadım. Başka bir konu seçelim mi?',['Hikâye','Market']);
       }
       withFriend=has('arkadasimla')||has('friend');
+      if(activeVisit)activeVisit.activity=withFriend?'played with your friend':'played at the park';
       return out((withFriend?'I played with my friend.':'I played at the park.')+' What did you play?',
         'Ne oynadın?',['Saklambaç','Football','Yakalamaca']);
     }
@@ -251,7 +362,12 @@ function pandaBrain(){
     if(entry)return out(entry.text,entry.tr,['İngilizce','Hikâye']);
     return out('Can you tell me more?','Tam anlayamadım. Bir kelimeyle tekrar anlatır mısın?',['Kedim','Parka gittim','Market']);
   }
-  return {menu,start:m=>previous=start(m),reply:s=>previous=reply(s)};
+  return {menu,start:m=>previous=start(m),reply:s=>{
+    tick++;
+    while(visits.length && tick-visits[0].at>=30)visits.shift();
+    if(activeVisit && !visits.includes(activeVisit))activeVisit=null;
+    return previous=reply(s);
+  }};
 }
 
 function openBrain(){
