@@ -171,7 +171,65 @@ function pandaBrain(){
     return null;
   }
 
+  // Coach only recognised sentence patterns. Don't mark a change of subject wrong.
+  let coaching=null, reviewMisses=0;
+  const needsHelp=s=>/^(bilmiyorum|anlamadim|yardim|ipucu|neden|why|help|i dont know|im not sure|cevabi goster|ornek)$/.test(s);
+  function promptFor(c){
+    const {item,rule,n,paint}=c;
+    const count=counts[n-1][0], prefix=paint?paint[0]+' ':'';
+    const end=rule==='plural'?item.en+'s':article(prefix+item.en);
+    const line='I have '+describe(item,n,paint)+'.';
+    const blank=rule==='plural'?'I have '+count+' '+prefix+item.en+'_.':'I have ___ '+prefix+item.en+'.';
+    const model=rule==='plural'?count+' '+prefix+end:end+' '+prefix+item.en;
+    return {line,end,blank,model};
+  }
+  function scaffold(c){
+    const {line,end,blank,model}=promptFor(c);
+    const plural=c.rule==='plural';
+    const explain=plural?'Birden fazla '+c.item.tr+' var. “'+c.item.en+'” sonuna s ekle.':
+      'Sonraki kelime '+(end==='an'?'sesli':'sessiz')+' bir sesle başlıyor. Önüne “'+end+'” gelir.';
+    if(c.level===0)return out(blank,c.transfer?'Şimdi başka bir kelimeyle dene.':
+      plural?'Sayı doğru. Birden fazla olduğunda kelimenin sonuna ne ekleriz?':'Sonraki kelimenin ilk sesine dikkat et. “a” mı, “an” mı?',
+      ['İpucu','Cevabı göster','Sohbet'],plural?'How many?':'Listen!');
+    if(c.level===1){
+      const choices=plural?[c.item.en,end]:['a','an'];
+      if(Math.random()<.5)choices.reverse();
+      return out(blank,explain,choices.concat('Cevabı göster'),model);
+    }
+    return out(line,'Birlikte söyleyelim. '+explain,[line,'Sohbet']);
+  }
+  function coach(s,item,color,tokens){
+    if(coaching){
+      const c=coaching,{line,end,model}=promptFor(c);
+      if([norm(line),norm(end),norm(model)].includes(s)||c.rule==='plural'&&s==='s'){
+        coaching=null;
+        if(c.transfer)return out(line,'Kuralı başka bir kelimede de kullandın!',['Sohbet','Bilmece','Tekrar']);
+        topic=c.item;lastColor=c.paint;memory.set(topic,{n:c.n,color:c.paint});
+        coaching={...c,level:0,transfer:true,paint:null,
+          item:nouns.find(w=>w.en===(c.rule==='plural'?(c.item.en==='book'?'ball':'book'):
+            (end==='a'?'apple':'pencil'))),n:c.rule==='plural'?(c.n===3?2:3):1};
+        return out(line,'Doğru! Şimdi aynı kuralı başka bir kelimeyle deneyelim.',['Dene','Sohbet']);
+      }
+      if(s==='dene')return scaffold(c);
+      if(needsHelp(s)||s==='a'||s==='an'||s===c.item.en||s===c.item.en+'s'||
+        (item===c.item&&/^i have /.test(s)&&amount(tokens,item)===c.n&&color===c.paint)){
+        c.level=s==='cevabi goster'?2:Math.min(2,c.level+1);
+        return scaffold(c);
+      }
+      coaching=null;
+    }
+    if(!item||!s.startsWith('i have '))return null;
+    const n=amount(tokens,item)||1;
+    const suffix=(color?color[0]+' ':'')+item.en;
+    const plural=n>1&&s==='i have '+counts[n-1][0]+' '+suffix;
+    const wrongArticle=n===1&&s==='i have '+(article(suffix)==='a'?'an':'a')+' '+suffix;
+    if(!plural&&!wrongArticle)return null;
+    coaching={item,paint:color||null,n,rule:plural?'plural':'article',level:0};
+    return scaffold(coaching);
+  }
+
   function start(which){
+    coaching=null;reviewMisses=0;
     activeVisit=null;
     if(which==='Bilmece'){mode=which;topic=null;step=0;return puzzle();}
     game=null;withFriend=false;mode=which;topic=null;lastColor=null;step=0;card=null;place='';previous=null;
@@ -197,6 +255,8 @@ function pandaBrain(){
     if(/^(bye|goodbye|gorusuruz|hosca kal)$/.test(s))return out('Goodbye!','Görüşürüz!',['Sohbet']);
     if(mode==='Bilmece')return solve(s);
     if(mode==='Sohbet'){
+      const lesson=coach(s,item,color||null,tokens);
+      if(lesson)return lesson;
       const answer=visitReply(s,color,item);
       if(answer)return answer;
     }
@@ -205,14 +265,25 @@ function pandaBrain(){
         out('What do you like?','Henüz bilmiyorum. Neyi seversin?',['I like cats','Elma seviyorum']);
     }
     if(mode==='Tekrar'){
-      if(s==='ipucu'||s==='cevabi goster')practice.add(card);
-      if(s==='ipucu')return out('Try again!','İlk harf: '+card.text[0]+' · '+card.tr,['Cevabı göster']);
-      if(s!=='cevabi goster' && norm(card.text)!==s && !isMatch([raw],card)){
-        practice.add(card);
-        return out('Try again!','Bir kez daha dene. '+card.tr,['İpucu','Cevabı göster']);
+      const show=s==='cevabi goster';
+      if(!show && !needsHelp(s) && (norm(card.text)===s||isMatch([raw],card))){
+        practice.delete(card);
+        const model=sentenceSets.flat().find(([word,,line])=>word===card.text && line!==card.text);
+        return out(model?.[2]||card.text,model?'Doğru! Cümlede dinle: '+model[1]:'Doğru! '+card.tr,['Tekrar','Sohbet']);
       }
-      if(s!=='cevabi goster')practice.delete(card);
-      return out(card.text,(s==='cevabi goster'?'Birlikte söyleyelim. ':'Doğru! ')+card.tr,['Tekrar','Sohbet']);
+      practice.add(card);
+      const given=lex.get(s);
+      if(show||++reviewMisses>=3)return out(card.text,'Birlikte söyleyelim. '+card.tr,['Tekrar','Sohbet']);
+      const clue=card.text[0].toUpperCase();
+      if(reviewMisses===1){
+        const contrast=given&&given!==card?given.text+' “'+given.tr+'” demek. ':'';
+        return out('Try again!',contrast+'“'+card.tr+'” için ilk harf '+clue+'.',['İpucu','Cevabı göster']);
+      }
+      const other=given&&given!==card?given:words.find(w=>w.text!==card.text&&w.tr!==card.tr&&w.text.length<14);
+      if(!other)return out(card.text,card.tr,['Tekrar','Sohbet']);
+      const options=[card.text,other.text];
+      if(Math.random()<.5)options.reverse();
+      return out('Which one?',card.tr+' hangisi?',options.concat('Cevabı göster'));
     }
     if(mode==='Hikâye'){
       if(!step){
