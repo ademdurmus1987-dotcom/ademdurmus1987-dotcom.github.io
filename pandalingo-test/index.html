@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>PandaLingo</title>
+
+<!-- PWA / iPad "Ana Ekrana Ekle" -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PandaLingo">
+<meta name="application-name" content="PandaLingo">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles/game.css">
+<link rel="stylesheet" href="styles/places.css">
+<link rel="stylesheet" href="styles/islands.css">
+<link rel="stylesheet" href="styles/academy.css">
+<link rel="stylesheet" href="styles/access.css">
+<link rel="stylesheet" href="styles/lessons.css">
+<link rel="stylesheet" href="styles/ders.css">
+</head>
+<body>
+
+<div id="scene" aria-hidden="true">
+  <svg viewBox="0 0 1000 200" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeedc"/><stop offset="1" stop-color="#b3e2c6"/></linearGradient>
+      <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e39a"/><stop offset="1" stop-color="#84d17c"/></linearGradient>
+      <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd474"/><stop offset="1" stop-color="#5dbb5e"/></linearGradient>
+    </defs>
+    <path d="M0 112 C120 62 250 70 360 102 C470 134 560 58 700 66 C830 74 905 104 1000 92 V200 H0Z" fill="url(#gFar)"/>
+    <path d="M0 146 C150 108 265 118 385 138 C520 160 625 116 760 122 C880 128 950 140 1000 134 V200 H0Z" fill="url(#gMid)"/>
+    <path d="M0 162 C260 150 740 150 1000 162 V200 H0Z" fill="url(#gGround)"/>
+    <path d="M0 162 C260 150 740 150 1000 162" fill="none" stroke="#b6f0a4" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="bush" style="left:-2vw;--w:17vw"><i></i><i></i><i></i></div>
+  <div class="bush" style="left:13vw;--w:9vw;bottom:6.5dvh"><i></i><i></i><i></i></div>
+  <div class="bush" style="right:-3vw;--w:19vw"><i></i><i></i><i></i></div>
+  <div class="bush" style="right:15vw;--w:8vw;bottom:6.8dvh"><i></i><i></i><i></i></div>
+</div>
+<div class="cloud" style="top:7vh;width:16vw;height:5vw;animation-duration:70s"></div>
+<div class="cloud" style="top:22vh;width:11vw;height:3.4vw;animation-duration:95s;animation-delay:-40s"></div>
+
+<!-- GİRİŞ -->
+<section lang="tr" id="start" class="screen on">
+  <div class="panda" id="startPanda" data-pose="idle"></div>
+  <div>
+    <h1 class="logo" aria-label="PandaLingo"></h1>
+    <p class="sub">Hadi İngilizce öğrenelim!<br><small>2. sınıf</small></p>
+    <button class="big-btn" id="playBtn" aria-label="Oyna"><span aria-hidden="true" class="playTriangle"></span>OYNA</button>
+    <p class="note">🔊 Sesi aç · Konuşma etkinliğinde mikrofon izni istenebilir.</p>
+  </div>
+</section>
+
+<!-- SEVİYE SEÇİMİ -->
+<section id="map" class="screen">
+  <div class="map-head">
+    <button class="round-btn" id="backBtn" aria-label="Geri">⬅️</button>
+    <h2 id="mapTitle"></h2>
+    <div class="mapTools"><button class="round-btn mute-btn" aria-label="Ses efektleri">🔔</button></div>
+  </div>
+  <div id="daily" hidden>
+    <span class="goalMark" aria-hidden="true"></span>
+    <div><b></b><small></small></div>
+    <button class="pill-btn" type="button"></button>
+  </div>
+  <div class="levels scroll" id="levels"></div>
+</section>
+
+<!-- OYUN -->
+<section id="game" class="screen">
+  <header id="hud">
+    <div class="hgroup"><button class="round-btn" id="homeBtn" aria-label="Ana menü">🏠</button><button class="round-btn mute-btn" aria-label="Ses efektleri">🔔</button></div>
+    <div id="stages"></div>
+    <div id="starBox"><span>⭐</span><span id="starNum">0</span></div>
+  </header>
+  <main id="play">
+    <div id="pandaZone">
+      <div id="bubble"></div>
+      <div class="panda" id="gamePanda" data-pose="idle"></div>
+    </div>
+    <div id="area">
+      <div id="rounds"></div>
+      <div id="stage"></div>
+    </div>
+    <div id="stageCard"><div class="box"><div class="ic"></div><b></b><i></i></div></div>
+  </main>
+  <footer id="band"><div id="hint" role="status"></div></footer>
+</section>
+
+<!-- BİTİŞ -->
+<section id="done" class="screen">
+  <div class="panda" id="donePanda" data-pose="happy"></div>
+  <div>
+    <h2>You did it!</h2>
+    <p class="tr">Harika iş çıkardın!</p>
+    <div class="got">⭐ <span id="doneStars">0</span></div>
+    <div class="row">
+      <button class="pill-btn go" id="memBtn">🃏 Bonus</button>
+      <button class="pill-btn" id="againBtn">🔁 Tekrar</button>
+      <button class="pill-btn go" id="nextLvlBtn">▶ Sıradaki</button>
+      <button class="pill-btn" id="mapBtn">🏠</button>
+    </div>
+  </div>
+</section>
+
+
+<div id="rotate"><div class="ic">📱</div>Cihazını yan çevir<br><small>Please turn your device sideways</small></div>
+<div id="fx"></div>
+
+<script src="scripts/places.js"></script>
+<script src="scripts/access.js"></script>
+<script src="scripts/sentences.js"></script>
+<script src="scripts/focus.js"></script>
+<script src="scripts/academy.js"></script>
+<script src="scripts/game.js"></script>
+<script src="scripts/ders.js"></script>
+</body>
+</html>

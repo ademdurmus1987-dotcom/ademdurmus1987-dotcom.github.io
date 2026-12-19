@@ -1,0 +1,5 @@
+Ses efektleri: Kenney (www.kenney.nl), CC0 1.0 — kamu malı, atıf gerekmez.
+- Interface Sounds: drop_002 (tap), drop_003 (tap2), maximize_006 (lift), minimize_008 (settle),
+  confirmation_002 (reward), glass_001 (star), question_002 (again), select_005 (flip)
+- Music Jingles: jingles_STEEL10 (win)
+Kaynak: https://opengameart.org/content/interface-sounds , https://opengameart.org/content/85-short-music-jingles
