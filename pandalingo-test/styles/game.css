@@ -314,7 +314,10 @@ img{-webkit-user-drag:none}
 #rotateBtn{font:inherit;font-weight:700;font-size:clamp(20px,5vw,32px);color:#fff;background:linear-gradient(#5fd068,#2f9e4f);border:0;border-radius:999px;padding:.6em 1.6em;margin-top:2vh;box-shadow:0 6px 0 #237a3c}
 #rotateBtn[hidden]{display:none}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-/* Telefon dik tutulsa da oyun açılır (döndürme kilitli cihazlar için uyarı ekranı kapatıldı) */
+/* Oyun yatay düzende tasarlandı: telefon dik tutulursa yan çevirme ekranı çıkar */
+@media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
+#rotate .lockTip{font-size:.6em;font-weight:500;max-width:30em;opacity:.85}
+#rotate .lockTip[hidden]{display:none}
 
 
 /* =========================================================

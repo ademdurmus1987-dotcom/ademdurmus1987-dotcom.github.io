@@ -1407,17 +1407,102 @@ function spokenForm(value) {
 // Tanıyıcının sık karıştırdığı eş sesli sözcükler aynı sayılır (sözcük sırası yine korunur)
 const SAME_SOUND = {to:'two',too:'two',for:'four',fore:'four',ate:'eight',won:'one',read:'red',sea:'see',pair:'pear',
   write:'right',know:'no',be:'bee',high:'hi',deer:'dear',sun:'son',meat:'meet',tale:'tail',flour:'flower',hour:'our',
-  there:'their',hear:'here',wear:'where',whole:'hole',night:'knight',by:'bye',buy:'bye'};
+  r:'are',u:'you',ya:'you',there:'their',hear:'here',wear:'where',whole:'hole',night:'knight',by:'bye',buy:'bye'};
 const soundWords = value => spokenForm(value).split(' ').filter(Boolean).map(w => SAME_SOUND[w] || w);
+// Çocuk telaffuzu esnek kontrol edilir: tanıyıcı "good" yerine "could", "hello" yerine "hallo"
+// yazsa da sözcük sesçe yakınsa doğru sayılır. Olumsuzluk sözcükleri ise hep birebir aranır.
+const STRICT_WORDS = new Set(['not','no','never','dont','doesnt','isnt','arent','cant','wont','didnt']);
+const POLITE = new Set(['please','thanks','thank','you','panda','teacher','miss','sir']);
+const ARTICLES = new Set(['a','an','the','um','uh','oh','ah','er','okay','ok','say','its']);
+function editDistance(a,b){
+  if(a===b)return 0;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];
+    for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[b.length];
+}
+// Kabaca sesçil anahtar: ötümlü/ötümsüz ünsüzler birleşir, ünlüler (ilk harf hariç) düşer
+function soundKey(w){
+  let k=w.replace(/'/g,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|c|q/g,'k').replace(/x/g,'ks')
+    .replace(/b/g,'p').replace(/d/g,'t').replace(/g/g,'k').replace(/v/g,'f').replace(/z/g,'s');
+  k=k[0]+k.slice(1).replace(/[aeiouyhw]/g,'');
+  return k.replace(/(.)\1+/g,'$1');
+}
+function closeWord(want,said){
+  if(want===said)return true;
+  const plain=w=>w.replace(/'/g,'');
+  if(plain(want)===plain(said))return true;
+  if(STRICT_WORDS.has(plain(want))||STRICT_WORDS.has(plain(said)))return false;
+  const a=soundKey(want), b=soundKey(said), d=editDistance(want,said);
+  if(want.length>=4 && d<=1)return true;
+  if(want.length>=7 && d<=2)return true;
+  if(a===b && a.length>=2 && d<=Math.ceil(want.length/2))return true;
+  if(want.length>=4 && a.length>=2 && b.length>=2 && editDistance(a,b)<=1 && d<=Math.ceil(want.length*.75))return true;
+  return false;
+}
+// Beklenen sözcükleri sırasıyla söylenenlerde arar (birebir=2 puan, yakın=1 puan)
+function alignWords(expected,got){
+  const n=expected.length,m=got.length;
+  const w=(i,j)=>expected[i]===got[j]||expected[i].replace(/'/g,'')===got[j].replace(/'/g,'')?2:closeWord(expected[i],got[j])?1:0;
+  const T=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    const k=w(i-1,j-1);
+    T[i][j]=Math.max(T[i-1][j],T[i][j-1],k?T[i-1][j-1]+k:0);
+  }
+  const hit=new Array(n).fill(0), used=[];
+  for(let i=n,j=m;i>0&&j>0;){
+    const k=w(i-1,j-1);
+    if(k&&T[i][j]===T[i-1][j-1]+k){hit[i-1]=k;used.unshift(j-1);i--;j--;}
+    else if(T[i-1][j]>=T[i][j-1])i--; else j--;
+  }
+  // Eşleşen sözcüklerin arasına giren fazladan sözcükler ("how OLD are you") anlamı değiştirir
+  const inside=used.length?used[used.length-1]-used[0]+1-used.length:0;
+  // Fazladan sözcük yalnızca tekrar ("hello hello") ya da nezaket sözcüğü olabilir; başka sözcük anlamı değiştirir
+  const odd=got.filter((g,j)=>!used.includes(j)&&!expected.includes(g)&&!POLITE.has(g)).length;
+  return {hit,inside,odd,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
+}
+const strictIn=list=>list.filter(w=>STRICT_WORDS.has(w.replace(/'/g,''))).join(' ');
+// Söylenen ifade bu hedefe uyuyor mu? Uyuyorsa ne kadar iyi (yüksek = daha iyi)
+const bare=list=>{const r=list.filter(w=>!ARTICLES.has(w));return r.length?r:list;};
+function fitScore(expected,got){
+  expected=bare(expected); got=bare(got);
+  if(strictIn(got)!==strictIn(expected))return 0;
+  if(got.length>expected.length+3)return 0;
+  const {hit,inside,odd,exact,extraWords}=alignWords(expected,got);
+  const missed=hit.filter(h=>!h).length;
+  if(expected.some((w,i)=>!hit[i]&&STRICT_WORDS.has(w.replace(/'/g,''))))return 0;
+  const allowed=expected.length>=4?Math.floor(expected.length/4):0;
+  if(missed>allowed||inside>missed||odd>missed)return 0;
+  return 1+exact/expected.length-extraWords*.01;
+}
+let matchVocab=null;
+function knownPhrases(word){
+  if(!matchVocab){
+    matchVocab=new Map();
+    try{LEVELS.forEach(th=>th.missions.forEach(m=>m.words.forEach(w=>{const k=soundWords(w.text);if(k.length)matchVocab.set(k.join(' '),k);})));}catch(_){}
+  }
+  const list=[...matchVocab.values()];
+  (word.vocab||[]).forEach(v=>{const k=soundWords(v);if(k.length)list.push(k);});
+  return list;
+}
 function isMatch(transcripts,word) {
   if(word.dialogMatch)return !!word.dialogMatch(transcripts);
   const expected=soundWords(word.text);
   if (!expected.length) return false;
   const extra = expected.length === 1 ? (word.sounds || []).map(s => soundWords(s).join(' ')) : [];
+  const target=expected.join(' ');
   return transcripts.some(t => {
     const got=soundWords(t);
-    if(got.length===expected.length+1 && ['a','an','the'].includes(got[0])) got.shift();
-    return got.length>0 && (got.join(' ')===expected.join(' ') || extra.includes(got.join(' ')));
+    if(!got.length)return false;
+    const said=got.join(' ');
+    if(said===target || bare(got).join(' ')===bare(expected).join(' ') || extra.includes(said) || extra.some(x=>got.includes(x)))return true;
+    const mine=fitScore(expected,got);
+    if(!mine)return false;
+    // Oyunda söylenen ifadeye DAHA iyi uyan başka bir kelime/cümle varsa ("blue ball" ≠ "blue bag") doğru sayma
+    return !knownPhrases(word).some(k=>k.join(' ')!==target && fitScore(k,got)>mine);
   });
 }
 
@@ -2329,7 +2414,10 @@ function talkAnswer(heard,choices,free,image){
   }
   const match=choices.find(c=>[c,...(talkForms[c]||[])].some(s=>
     spokenForm(s).replace(/\b(?:dont|don't)\b/g,'do not')===got));
-  return match&&(free||match===first)?match:null;
+  // Birebir uymadıysa çocuk telaffuzuna esnek bak; seçenekler birbiriyle yarışır (en yakın olan seçilir)
+  const forms=choices.flatMap(c=>[c,...(talkForms[c]||[])]);
+  const near=match||choices.find(c=>[c,...(talkForms[c]||[])].some(s=>isMatch([heard[0]],{text:s,vocab:forms})));
+  return near&&(free||near===first)?near:null;
 }
 function openTalk(ti){
   if(document.getElementById('talk'))return;
@@ -2987,15 +3075,20 @@ init();
 (() => {
   const btn = document.getElementById('rotateBtn');
   const el = document.documentElement;
-  if (!btn || !el.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
+  const canLock = btn && el.requestFullscreen && screen.orientation && screen.orientation.lock;
+  // iPhone/iPad yön kilitlenemez: dikey kilidin nasıl kapatılacağını göster
+  if (!canLock) { const tip = document.getElementById('lockTip'); if (tip) tip.hidden = false; return; }
   btn.hidden = false;
-  btn.onclick = async () => {
+  const portrait = () => matchMedia('(orientation:portrait) and (max-width:1100px)').matches;
+  const goLandscape = async () => {
     try {
       if (!document.fullscreenElement) await el.requestFullscreen({ navigationUI: 'hide' });
       await screen.orientation.lock('landscape');
-    } catch (_) {
-      btn.textContent = 'Ayarlardan otomatik döndürmeyi aç';
-    }
+      return true;
+    } catch (_) { return false; }
   };
+  btn.onclick = async () => { if (!await goLandscape()) btn.textContent = 'Ayarlardan otomatik döndürmeyi aç'; };
+  // Dik tutulan telefonda ilk dokunuşta kendiliğinden yatay tam ekrana geç (döndürme kilidi açık olsa bile)
+  addEventListener('pointerup', () => { if (portrait()) goLandscape(); }, { once: true, capture: true });
 })();
 
