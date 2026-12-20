@@ -52,6 +52,7 @@ async function collect() {
     }
     for (const [en, tr] of Object.values(GUIDE)) { add('en', en); add('tr', tr); }
     PRAISE.en.forEach(x => add('en', x)); PRAISE.tr.forEach(x => add('tr', x));
+    if (typeof dersTexts === 'function') dersTexts().forEach(([l, t]) => add(l, t));
     'abcdefghijklmnopqrstuvwxyz'.split('').forEach(l => add('en', l));
     return out;
   });

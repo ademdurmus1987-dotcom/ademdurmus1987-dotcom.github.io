@@ -857,7 +857,7 @@ const PV = {
   clipFor(node, pose) {
     if (node.id === 'donePanda') return pose==='encourage'?'encourage':'celebrate';
     if (node.id === 'startPanda') return this.talking ? 'idle' : 'hello';
-    return ['happy','thinking','encourage','listen'].includes(pose)?pose:'idle';
+    return ['happy','thinking','encourage','listen','celebrate','dance','hello'].includes(pose)?pose:'idle';
   },
   attach(node, pose) {
     this.lastSig = null;
@@ -2723,6 +2723,7 @@ function renderMissions(ti) {
       actions.append(focus);
     }
     $('#levels').before(actions);
+    if(typeof Ders!=='undefined')Ders.dersButton(ti);
   }
   $('#daily').hidden=true;
   const suggested=nextLesson(Store.get()).m.id;
