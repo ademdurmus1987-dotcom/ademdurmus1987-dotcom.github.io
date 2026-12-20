@@ -1426,28 +1426,13 @@ function editDistance(a,b){
 }
 // Kabaca sesçil anahtar: ötümlü/ötümsüz ünsüzler birleşir, ünlüler (ilk harf hariç) düşer
 function soundKey(w){
-  // Baştaki h/w/y çoğu zaman tanıyıcının eklediği sestir: "here/year/hear" ≈ "ear", "hand" ≈ "and"
-  let k=w.replace(/'/g,'').replace(/^[hwy](?=[aeiou])/,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|c|q/g,'k').replace(/x/g,'ks')
+  let k=w.replace(/'/g,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|c|q/g,'k').replace(/x/g,'ks')
     .replace(/b/g,'p').replace(/d/g,'t').replace(/g/g,'k').replace(/v/g,'f').replace(/z/g,'s');
   k=k[0]+k.slice(1).replace(/[aeiouyhw]/g,'');
   return k.replace(/(.)\1+/g,'$1');
 }
-// Ses tanıyıcının kısa kelimeleri sık yazdığı biçimler (çocuk doğru söylese de bunlar çıkar)
-const MISHEARD = {
-  ear:['here','hear','year','ears','air','near','eer','yeah'], eye:['i','eyes','aye','ai','ay'],
-  nose:['knows','nos','noes','noise','nosed'], mouth:['mouse','mount','mouf','mouths'],
-  hand:['and','hands','end','hunt'], foot:['food','foods','put','fruit','foo'], head:['had','hid','add','ed'],
-  egg:['ek','eck','ag','eggs','ache'], bag:['back','beg','bags','pack'], bed:['bad','bet','beds'],
-  cat:['cut','kat','cats','caught','kit'], dog:['dark','duck','dogs','doc','dock'], sun:['son','some','sung'],
-  pen:['pin','ben','pain'], book:['books','buck','look'], one:['won','when','wan'], two:['to','too','tu'],
-  four:['for','far','fore'], eight:['ate','hate'], ten:['tan','then','den'], six:['sex','sax','sics'],
-  red:['read','rid','rad'], blue:['blew','bloo','balloo'], pink:['pin','ping','bink'], milk:['melk','mill','milks'],
-  bus:['boss','bass','buss'], car:['cars','kar','card'], zoo:['soo','sue','zu'], hat:['hot','hut','hats'],
-  coat:['code','cot','goat','coats'], tree:['three','tea','tri'], rain:['ray','rein','ran'], fish:['fist','fresh','fishes'],
-};
 function closeWord(want,said){
   if(want===said)return true;
-  if(MISHEARD[want]?.includes(said))return true;
   const plain=w=>w.replace(/'/g,'');
   if(plain(want)===plain(said))return true;
   if(STRICT_WORDS.has(plain(want))||STRICT_WORDS.has(plain(said)))return false;
@@ -1513,9 +1498,7 @@ function isMatch(transcripts,word) {
     const got=soundWords(t);
     if(!got.length)return false;
     const said=got.join(' ');
-    if(said===target || bare(got).join(' ')===bare(expected).join(' ') || extra.includes(said))return true;
-    // "ear ear", "please ear" gibi tekrarlar kabul; başka sözcük içeren cümleler değil
-    if(extra.length && got.every(w=>extra.includes(w)||POLITE.has(w)||ARTICLES.has(w)) && got.some(w=>extra.includes(w)))return true;
+    if(said===target || bare(got).join(' ')===bare(expected).join(' ') || extra.includes(said) || extra.some(x=>got.includes(x)))return true;
     const mine=fitScore(expected,got);
     if(!mine)return false;
     // Oyunda söylenen ifadeye DAHA iyi uyan başka bir kelime/cümle varsa ("blue ball" ≠ "blue bag") doğru sayma
