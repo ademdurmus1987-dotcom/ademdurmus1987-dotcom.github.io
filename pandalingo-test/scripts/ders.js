@@ -478,12 +478,23 @@ const Ders = (() => {
       <div class="dHeard" role="status"></div><button class="dLater">ŞİMDİ KONUŞAMAM</button>`);
     wireBubble(area, item);
     instruct('repeat').then(r => r && alive(id) && talk(item.who, item.say, 'en'));
-    return speakLoop(area, item, { text: item.say }, async ok => {
+    return speakLoop(area, item, { text: item.say, vocab: enVocab() }, async ok => {
       mood(ok ? 'happy' : 'sad');
       result(ok, item);
       if (ok) await panda(item.say, false, 'happy');
       if (alive(id)) await sheet(ok ? 'ok' : 'no', { answer: item.say, trans: item.tr });
     });
+  }
+  /** dersteki İngilizce ifadeler: tanıyıcı benzer bir ifade duyduğunda hangisine daha yakın olduğuna bakılır */
+  function enVocab() {
+    const out = new Set();
+    const en = x => x && !isTrText(x) && out.add(x);
+    (L?.unit?.steps || []).forEach(s => {
+      if (s.lang !== 'tr') en(s.say);
+      en(s.answer); (s.options || []).forEach(en);
+      (s.pairs || []).forEach(p => en(p[1])); (s.words || []).forEach(w => en(w[1]));
+    });
+    return [...out];
   }
   /** mikrofon döngüsü: 2 deneme; "Şimdi konuşamam" → konuşma bu derste kapanır */
   function speakLoop(area, item, word, after) {
@@ -540,7 +551,7 @@ const Ders = (() => {
       area.querySelector('.dHelp').onclick = () => { Sfx.playTap(); panda(en, false); };
       instruct('speak');
       const card = area.querySelector('.dCard');
-      const r = await speakLoop(area, item, { text: en }, async ok => {
+      const r = await speakLoop(area, item, { text: en, vocab: enVocab() }, async ok => {
         card.classList.add('flip', ok ? 'good' : 'bad');
         if (ok) { L.combo++; L.right++; L.stars++; bar(); setPose('happy'); await panda(en, false, 'happy'); }
         else { L.combo = 0; L.wrong++; missed.push([tr, en]); bar(); await panda(en, false, 'encourage'); }
