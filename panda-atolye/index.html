@@ -1,7 +1,18 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PandaLingo · Dil atölyesi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#203952;background:#def1ef;font:600 16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh}main{width:min(100%,520px);min-height:min(100dvh,910px);background:white;display:flex;flex-direction:column;padding:20px clamp(16px,5vw,28px) max(20px,env(safe-area-inset-bottom));gap:14px}header,.row{display:flex;align-items:center;gap:10px}header{justify-content:space-between}strong{font-weight:950;font-size:22px;letter-spacing:-1px}strong span,#count{color:#007d79}#count{font-size:14px}progress{border:0;border-radius:8px;overflow:hidden;height:9px;width:100%;background:#e3f1f2}progress::-webkit-progress-bar{background:#e3f1f2}progress::-webkit-progress-value{background:#12b8a4;border-radius:8px;transition:width .3s}h1{font-size:clamp(21px,5.6vw,27px);line-height:1.2;margin:4px 0 0;letter-spacing:-.7px}#stage{display:flex;align-items:center;background:linear-gradient(145deg,#e0f8f6,#fff6dd);border-radius:28px;padding:6px 13px 6px 0;min-height:165px}canvas{width:49%;aspect-ratio:8/9}#bubble{width:51%;border-radius:22px;background:white;text-align:center;padding:16px 5px;box-shadow:0 5px #23384b0c}small{display:block;font-size:12px;letter-spacing:1px;color:#077870;font-weight:900}#words{display:block;margin:7px 0;font-size:clamp(17px,5.4vw,23px);line-height:1.2}button,input{font:inherit;border-radius:16px;min-height:49px;padding:10px;border:2px solid #dbe7eb;color:inherit;background:white;box-shadow:0 3px #dbe7eb;touch-action:manipulation;cursor:pointer}button:active{transform:translateY(2px);box-shadow:none}button:disabled{cursor:auto;opacity:.5}button.pick{background:#e4faf5;border-color:#06a594;color:#00665e;box-shadow:0 3px #06a594}button.done{background:#e6f8cd;color:#276544;opacity:.7}#hear{border:0;min-height:38px;background:#e7f5fa;color:#17607f;box-shadow:none;font-size:14px;padding:6px 10px}#task,.grid{display:grid;gap:11px}.grid{grid-template-columns:1fr 1fr}.row{flex-wrap:wrap}.row button{flex:1}#answer{background:#eff6f8;min-height:65px;padding:8px;border-radius:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}#answer button{min-height:38px;padding:6px 12px}input{width:100%;cursor:text}footer{margin-top:auto;display:grid;gap:11px}#next,.primary{background:#007f77;color:white;border:0;box-shadow:0 4px #005e59;font-weight:800;width:100%;font-size:17px}#note{font-size:15px;line-height:1.45;color:#486275}#note.ok,#note.err{border-radius:16px;padding:12px;background:#e5f9e9;color:#17653c}#note.err{background:#fff0df;color:#8d4014}p{margin:0;line-height:1.55}#tip{font-size:13px;color:#506c7c}button[hidden],[hidden]{display:none!important}#topic{font-size:13px;color:#537181;margin-top:3px}#task p{background:#f3f7fa;padding:14px;border-radius:16px}#task button{font-weight:700}#task .wrong{border-color:#ed9e44;background:#fff0df}#stage.big{flex-direction:column;padding:6px 12px 20px}#stage.big canvas{width:min(65%,25vh)}#stage.big #bubble{width:95%}@media(max-height:730px){main{gap:10px;padding-top:11px}#stage{min-height:130px}canvas{height:145px;object-fit:contain}button{min-height:42px;padding:7px}.grid,#task{gap:8px}}
-#words{overflow-wrap:anywhere;font-size:clamp(17px,4.8vw,22px)}#stage{min-height:155px}#stage.big canvas{width:min(56%,22vh)}#map{box-shadow:none;border:none;min-height:36px;font-size:14px;color:#00746f;background:#e7f7f3}#count{font-size:13px;text-align:right}.tile{display:flex;align-items:center;gap:13px;text-align:left}.tile b{background:#f1f6f7;padding:9px;border-radius:12px}.tile span{flex:1}.tile em{font-style:normal;color:#04736c}#task .icon{font-size:45px;text-align:center;padding:6px}#task .pair{font-size:15px}#task .lesson{padding:17px 12px;border-radius:18px;font-size:22px;text-align:center;color:#08776e;background:#edfaf7}#task .art{text-align:center;font-size:38px;padding:4px}#task h3{font-size:15px;color:#47717b;margin:10px 0 0}#task button{overflow-wrap:anywhere}#stage[hidden]{display:none!important}#stage.big{gap:4px}#stage.big #bubble{padding:11px}#stage.big #words{font-size:21px}main{gap:11px}header{flex-wrap:wrap}#tip{line-height:1.5}button{font-size:16px}#hear{font-weight:800}#task .ready{border-color:#1bafa7;background:#edfaf7}</style><style>
+#words{overflow-wrap:anywhere;font-size:clamp(17px,4.8vw,22px)}#stage{min-height:155px}#stage.big canvas{width:min(56%,22vh)}#map{box-shadow:none;border:none;min-height:36px;font-size:14px;color:#00746f;background:#e7f7f3}#count{font-size:13px;text-align:right}.tile{display:flex;align-items:center;gap:13px;text-align:left}.tile b{background:#f1f6f7;padding:9px;border-radius:12px}.tile span{flex:1}.tile em{font-style:normal;color:#04736c}#task .icon{font-size:45px;text-align:center;padding:6px}#task .pair{font-size:15px}#task .lesson{padding:17px 12px;border-radius:18px;font-size:22px;text-align:center;color:#08776e;background:#edfaf7}#task .art{text-align:center;font-size:38px;padding:4px}#task h3{font-size:15px;color:#47717b;margin:10px 0 0}#task button{overflow-wrap:anywhere}#stage[hidden]{display:none!important}#stage.big{gap:4px}#stage.big #bubble{padding:11px}#stage.big #words{font-size:21px}main{gap:11px}header{flex-wrap:wrap}#tip{line-height:1.5}button{font-size:16px}#hear{font-weight:800}#task .ready{border-color:#1bafa7;background:#edfaf7}#task .art{display:grid;justify-items:center;gap:8px;line-height:1.25}
+#task .art small{position:static;line-height:1.4;margin:0}
+#task .mic.on{background:#ffda87}
+input::placeholder{color:#b4c9df}
+#count{white-space:nowrap}
+#stage:not(.big) canvas{transform:scale(1.12);transform-origin:54% 50%}
+#task .row{flex-wrap:wrap}
+#task .row button{flex:1 0 auto}
+#task .row input{flex-basis:100%}
+#task .mic+div{font-size:13px}
+@media(min-height:720px){footer{margin-top:clamp(10px,3vh,30px)}}
+</style><style>
 :root{color-scheme:dark;--bg:#14263b;--card:#213951;--green:#48dfbb;--fg:#f7fafc}
 body{background:#0b1829;color:var(--fg)}
 main{background:var(--bg);padding:18px 20px max(19px,env(safe-area-inset-bottom));gap:14px;min-height:min(960px,100dvh)}
@@ -32,6 +43,17 @@ input{background:#102138;min-width:0;width:100%;padding:16px 12px}
 footer{position:sticky;bottom:0;padding:8px 0;background:var(--bg);z-index:1}
 #task .tile{min-height:68px}#task h3{padding:10px 0 4px;border-top:1px solid #344d67}
 @media(max-height:700px){main{padding:12px 15px;gap:9px}#stage{min-height:120px}canvas{height:132px}#task .pair{min-height:45px}#next{min-height:46px}}
+#task .art{display:grid;justify-items:center;gap:8px;line-height:1.25}
+#task .art small{position:static;line-height:1.4;margin:0}
+#task .mic.on{background:#ffda87}
+input::placeholder{color:#b4c9df}
+#count{white-space:nowrap}
+#stage:not(.big) canvas{transform:scale(1.12);transform-origin:54% 50%}
+#task .row{flex-wrap:wrap}
+#task .row button{flex:1 0 auto}
+#task .row input{flex-basis:100%}
+#task .mic+div{font-size:13px}
+@media(min-height:720px){footer{margin-top:clamp(10px,3vh,30px)}}
 </style>
 
 <main><header><div><strong>Panda<span>Lingo</span></strong><div id="topic">Dil atölyesi</div></div><button id="map">Bölümler</button><div id="count"></div></header><progress value="0" max="15"></progress><h1></h1><div id="stage" class="big"><canvas width="960" height="1080"></canvas><div id="bubble"><small></small><b id="words"></b><button id="hear">Dinle</button><button id="slow">Yavaş</button></div></div><div id="task"></div><footer><div id="note" role="status"></div><button id="next"></button></footer></main>
@@ -290,7 +312,7 @@ function cancelMic(){if(rec){let r=rec;rec=null;r.abort()}}
 const themes=['Okul hayatı','Sınıfım','Ben ve duygularım','Ailem','Evim','Çevrem']
 const units=`Selamlaşma|Hello!~Merhaba!~👋|Good morning!~Günaydın!~🌅|Goodbye!~Hoşça kal!~🚪
 Tanışalım|How are you?~Nasılsın?~💬|I am fine.~İyiyim.~😊|Nice to meet you.~Tanıştığıma memnun oldum.~🤝
-Okulda kim var?|teacher~Öğretmen~🧑‍🏫|student~Öğrenci~🧑‍🎓|school~Okul~🏫
+Okulumuz|teacher~Öğretmen~🧑‍🏫|student~Öğrenci~🧑‍🎓|school~Okul~🏫
 Çantamda ne var?|pencil~Kurşun kalem~✏️|book~Kitap~📕|bag~Çanta~🎒
 Renkler|blue~Mavi~🔵|pink~Pembe~🩷|purple~Mor~🟣
 Sayılar|one~Bir~1️⃣|two~İki~2️⃣|three~Üç~3️⃣
@@ -308,7 +330,7 @@ Yolda|car~Araba~🚗|bus~Otobüs~🚌|bike~Bisiklet~🚲
 Acıktım|apple~Elma~🍎|banana~Muz~🍌|water~Su~💧`.trim().split('\n').map((row,l)=>{let [name,...rest]=row.split('|');return {name,items:rest.map((v,j)=>{let [en,tr,icon]=v.split('~'),audio=100+l*6+j*2;return {en,tr,icon,audio,trAudio:audio+1}})}})
 let unit=0,items,passed=0,saved=true,session,wrong,earned,turn,active,seq=0
 let records={},streak=0,daily=false
-let dailyTotal=0;function reviewList(){
+let lessonTotal=0,dailyTotal=0;function reviewList(){
 return Object.entries(records).filter(([key,r])=>r.due<=Date.now()&&+key.split('-')[0]<passed).sort((a,b)=>a[1].due-b[1].due).slice(0,6).map(([key])=>{let [l,k]=key.split('-').map(Number);return {l,k,type:'review'}})}
 function logResult(l,k,ok){
 let key=l+'-'+k,prev=records[key]||{level:0},level=ok?min(3,prev.level+1):0
@@ -321,12 +343,12 @@ try{await setup()}catch{message('Ses açılamadı. Tekrar dene.');return}
 dailyTotal=due.length;daily=true;unit=-1;queue=due;wrong=[0,0,0];misses=streak=0;earned=[0,0,0];map.hidden=false;$('#topic').textContent='Bugünkü tekrar';step()
 }).className='ready'}
 function fillIn(x,k,l){
-let words=norm(x.en).split(' '),last=words.pop()
+let words=x.en.replace(/[.!?]+$/,'').split(' '),last=words.pop(),end=x.en.match(/[.!?]+$/)?.[0]||''
 title.textContent=words.length?'Eksik kelimeyi tamamla':'Duyduğunu tamamla'
-character(3,words.length?words.join(' ')+' ___':last[0]+'…',x.audio)
+character(3,words.length?words.join(' ')+' ___'+end:last[0]+'…',x.audio)
 play(x.audio)
 let target=words.length?last:last.slice(1),box=div('row')
-let field=document.createElement('input');field.placeholder=words.length?'Eksik kelime':last[0]+' harfinden sonrası';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label',field.placeholder);box.append(field)
+let field=document.createElement('input');field.placeholder=words.length?'Eksik kelime':last[0]+' harfinden sonrası';field.lang='en';field.autocapitalize='none';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label',field.placeholder);box.append(field)
 field.oninput=()=>next.disabled=!norm(field.value)
 field.onkeydown=e=>{if(e.key==='Enter'&&!locked&&!next.disabled)next.click()}
 action('Kontrol et',()=>judge(norm(field.value)===target||norm(field.value)===norm(x.en)),true)
@@ -342,26 +364,27 @@ function microphone(x,w,id){
 title.textContent='Dinle ve sen de söyle';character(w,x.en,id);div('lesson').textContent=x.tr
 play(id,w,()=>mood('listen'))
 let SR=window.SpeechRecognition||window.webkitSpeechRecognition
-const off=()=>{cancelMic();if(b){b.textContent='Konuşmak için dokun';b.classList.remove('on')}}
+const off=()=>{cancelMic();if(b){b.textContent='Konuşmak için dokun';b.classList.remove('on');hear.disabled=false;next.hidden=false}}
 let b=null
 if(SR){
 b=btn('Konuşmak için dokun',()=>{
 if(rec){off();message('Hazır olunca yeniden dene.');return}
 silence();mood('listen')
 try{let r=rec=new SR();r.lang='en-US';r.maxAlternatives=3;r.interimResults=true
-r.onresult=e=>{if(rec!==r)return;let heard=e.results[0][0].transcript
-message('Duyduğum: '+heard)
-if(!e.results[0].isFinal)return
-let ok=Array.from(e.results[0]).some(a=>norm(a.transcript)===norm(x.en));off()
-if(ok){streak++;mood('yes');message('Seni duydum! '+x.en,'ok');b.disabled=true;action('Devam et',advance)}
-else{message('Bir daha dinle, sonra birlikte söyleyelim.');play(id)}}
-r.onerror=r.onend=()=>{if(rec===r){off();message('Sesi alamadım. Yeniden dene veya dinleyerek ilerle.')}};r.start();b.textContent='Dinliyorum… Durdur';b.classList.add('on');message('Sıra sende!')}
+r.onresult=e=>{if(rec!==r)return;let heard=Array.from(e.results,a=>a[0].transcript).join(' ')
+message('Dinliyorum… '+heard)
+if(!Array.from(e.results).every(a=>a.isFinal))return
+const clean=v=>norm(v).replace(/^i['’]m\b/,'i am')
+let ok=clean(heard)===clean(x.en)||(e.results.length===1&&Array.from(e.results[0]).some(a=>clean(a.transcript)===clean(x.en)));off()
+if(ok){streak++;mood('yes');message('Seni duydum! '+x.en,'ok');update(true);task.replaceChildren();title.textContent='Çok güzel söyledin!';action('Devam et',advance)}
+else{message('Duyduğum sözler farklıydı. İstersen Dinle’ye dokun.')}}
+r.onerror=r.onend=()=>{if(rec===r){off();message('Sesi alamadım. Yeniden dene veya dinleyerek ilerle.')}};r.start();hear.disabled=true;next.hidden=true;b.textContent='Dinlemeyi durdur';b.classList.add('on');message('Sıra sende!')}
 catch{off();message('Mikrofon açılamadı. Dinleyerek ilerleyebilirsin.')}
 });b.className='mic'
 div('','tip').textContent='Mikrofon isteğe bağlı. Tarayıcın sesi bir sunucuya gönderebilir.'
 }else message('Önce sesli tekrarla. Sonra dinleyerek ilerle.')
-action(SR?'Şimdi konuşamam':'Dinleyerek ilerle',()=>{
-off();queue[0]={type:'hearWord',k:active.k,l:active.l};step()
+action('Dinleyerek devam et',()=>{
+off();let interrupted=!!source;queue[0]={...active,type:'hearWord'};step(!interrupted)
 })}
 
 const key='panda-atolye-v2',title=$('h1'),stage=$('#stage'),bar=$('progress'),map=$('#map')
@@ -388,15 +411,15 @@ message(saved?'Sesini aç. Hazır olduğunda başlayalım.':'İlerleme bu cihazd
 dueButton();action(session?'Kaldığın yerden devam et':passed===18?'Bölümleri aç':passed?'Sıradaki bölüm · '+units[passed].name:'Başla · Selamlaşma',()=>session?openUnit(session.unit,true):passed===18?overview():openUnit(passed))}
 function makeQueue(l){
 let q=[],add=(type,k,lesson=l)=>q.push({type,k,l:lesson})
-if(l>0)add('review',(l-1)%3,l-1)
+
 add('teach',0);add('teach',1);add('listen',0);add('say',1)
 add('teach',2);add('recall',1);add('listen',2);add('say',0)
 add('match',0);add('listen',1);add('recall',2)
 let phrase=units[l].items.findIndex(x=>x.en.includes(' '))
 if(phrase>=0)add('build',phrase)
-add('say',2);add('recall',0)
+add('recall',0);add('say',2)
 add('fill',phrase>=0?phrase:0)
-for(let k of shuffle([0,1,2]))add('test',k)
+let tests=shuffle([0,1,2]);if(tests[0]===q.at(-1).k)tests.push(tests.shift());for(let k of tests)add('test',k)
 return q}
 async function openUnit(l,resume=false){
 if(l>passed||locked)return
@@ -404,12 +427,17 @@ if(session?.unit===l)resume=true
 locked=true;let stamp=epoch
 try{await setup()}catch{message('Ses açılamadı. Dosyayı Chrome veya Safari ile aç.','err');locked=false;return}
 if(stamp!==epoch)return
-daily=false;streak=0;unit=l;items=units[l].items;map.hidden=false;$('#topic').textContent=(l+1)+'. '+units[l].name
-if(resume&&session){({queue,earned,wrong,misses}=session)}
+daily=false;lessonTotal=makeQueue(l).length;streak=0;unit=l;items=units[l].items;map.hidden=false;$('#topic').textContent=(l+1)+'. '+units[l].name
+if(resume&&session){({queue,earned,wrong,misses}=session);queue=queue.filter(q=>q.type!=='review')}
 else{queue=makeQueue(l);earned=[0,0,0];wrong=[0,0,0];misses=0}
 step()}
-function update(){if(daily){bar.max=dailyTotal;bar.value=max(0,dailyTotal-queue.length);$('#count').textContent=queue.length+' kaldı';return}bar.max=9;bar.value=earned.reduce((a,b)=>a+b,0);$('#count').textContent=bar.value+' / 9'}
-function step(){
+function update(done=false){
+bar.max=daily?dailyTotal:lessonTotal
+let left=queue.filter(q=>!q.extra).length-(done&&!queue[0]?.extra?1:0)
+bar.value=max(0,bar.max-max(0,left))
+$('#count').textContent=bar.value+' / '+bar.max
+}
+function step(quiet=false){
 reset();update();if(!queue.length){if(daily){phase='done';title.textContent='Tekrar tamamlandı!';character(3,'Aferin!',213,'yes');play(213);action('Bölümlere dön',overview);return}
 let i=earned.findIndex(n=>n<3);if(i<0)return finish();queue.push(...['listen','recall','test'].map(type=>({type,k:i,l:unit,again:true}))) }
 phase='task';active=queue[0];if(unit===passed)checkpoint()
@@ -422,7 +450,7 @@ character(isFirst&&k<2?1:3,x.tr,x.trAudio,'hello')
 div('art').innerHTML='<span>'+x.icon+'</span><small>YENİ · '+(k+1)+' / 3</small>'
 div('lesson').textContent=x.en
 message(isFirst?['Birine selam verirken söyle.','Sabah karşılaşınca söyle.','Ayrılırken söyle.'][k]:'Dinle ve İngilizcesini yüksek sesle söyle.')
-let order=[x.trAudio,id,id],done=false
+let order=[x.trAudio,id],done=false
 function lessonAudio(){
 hear.disabled=true;next.disabled=true;let token=++seq
 function run(){if(token!==seq)return
@@ -442,7 +470,7 @@ let b=btn(side?it.tr:it.en,b=>{
 if(!held||held.side===side){held?.b.classList.remove('pick');held={b,z,side};b.classList.add('pick');play(side?it.trAudio:it.audio);return}
 held.b.classList.remove('pick')
 if(held.z===z){n++;for(let a of [held.b,b]){a.className='done';a.disabled=true}play(it.audio);message('Bir eş daha buldun!','ok')
-if(n===3){for(let k of errors)queue.splice(min(3,queue.length),0,{type:'listen',k,l,again:true});mood('yes');action('Devam et',advance)}}
+if(n===3){update(true);for(let k of errors)queue.splice(min(3,queue.length),0,{type:'listen',k,l,again:true,extra:true});mood('yes');action('Devam et',advance)}}
 else{errors.add(held.z);errors.add(z);let y=all[held.z];message(y.en+' → '+y.tr,'err');chain([y.audio,y.trAudio])}
 held=null},g);b.className='pair';b.dataset.k=z;b.dataset.side=side}
 return}
@@ -455,7 +483,7 @@ action('Kontrol et',()=>judge(arr.map(b=>b.textContent).join(' ')===words.join('
 let listen=['listen','review','hearWord'].includes(type),test=type==='test',heard=type==='hearWord'
 title.textContent=heard?'Duyduğunu seç':listen?'Dinle ve anlamını bul':test?'Önce söyle, sonra bul':'İngilizcesini bul'
 let scenes=['Arkadaşına selam ver.','Sabah öğretmenine günaydın de.','Okuldan ayrılırken vedalaş.']
-if(listen){character(w,'Ne duydun?',id);chain([208,id],()=>mood('listen'))}
+if(listen){character(w,'Ne duydun?',id);if(!quiet)chain([208,id],()=>mood('listen'));else mood('listen')}
 else{character(3,test&&l===0?scenes[k]:x.tr,x.trAudio);chain([211,x.trAudio],()=>mood('listen'))}
 let pool=shuffle([0,1,2].filter(a=>a!==k))
 if((!test&&k!==2)||wrong[k]>=2)pool.pop()
@@ -473,23 +501,26 @@ function judge(ok){
 if(locked)return;locked=true;phase='feedback';seq++;silence()
 task.querySelectorAll('button,input').forEach(b=>b.disabled=true)
 let {type,k,l}=active,x=units[l].items[k],scored=['listen','recall','test'].includes(type)&&l===unit
+if(['fill','build','listen','recall','hearWord','test','review'].includes(type)){
+task.replaceChildren();title.textContent=ok?'Doğru!':'Birlikte bakalım'
+div('lesson').textContent=x.icon+' '+x.tr}
 if(type==='review')logResult(l,k,ok);
 if(ok){
 streak++;if(scored)earned[k]=min(3,earned[k]+1)
-update();character(3,x.en,x.audio,'yes');message((streak>=3?'Üst üste '+streak+' doğru! ':'Doğru! ')+x.en+' → '+x.tr,'ok');play(x.audio)}
+update(true);character(3,x.en,x.audio,'yes');message(streak>=3?'Üst üste '+streak+' doğru!':'Çok iyi, devam edelim!','ok');if(!['listen','review','hearWord','fill','build'].includes(type))play(x.audio)}
 else{
 streak=0;misses++;if(scored){wrong[k]++;update()}
-if(!active.again&&scored&&queue.length>2)queue.splice(3,0,{type:'hearWord',k,l,again:true})
+
 queue.push({...active,again:true})
-character(3,x.en,x.audio,'say');message(x.icon+'  '+x.en+' → '+x.tr+'  ·  Birlikte tekrar edelim.','err')
-hear.disabled=true;chain([19,x.trAudio,x.audio],()=>{mood('listen');hear.disabled=false;next.disabled=false})}
+character(3,x.en,x.audio,'say');message('Bu soruyu birazdan tekrar deneyelim.','err')
+hear.disabled=true;chain(['listen','review','hearWord','fill','build'].includes(type)?[19,x.trAudio]:[19,x.trAudio,x.audio],()=>{mood('listen');hear.disabled=false;next.disabled=false})}
 action(ok?'Devam et':'Tekrar çalışalım',advance,!ok&&hear.disabled)
 }
 function finish(){
-phase='done';title.textContent='Üçünü de doğru bildin!';character(3,'Harikasın!',3,'yes');play(3)
-if(unit===passed){for(let k=0;k<3;k++)logResult(unit,k,false);passed++;session=null;save()}
+phase='done';title.textContent='Bölümü tamamladın!';character(3,'Harikasın!',3,'yes');play(3)
+let firstPass=unit===passed;if(firstPass){for(let k=0;k<3;k++)logResult(unit,k,false);passed++;session=null;save()}
 for(let x of items)btn(x.icon+'  '+x.en+'  ·  '+x.tr,()=>{character(3,x.en,x.audio);play(x.audio)})
-message((misses?'Zorlandığın sorulara tekrar döndün. ':'')+'Yarın bu üç ifadeyi tekrar edelim.','ok')
+message((misses?'Zorlandığın sorulara tekrar döndün. ':'')+(firstPass?'Yarın bu üç ifadeyi tekrar edelim.':'Üç ifadeyi de çalıştın.'),'ok')
 if(unit<17)action('Sonraki bölüm · '+units[unit+1].name,()=>openUnit(unit+1));else action('Bölümlerim',overview)
 }
 function clearMic(){cancelMic();let b=task.querySelector('.mic.on');if(b){b.classList.remove('on');b.textContent='Konuşmak için dokun'}}
