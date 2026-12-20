@@ -27,6 +27,18 @@ main:has(.mic) footer{margin-top:0;padding-top:0}
 #task:has(.mic) .art{display:flex;align-items:center;justify-content:center;gap:15px;font-size:40px}
 #tip{font-size:13px;font-weight:500;line-height:1.35}
 @media(prefers-reduced-motion:reduce){.wave i,#task .mic.on{animation:none}.wave i{height:55%}.wave i:nth-child(even){height:95%}}
+#task .skip{color:#bfebff;background:transparent;border:1px solid #50718b;box-shadow:none;min-height:44px;font-size:16px}
+.clue{text-align:center;font-size:20px;color:#d9ecff}
+.slots,.keys,.tools{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.slots span{width:clamp(28px,10vw,43px);height:49px;display:grid;place-items:center;border-radius:11px;background:#0d2034;border:2px dashed #63809c;font-size:26px}
+.slots span:not(:empty){border:2px solid #44c8b3;background:#1b444c}
+.slots span.given{background:#314962;border-color:#536c88}
+.slots span.cursor{border:2px solid #ffda87}
+#task .keys button{font-size:26px;width:clamp(46px,13vw,58px);padding:4px;min-height:52px}
+#task .tools button{background:transparent;border:0;color:#aee9ff;box-shadow:none;padding:6px 16px;font-size:16px}
+#task:has(.slots){gap:16px}
+main:has(.slots) footer{margin-top:0}
+#task:has(.skip){gap:8px}
 </style><style>
 :root{color-scheme:dark;--bg:#14263b;--card:#213951;--green:#48dfbb;--fg:#f7fafc}
 body{background:#0b1829;color:var(--fg)}
@@ -84,6 +96,18 @@ main:has(.mic) footer{margin-top:0;padding-top:0}
 #task:has(.mic) .art{display:flex;align-items:center;justify-content:center;gap:15px;font-size:40px}
 #tip{font-size:13px;font-weight:500;line-height:1.35}
 @media(prefers-reduced-motion:reduce){.wave i,#task .mic.on{animation:none}.wave i{height:55%}.wave i:nth-child(even){height:95%}}
+#task .skip{color:#bfebff;background:transparent;border:1px solid #50718b;box-shadow:none;min-height:44px;font-size:16px}
+.clue{text-align:center;font-size:20px;color:#d9ecff}
+.slots,.keys,.tools{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.slots span{width:clamp(28px,10vw,43px);height:49px;display:grid;place-items:center;border-radius:11px;background:#0d2034;border:2px dashed #63809c;font-size:26px}
+.slots span:not(:empty){border:2px solid #44c8b3;background:#1b444c}
+.slots span.given{background:#314962;border-color:#536c88}
+.slots span.cursor{border:2px solid #ffda87}
+#task .keys button{font-size:26px;width:clamp(46px,13vw,58px);padding:4px;min-height:52px}
+#task .tools button{background:transparent;border:0;color:#aee9ff;box-shadow:none;padding:6px 16px;font-size:16px}
+#task:has(.slots){gap:16px}
+main:has(.slots) footer{margin-top:0}
+#task:has(.skip){gap:8px}
 </style>
 
 <main><header><div><strong>Panda<span>Lingo</span></strong><div id="topic">Dil atölyesi</div></div><button id="map">Bölümler</button><div id="count"></div></header><progress value="0" max="15"></progress><h1></h1><div id="stage" class="big"><canvas width="960" height="1080"></canvas><div id="bubble"><small></small><b id="words"></b><button id="hear">Dinle</button><button id="slow">Yavaş</button></div></div><div id="task"></div><footer><div id="note" role="status"></div><button id="next"></button></footer></main>
@@ -376,22 +400,49 @@ try{await setup()}catch{message('Ses açılamadı. Tekrar dene.');return}
 dailyTotal=due.length;daily=true;unit=-1;queue=due;wrong=[0,0,0];misses=streak=0;earned=[0,0,0];map.hidden=false;$('#topic').textContent='Bugünkü tekrar';step()
 }).className='ready'}
 function fillIn(x,k,l){
-let words=x.en.replace(/[.!?]+$/,'').split(' '),last=words.pop(),end=x.en.match(/[.!?]+$/)?.[0]||''
-title.textContent=words.length?'Eksik kelimeyi tamamla':'Duyduğunu tamamla'
-character(3,words.length?words.join(' ')+' ___'+end:last[0]+'…',x.audio)
+const parts=norm(x.en).split(' '),word=parts.pop(),lead=parts.length?0:1
+title.textContent='Eksik harfleri yerleştir'
+character(3,parts.length?x.en.slice(0,x.en.lastIndexOf(' '))+' ___'+(x.en.match(/[.!?]$/)?.[0]||''):x.tr,x.audio)
 play(x.audio)
-let target=words.length?last:last.slice(1),box=div('row')
-let field=document.createElement('input');field.placeholder=words.length?'Eksik kelime':last[0]+' harfinden sonrası';field.lang='en';field.autocapitalize='none';field.autocomplete='off';field.spellcheck=false;field.setAttribute('aria-label',field.placeholder);box.append(field)
-field.oninput=()=>next.disabled=!norm(field.value)
-field.onkeydown=e=>{if(e.key==='Enter'&&!locked&&!next.disabled)next.click()}
-action('Kontrol et',()=>judge(norm(field.value)===target||norm(field.value)===norm(x.en)),true)
-btn('Harflerle tamamla',b=>{
-b.remove();field.readOnly=true;let bank=div('row'),stack=[]
-for(let ch of shuffle([...target]))btn(ch,a=>{a.disabled=true;stack.push(a);field.value+=ch;field.oninput()},bank)
-btn('Son harfi sil',()=>{if(stack.length){stack.pop().disabled=false;field.value=field.value.slice(0,-1);field.oninput()}}).className='tiny'
-field.value='';field.oninput()
-}).className='tiny'
-btn('İpucu al',b=>{b.remove();div('hint').textContent=x.tr+'  ·  '+target[0]+' _'.repeat(target.length-1);play(x.audio)}).className='tiny'
+div('clue').textContent=x.icon+'  '+(parts.length?x.tr:'Dinle ve tamamla')
+let slots=div('slots'),bank=div('keys'),tools=div('tools'),used=[],cells=[]
+for(let i=0;i<word.length;i++){
+let cell=document.createElement('span');slots.append(cell);cells.push(cell)
+if(i<lead){cell.textContent=word[i];cell.className='given'}
+}
+function draw(){
+cells.slice(lead).forEach((c,i)=>{c.textContent=used[i]?.textContent||'';c.className=i===used.length?'cursor':''})
+next.disabled=used.length!==word.length-lead
+undo.disabled=!used.length
+for(let b of bank.children)b.disabled=used.includes(b)||!next.disabled
+}
+let letters=[...word.slice(lead)]
+if(letters.length<4)letters.push([...('aeiouts')].find(c=>!word.includes(c)))
+let mix=shuffle(letters)
+if(mix.join('').startsWith(word.slice(lead)))mix.reverse()
+for(let c of mix)btn(c,b=>{used.push(b);draw()},bank)
+let undo=btn('Geri sil',()=>{used.pop();draw()},tools)
+btn('İpucu',()=>{
+let i=0
+while(i<used.length&&used[i].textContent===word[lead+i])i++
+used.length=i;draw()
+if(i+lead<word.length)message('Sıradaki harf “'+word[lead+i]+'”.')
+else message('Hazırsan kontrol et.')
+},tools)
+action('Kontrol et',()=>judge(used.map(b=>b.textContent).join('')===word.slice(lead)),true)
+draw();message('Harfleri sırayla seç.')
+}
+function laterButton(){
+let list=Object.keys(later)
+if(!list.length)return
+btn('Konuşmaya dön · '+list.length+' ifade',async()=>{
+let stamp=epoch;locked=true
+try{await setup()}catch{locked=false;message('Ses açılamadı.');return}
+if(epoch!==stamp)return
+unit=-1;daily=true;map.hidden=false;dailyTotal=list.length
+queue=list.map(key=>{let [l,k]=key.split('-').map(Number);return {type:'say',k,l}})
+$('#topic').textContent='Konuşma alıştırması';streak=0;step()
+}).className='ready'
 }
 function microphone(x,w,id,teaching=false){
 if(!teaching){
@@ -401,9 +452,14 @@ let SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const icon='<svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="8" y="2" width="8" height="14" rx="4"/><path d="M4 11a8 8 0 0 0 16 0M12 19v5m-4 0h8"/></svg>'
 let b=null
 next.hidden=true;next.disabled=true;next.onclick=null
-const fallback=()=>{action('Dinleme sorusunu çöz',()=>{
-off();queue[0]={...active,type:'hearWord'};step()
-})}
+const keyForSpeech=active.l+'-'+active.k
+const skip=btn('Şimdilik atla',()=>{
+off();later[keyForSpeech]=true;streak=0
+if(teaching)for(let q of queue)if(q.type==='say'&&q.k===active.k&&q.l===active.l)q.type='hearWord'
+save();advance()
+})
+skip.className='skip'
+const fallback=()=>{message('Mikrofon kullanılamıyor. Şimdilik atlayıp sonra deneyebilirsin.')}
 const ready=()=>{b.innerHTML=icon+'Dokun ve söyle';b.classList.remove('on');b.setAttribute('aria-pressed','false')}
 const off=()=>{cancelMic();hear.disabled=false;if(b)ready()}
 if(!SR){message('Bu tarayıcıda konuşma tanıma yok. Dinlediğin kelimeyi seçerek ilerle.');fallback();return}
@@ -417,24 +473,25 @@ r.onstart=()=>{if(rec!==r)return;b.innerHTML=wave+'Seni dinliyorum'+wave;b.class
 r.onresult=e=>{if(rec!==r)return;let heard=Array.from(e.results,a=>a[0].transcript).join(' ')
 message('Dinliyorum… '+heard)
 if(!Array.from(e.results).every(a=>a.isFinal))return
-const clean=v=>norm(v).replace(/^i['’]m\b/,'i am')
+const clean=v=>norm(v).replace(/^(1|one|won)$/,'one').replace(/^(2|too|to|two)$/,'two').replace(/^3$/,'three').replace(/^i['’]m\b/,'i am')
 let ok=clean(heard)===clean(x.en)||(e.results.length===1&&Array.from(e.results[0]).some(a=>clean(a.transcript)===clean(x.en)));off()
-if(ok){streak++;mood('yes');message('Seni duydum! '+x.en,'ok');update(true);task.replaceChildren();title.textContent='Çok güzel söyledin!';action('Devam et',advance)}
-else{message('Duyduğum sözler farklıydı. İstersen Dinle’ye dokun.')}}
+if(ok){delete later[keyForSpeech];save();streak++;mood('yes');message('Seni duydum! '+x.en,'ok');update(true);task.replaceChildren();title.textContent='Çok güzel söyledin!';action('Devam et',advance)}
+else{message('Tekrar söyleyebilir veya şimdilik atlayabilirsin.')}}
 r.onerror=e=>{if(rec!==r)return;off()
 if(['no-speech','aborted'].includes(e.error)){message('Seni duyamadım. Tekrar dokun ve söyle.');return}
-message(e.error==='not-allowed'?'Mikrofon izni kapalı. İzin ver veya dinleme sorusunu çöz.':'Mikrofon kullanılamıyor. Yeniden dene veya dinleme sorusunu çöz.');fallback()}
-r.onend=()=>{if(rec===r){off();message('Seni duyamadım. Tekrar deneyelim.')}}
+if(e.error==='not-allowed')message('Mikrofon izni kapalı. Şimdilik atlayabilirsin.');else fallback()}
+r.onend=()=>{if(rec===r){off();message('Ses gelmedi. Tekrar dene veya şimdilik atla.')}}
 r.start()}
 catch{off();message('Mikrofon açılamadı.');fallback()}
-});b.className='mic';ready()
+});b.className='mic';task.insertBefore(b,skip);ready()
 div('','tip').textContent='Tarayıcın konuşmanı tanımak için sesini bir sunucuya gönderebilir.'
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec)task.querySelector('.mic')?.click()})
 
+let later={}
 const key='panda-atolye-v2',title=$('h1'),stage=$('#stage'),bar=$('progress'),map=$('#map')
-try{let data=JSON.parse(localStorage.getItem(key)||'{}');passed=Math.min(18,Math.max(0,Number(data.passed)||0));session=data.session||null;records=data.records||{}}catch{saved=false}
-function save(){try{localStorage.setItem(key,JSON.stringify({passed,session,records}))}catch{saved=false}}
+try{let data=JSON.parse(localStorage.getItem(key)||'{}');passed=Math.min(18,Math.max(0,Number(data.passed)||0));session=data.session||null;records=data.records||{};later=data.later||{}}catch{saved=false}
+function save(){try{localStorage.setItem(key,JSON.stringify({passed,session,records,later}))}catch{saved=false}}
 function checkpoint(){session={unit,queue,earned,wrong,misses};save()}
 function reset(){$('#slow').hidden=false;epoch++;seq++;cancelMic();silence();locked=false;hear.disabled=false;task.replaceChildren();next.hidden=true;message('');stage.hidden=false;stage.className='';window.scrollTo(0,0)}
 function chain(ids,cb){let token=++seq;function run(){if(seq!==token)return;if(!ids.length){cb?.();return}play(ids.shift(),who,run)}run()}
@@ -443,7 +500,7 @@ function overview(){daily=false;
 reset();phase='map';map.hidden=true;stage.hidden=true;$('#topic').textContent='2. sınıf · Dil atölyesi';$('#count').textContent=passed+' / 18';bar.max=18;bar.value=passed;title.textContent='İngilizce yolculuğum'
 if(session)btn('Devam et · '+units[session.unit].name,()=>openUnit(session.unit,true)).className='primary'
 else if(passed<18)btn((passed?'Sıradaki ders · ':'Başla · ')+units[passed].name,()=>openUnit(passed)).className='primary'
-dueButton();units.forEach((u,l)=>{
+dueButton();laterButton();units.forEach((u,l)=>{
  if(l%3===0){let h=document.createElement('h3');h.textContent=(1+l/3)+'. '+themes[l/3];task.append(h)}
  let b=btn('',()=>openUnit(l));b.disabled=l>passed;b.className='tile '+(l===passed?'ready':'')
  b.innerHTML='<b>'+(l+1)+'</b><span>'+u.name+'</span><em>'+(l<passed?'✓ Tekrar':l===passed?'Başla':'Kilitli')+'</em>'
@@ -453,7 +510,7 @@ map.onclick=overview
 function home(){reset();map.hidden=false;phase='intro';stage.className='big';bar.max=18;bar.value=passed;$('#count').textContent=passed+' / 18';title.textContent='Birlikte İngilizce öğrenelim!'
 character(1,'Merhaba! Ben Ece.',24,'hello');task.innerHTML='<p>Her bölümde üç yeni kelime veya ifade öğreneceğiz. Önce beni dinle. Sonra sen de söyle!</p>'
 message(saved?'Sesini aç. Hazır olduğunda başlayalım.':'İlerleme bu cihazda kaydedilemiyor.')
-dueButton();action(session?'Kaldığın yerden devam et':passed===18?'Bölümleri aç':passed?'Sıradaki bölüm · '+units[passed].name:'Başla · Selamlaşma',()=>session?openUnit(session.unit,true):passed===18?overview():openUnit(passed))}
+dueButton();laterButton();action(session?'Kaldığın yerden devam et':passed===18?'Bölümleri aç':passed?'Sıradaki bölüm · '+units[passed].name:'Başla · Selamlaşma',()=>session?openUnit(session.unit,true):passed===18?overview():openUnit(passed))}
 function makeQueue(l){
 let q=[],add=(type,k,lesson=l)=>q.push({type,k,l:lesson})
 
@@ -483,7 +540,7 @@ bar.value=max(0,bar.max-max(0,left))
 $('#count').textContent=bar.value+' / '+bar.max
 }
 function step(quiet=false){
-reset();update();if(!queue.length){if(daily){phase='done';title.textContent='Tekrar tamamlandı!';character(3,'Aferin!',213,'yes');play(213);action('Bölümlere dön',overview);return}
+reset();update();if(!queue.length){if(daily&&active?.type==='say'&&Object.keys(later).length){phase='done';title.textContent='Konuşma turu bitti';stage.hidden=true;message('Atladıklarını daha sonra deneyebilirsin.');action('Bölümlere dön',overview);return}if(daily){phase='done';title.textContent='Tekrar tamamlandı!';character(3,'Aferin!',213,'yes');play(213);action('Bölümlere dön',overview);return}
 let i=earned.findIndex(n=>n<3);if(i<0)return finish();queue.push(...['listen','recall','test'].map(type=>({type,k:i,l:unit,again:true}))) }
 phase='task';active=queue[0];if(unit===passed)checkpoint()
 let {type,k,l}=active,all=units[l].items,x=all[k],w=l===0?[1,2,2][k]:3,id=l===0?[1,2,11][k]:x.audio
@@ -526,7 +583,7 @@ let tiles=shuffle(words);if(tiles.join(' ')===words.join(' '))tiles.reverse()
 for(let wd of tiles)btn(wd,b=>{arr.push(b);b.disabled=true;btn(wd,z=>{arr.splice(arr.indexOf(b),1);b.disabled=false;z.remove();next.disabled=true},a);next.disabled=arr.length!==words.length},bank)
 action('Kontrol et',()=>judge(arr.map(b=>b.textContent).join(' ')===words.join(' ')),true);return}
 let listen=['listen','review','hearWord'].includes(type),test=type==='test',heard=type==='hearWord'
-title.textContent=heard?'Duyduğunu seç':listen?'Dinle ve anlamını bul':test?'Önce söyle, sonra bul':'İngilizcesini bul'
+title.textContent=heard?'Duyduğunu seç':listen?'Dinle ve anlamını bul':test?'Doğru ifadeyi seç':'İngilizcesini bul'
 let scenes=['Arkadaşına selam ver.','Sabah öğretmenine günaydın de.','Okuldan ayrılırken vedalaş.']
 if(listen){character(w,'Ne duydun?',id);if(!quiet)chain([208,id],()=>mood('listen'));else mood('listen')}
 else{character(3,test&&l===0?scenes[k]:x.tr,x.trAudio);chain([211,x.trAudio],()=>mood('listen'))}
@@ -534,11 +591,11 @@ let pool=shuffle([0,1,2].filter(a=>a!==k))
 if((!test&&k!==2)||wrong[k]>=2)pool.pop()
 if(k!==2&&l===unit&&queue.some(q=>q.type==='teach'&&q.k===2))pool=[1-k]
 let selected=-1
-if(test){let reveal=btn('Seçenekleri göster',b=>{b.remove();task.querySelectorAll('[data-k]').forEach(q=>q.hidden=false);next.hidden=false});message('İngilizcesini kendi kendine söyle, sonra seçenekleri aç.')}
-action('Kontrol et',()=>judge(selected===k),true);next.hidden=test
+if(test&&l!==0)$('#words').textContent=x.icon+' '+x.tr
+action('Kontrol et',()=>judge(selected===k),true)
 for(let j of shuffle([k,...pool])){
 let opt=all[j],label=listen&&!heard?opt.icon+'  '+opt.tr:opt.en
-let b=btn(label,b=>{task.querySelectorAll('button').forEach(q=>q.classList.remove('pick'));b.classList.add('pick');selected=j;next.disabled=false});b.dataset.k=j;b.hidden=test
+let b=btn(label,b=>{task.querySelectorAll('button').forEach(q=>q.classList.remove('pick'));b.classList.add('pick');selected=j;next.disabled=false});b.dataset.k=j
 }
 }
 function advance(){queue.shift();step()}
@@ -564,7 +621,7 @@ action(ok?'Devam et':'Tekrar çalışalım',advance,!ok&&hear.disabled)
 function finish(){
 phase='done';title.textContent='Bölümü tamamladın!';character(3,'Harikasın!',3,'yes');play(3)
 let firstPass=unit===passed;if(firstPass){for(let k=0;k<3;k++)logResult(unit,k,false);passed++;session=null;save()}
-for(let x of items)btn(x.icon+'  '+x.en+'  ·  '+x.tr,()=>{character(3,x.en,x.audio);play(x.audio)})
+laterButton();for(let x of items)btn(x.icon+'  '+x.en+'  ·  '+x.tr,()=>{character(3,x.en,x.audio);play(x.audio)})
 message((misses?'Zorlandığın sorulara tekrar döndün. ':'')+(firstPass?'Yarın bu üç ifadeyi tekrar edelim.':'Üç ifadeyi de çalıştın.'),'ok')
 if(unit<17)action('Sonraki bölüm · '+units[unit+1].name,()=>openUnit(unit+1));else action('Bölümlerim',overview)
 }
