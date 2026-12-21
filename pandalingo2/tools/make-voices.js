@@ -1,0 +1,49 @@
+/** Karakter seslerini üretir (Google Cloud TTS, Chirp3-HD) ve bölüm bölüm tek dosyada paketler.
+ *  GOOGLE_TTS_KEY="$KEY" node tools/make-voices.js   — anahtar hiçbir dosyaya yazılmaz.
+ *  Ham kayıtlar CACHE klasöründe tutulur; yalnızca eksikler istenir.
+ *  Çıktı: audio/<paket>.bin (art arda MP3) + audio/index.json { paket: { anahtar: [başlangıç, uzunluk] } } */
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync, spawn } = require('child_process');
+const { allClips, clipKey } = require('../js/data.js');
+const KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');
+// [İngilizce ses, Türkçe ses, hız, perde] — perde: çizgi film karakteri tınısı
+const VOICE = {
+  panda:  ['Leda', 'Leda', .92, 1.10],
+  fox:    ['Puck', 'Puck', .92, 1.10],
+  rabbit: ['Zephyr', 'Zephyr', .90, 1.16],
+  turtle: ['Algieba', 'Algieba', .92, .97],
+  cat:    ['Aoede', 'Aoede', .90, 1.02],
+};
+fs.mkdirSync(CACHE, { recursive: true });
+const id = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
+const redo = new Set(fs.existsSync(CACHE + '/redo.json') ? JSON.parse(fs.readFileSync(CACHE + '/redo.json')) : []);
+async function one([pack, who, lang, text, slow]) {
+  const [en, tr, rate, pitch] = VOICE[who], key = clipKey(who, lang, text, slow), base = path.join(CACHE, id(key + VOICE[who]));
+  if (redo.has(key)) for (const x of ['.wav', '.mp3']) fs.rmSync(base + x, { force: true });
+  if (!fs.existsSync(base + '.wav')) {
+    const body = { input: { text: /[.!?…]$/.test(text) ? text : text + '.' }, voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: `${lang === 'tr' ? 'tr-TR' : 'en-US'}-Chirp3-HD-${lang === 'tr' ? tr : en}` },
+      audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: slow ? rate * .68 : lang === 'tr' ? 1 : rate } };
+    for (let i = 1; ; i++) {
+      const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY }, body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 599, text: () => e.message }));
+      if (r.ok) { fs.writeFileSync(base + '.wav', Buffer.from((await r.json()).audioContent, 'base64')); break; }
+      if (i > 14 || (r.status < 500 && r.status !== 429)) throw new Error(r.status + ' ' + String(await r.text()).slice(0, 200));
+      await new Promise(s => setTimeout(s, r.status === 429 ? 9000 + Math.random() * 9000 : 1500 * i));
+    }
+  }
+  if (!fs.existsSync(base + '.mp3')) await new Promise((ok, no) => {
+    const trim = 'silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.03';
+    const af = `${trim},areverse,${trim.replace('0.03', '0.10')},areverse,asetrate=${24000 * pitch},aresample=44100,atempo=${1 / pitch},highpass=f=70,treble=g=2:f=5000,dynaudnorm=f=200:g=5:p=0.9:m=8,alimiter=limit=0.92,afade=t=in:d=0.008`;
+    spawn('ffmpeg', ['-v', 'error', '-y', '-i', base + '.wav', '-af', af, '-ac', '1', '-ar', '44100', '-b:a', '72k', '-write_xing', '0', '-id3v2_version', '0', base + '.mp3'], { stdio: 'inherit' }).on('close', c => c ? no(new Error('ffmpeg ' + key)) : ok());
+  });
+  return [pack, key, base + '.mp3', base + '.wav'];
+}
+(async () => {
+  const clips = allClips(), done = []; let n = 0, bad = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => { while (n < clips.length) { const i = n++; try { done[i] = await one(clips[i]); } catch (e) { bad++; console.error('HATA', clips[i].slice(1, 4), e.message); if (bad > 10) process.exit(1); } } }));
+  const index = {}, bufs = {};
+  for (const d of done) { if (!d) continue; const [p, k, f] = d, b = fs.readFileSync(f); (bufs[p] ||= []); index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
+  fs.mkdirSync(OUT, { recursive: true });
+  for (const p in bufs) fs.writeFileSync(`${OUT}/${p}.bin`, Buffer.concat(bufs[p]));
+  fs.writeFileSync(OUT + '/index.json', JSON.stringify(index));
+  fs.writeFileSync(CACHE + '/map.json', JSON.stringify(done.filter(Boolean)));
+  console.log('bitti', done.filter(Boolean).length, 'hata', bad);
+})();
