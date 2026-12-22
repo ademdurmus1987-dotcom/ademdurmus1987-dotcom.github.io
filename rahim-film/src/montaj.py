@@ -15,10 +15,11 @@ def temporal(sh,pas,f,c):
         if n is None or n.shape!=c.shape: continue
         fl=dis.calc(sm,cv2.resize(g8(n),(w//2,h//2),interpolation=3),None); fl=cv2.resize(fl,(w,h))*2; wn=cv2.remap(n,xx+fl[...,0],yy+fl[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); r=(c.mean()+1e-6)/(n.mean()+1e-6); wn=wn*np.float32(np.clip(r,.7,1.4)); d=np.abs(g8(wn).astype(np.float32)-gc); d=cv2.GaussianBlur(d,(0,0),2); wt=(.75*np.exp(-(d/5.)**2))[...,None].astype(np.float32); acc+=wn*wt; ws+=wt
     return acc/ws
+SZ=(1920,1080)
 def frame(f):
     t=f/FPS; sh=shot_at(t); im=rd(sh,'main',f); W,H=map(int,A.size.split('x')) if A.size else (0,0)
     if im is None:
-        if sh in('s1','s7'): return None
+        if sh in('s1','s7'): W0,H0=(W,H) if W else SZ; return finish(np.zeros((H0,W0,3),np.float32),None,t,sh)
         for k in range(1,30):  # kapalı göz: komşu karenin ışığı kapaktan kızıl süzülür
             for q in(f+k*A.step,f-k*A.step):
                 if 0<=q<N and shot_at(q/FPS)==sh and os.path.exists(p(sh,'main',q)): im=rd(sh,'main',q); break
@@ -30,8 +31,8 @@ def frame(f):
         q=[x for x in(rd(sh,'vol',f-A.step),rd(sh,'vol',f+A.step)) if x is not None]; v=(v*2+sum(q))/(2+len(q)) if q else v
     o=finish(im,v,t,sh); return cv2.resize(o,(W,H),interpolation=cv2.INTER_LANCZOS4) if W and o.shape[1]!=W else o
 if __name__=='__main__':
-    a,b=map(float,A.t.split(',')); F=list(range(int(np.ceil(a*FPS)),int(np.ceil(b*FPS)),A.step)); W,H=map(int,A.size.split('x')) if A.size else readexr(next(f'{D}/{x}' for x in sorted(os.listdir(D)) if '_main_0' in x)).shape[1::-1]; cv2.setNumThreads(1)
-    cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',f'{FPS}/{A.step}','-i','-']+(['-ss',str(a),'-t',str(b-a),'-i',f'{OUT}/ses.wav','-c:a','aac','-b:a','256k'] if A.ses else [])+['-c:v','libx264','-preset','medium','-crf',A.crf,'-pix_fmt','yuv420p','-r',str(FPS),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart',A.o]
+    a,b=map(float,A.t.split(',')); F=list(range(int(np.ceil(a*FPS)),int(np.ceil(b*FPS)),A.step)); W,H=map(int,A.size.split('x')) if A.size else readexr(next(f'{D}/{x}' for x in sorted(os.listdir(D)) if '_main_0' in x)).shape[1::-1]; cv2.setNumThreads(1); SZ=(W,H)
+    cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',f'{FPS}/{A.step}','-i','-']+(['-ss',str(a),'-t',str(b-a),'-i',f'{OUT}/ses.wav','-c:a','aac','-b:a','256k'] if A.ses else [])+['-c:v','libx264','-preset','medium','-crf',A.crf,'-x264-params','aq-mode=3:aq-strength=1.0:deblock=-1,-1','-pix_fmt','yuv420p','-r',str(FPS),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart',A.o]
     pr=subprocess.Popen(cmd,stdin=subprocess.PIPE); miss=0; blk=np.zeros((H,W,3),np.uint8)
     with Pool(4) as P:
         for f,o in zip(F,P.imap(frame,F,chunksize=2)):

@@ -35,7 +35,7 @@ def finish(im,vol,t,shot,lids=True,grain=True):
     if shot=='s5' and t<46.8: im=im+(1-ss(t,44.9,46.8))*np.array([1.1,1.15,1.2])*(1 if not lids else (lidmask(h,w,lid(t))[...,None] if lid(t)<.999 else 1))
     o=tone(im*.8); 
     # hafif filmik renk: gölgeler sıcak, az doygunluk kırpması
-    l=o.mean(-1,keepdims=True); o=o*.97+l*.03; o=o+np.array([.004,.0015,.001])*(1-l)
+    l=o.mean(-1,keepdims=True); o=o*.97+l*.03; o=o+np.array([.004,.0015,.001])*(1-l)*(0. if shot in('s1','s7') else float(ss(t,6,7.4)*(1-ss(t,72.9,74.05))))  # hiçlikte tam siyah
     o=np.where(o<.0031308,o*12.92,1.055*np.power(np.maximum(o,1e-6),1/2.4)-.055)
     if grain: 
         n=np.random.default_rng(int(t*1000)).normal(0,1,(h,w,1)).astype(np.float32); n=blur(n,.6*max(k,.6))[...,None]; o=o+n*.012*(.35+o*(1-o)*2.2)
