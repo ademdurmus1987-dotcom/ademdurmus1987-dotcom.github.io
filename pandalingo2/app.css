@@ -148,3 +148,4 @@ section.lesson{position:absolute;inset:0;z-index:10;background:var(--bg);display
 .mic.wait .bars i{animation:bars .5s ease-in-out infinite alternate}.mic.wait{background:var(--mut)}.hearme{display:inline-flex;align-items:center;gap:.4rem;min-height:2.6rem;padding:.3rem 1rem;margin-top:.3rem;border-radius:2rem;background:var(--sel);color:var(--ink);font:600 .98rem Fredoka}.hearme svg{width:1.3rem;color:var(--say)}.hearme.on svg{animation:wv .5s infinite}.txt .miss{opacity:.45}
 .mask .txt span{color:transparent;background:var(--off);border-radius:.45rem;user-select:none}.t-speak .bpic{width:5.2rem}
 .step.up>:is(h2,.badge){opacity:0;transition:opacity .2s}
+.opts.row .opt{padding:.6rem .3rem}.opts.long{gap:.5rem;grid-template-columns:repeat(3,1fr)}.opts.long .opt{font-size:1rem}@media(max-width:350px){.opts.long .opt{font-size:.9rem}}.res-ok .skip,.res-soft .skip,.res-ok .hearme,.res-soft .hearme{visibility:hidden}

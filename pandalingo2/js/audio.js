@@ -3,23 +3,27 @@ const Sound = (() => {
   let ctx, sfxBus, voiceBus, analyser, packs = {}, index, sfxIx, sfxBuf = {}, voice = null, meter; const cache = new Map();
   const cfg = () => Store.d.set;
   function boot() {
-    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); loadSfx(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
-    ctx = new AC({ latencyHint: 'interactive' }); const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(ctx.destination);
+    ctx = new AC({ latencyHint: 'interactive' }); const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -5; comp.knee.value = 4; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .12; // yalnızca üst üste binmede devreye girer, konuşmayı kısmaz
+    comp.connect(ctx.destination);
     sfxBus = ctx.createGain(); sfxBus.gain.value = .75; sfxBus.connect(comp);
-    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.15; analyser = ctx.createAnalyser(); analyser.fftSize = 512; voiceBus.connect(analyser); analyser.connect(comp); meter = new Float32Array(512);
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.3; analyser = ctx.createAnalyser(); analyser.fftSize = 512; voiceBus.connect(analyser); analyser.connect(comp); meter = new Float32Array(512);
     ctx.resume(); loadSfx();
   }
   const slice = async (buf, [o, n]) => { const part = buf.slice(o, o + n); return new Promise((ok, no) => { const p = ctx.decodeAudioData(part, ok, no); if (p && p.catch) p.catch(no); }); };
-  async function loadSfx() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); } catch (_) {} }
+  let sfxJob = null, sfxAt = 0; // yüklenemezse sonraki dokunuşta yeniden dener
+  function loadSfx() { if (sfxJob || Date.now() - sfxAt < 3000) return; sfxAt = Date.now(); sfxJob = loadSfxNow().then(ok => { if (!ok) sfxJob = null; }); }
+  async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
   const bin = p => packs[p] ||= fetch(`audio/${p}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
   const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).catch(e => { index = null; throw e; });
   function sfx(name, rate = 1, vol = 1, delay = 0) {
     if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay);
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
-  async function buffer(key) { if (cache.has(key)) return cache.get(key); const f = await find(key); if (!f) return null; const b = await slice(await bin(f[0]), f[1]); cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
+  async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
+    cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
   function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
   /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
@@ -105,7 +109,8 @@ const Mic = {
   },
   /** Mikrofonu dinler; çocuk susunca kendiliğinden biter */
   async capture(onLevel, ms, onOpen) {
-    this.session('play-and-record'); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; }
+    this.session('play-and-record'); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, // yankı giderme Android'i arama moduna geçirip bütün sesleri kısar
+      autoGainControl: true, channelCount: 1 } }); } catch (e) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; }
     const ctx = Sound.ctx; if (ctx.state !== 'running') await ctx.resume().catch(() => {}); onOpen && onOpen();
     return new Promise(ok => {
       const src = ctx.createMediaStreamSource(st), sp = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; const parts = []; let n = 0, spoke = 0, quiet = 0, floor = .012, done = false; const rate = ctx.sampleRate;
