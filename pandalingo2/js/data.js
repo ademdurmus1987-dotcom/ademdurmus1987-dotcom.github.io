@@ -275,7 +275,7 @@ const SAY = {
   back: 'Yaşasın, geldin! Seni özledim!',
   intro: 'Yeni kelime!', pick: 'Doğru resme dokun.', hear: 'Dinle ve doğru resme dokun.',
   build: 'Cümleyi çevir.', dictate: 'Duyduğun kelimeleri sırayla diz.', pairs: 'Eşleşen çiftlere dokun.',
-  speak: 'Şimdi sıra sende. Tekrar et!', spell: 'Harfleri sırayla diz.', first: 'Hangi harfle başlıyor?',
+  speak: 'Şimdi sıra sende. Tekrar et!', recall: 'Resme bak, İngilizcesini söyle!', spell: 'Harfleri sırayla diz.', first: 'Hangi harfle başlıyor?',
   yesno: 'Resim ile cümle aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur.',
   half: 'Yarısına geldin! Çok iyi gidiyorsun!', combo5: 'Beşte beş! İnanılmazsın!', combo10: 'On tane üst üste! Sen bir yıldızsın!',
   retry: 'Hadi, takıldıklarımıza bir daha bakalım.', done: 'Ders bitti! Seninle gurur duyuyorum!', perfect: 'Hiç hata yapmadın! Mükemmel!',

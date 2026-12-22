@@ -42,6 +42,8 @@ const Make = {
     if (S[2]) s.push(this.build(S[2], Math.random() < .5 ? 'tr' : 'en', unit)); else if (S[1]) s.push(this.build(S[1], 'tr', unit));
     if (S[3]) s.push({ type: 'dictate', ...this.build(S[3], 'en', unit), type: 'dictate' });
     if (S[1]) s.push({ type: 'speak', en: S[1][0], tr: S[1][1], img: S[1][2] });
+    const rc = W[W.length - 1]; s.push({ type: 'speak', recall: true, en: rc, tr: WORDS[rc].tr, img: WORDS[rc].img }); // hatırlayarak söyleme
+    const old = Store.due().filter(w => !l.words.includes(w)).slice(0, 2); old.forEach((w, i) => s.splice(Math.min(s.length, 9 + i * 5), 0, { type: 'pick', w, audio: i % 2 === 0, review: true, opts: shuffle([w, ...this.others(w, 3)]) })); // önceki derslerden aralıklı tekrar
     if (l.words.length >= 4 && !again) s.push({ type: 'pairs', ws: shuffle(l.words).slice(0, 4), mode: 'audio' });
     return s;
   },
@@ -63,7 +65,7 @@ class Lesson {
     Object.assign(this, { title, unit, onEnd, reward }); this.canSpeak = Store.d.set.speak && !noSpeak && !!(Mic.SR || Mic.canRecord);
     this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = 0; this.t0 = Date.now(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set();
     this.el = h(`<section class="lesson"><header><button class="ghost" data-x aria-label="Dersten çık">${ICON.x}</button><div class="barwrap"><b class="streak"></b><div class="bar" role="progressbar" aria-label="Ders ilerlemesi" aria-valuemin="0" aria-valuemax="100"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${Store.d.bamboo}</b></div></header><main></main><footer><div class="panel"><svg class="crest" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><g>${[14, 58, 104, 148, 196, 240, 290, 334, 380].map((x, i) => `<path style="--i:${i}" d="M${x} 44 Q${x - 26} ${16 - (i % 3) * 7} ${x + (i % 2 ? 14 : -10)} ${2 + (i % 3) * 5} Q${x + 28} 20 ${x} 44Z"/>`).join('')}</g></svg><div class="msg" aria-live="polite"></div></div><button class="btn go" data-go disabled>KONTROL ET</button></footer></section>`);
-    $('#app').append(this.el); document.body.classList.add('in-lesson'); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
+    $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
     $('[data-x]', this.el).onclick = () => this.quit(); this.go.onclick = () => this.onGo && this.onGo();
     this.key = e => { if (e.key === 'Enter' && !this.go.disabled && !e.repeat && !$('.sheet') && document.activeElement?.tagName !== 'BUTTON') this.go.click(); }; addEventListener('keydown', this.key);
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out }); this.next();
@@ -77,8 +79,8 @@ class Lesson {
     if (!this.halfDone && this.done >= this.total / 2) { this.halfDone = true; await this.cheer(); if (this.dead) return; }
     const s = this.s = this.queue[this.i]; if (s.again && !this.retryNote) { this.retryNote = true; await this.cheer('Takıldıklarımıza bir daha bakalım', 'retry', 'think'); if (this.dead) return; }
     this.locked = false; const box = h(`<div class="step t-${s.type}"><h2><button class="qsay" aria-label="Soruyu dinle">${esc(s.type === 'pick' && s.audio ? TITLE.hear : s.type === 'build' ? (s.dir === 'en' ? 'İngilizceye çevir' : 'Türkçeye çevir') : TITLE[s.type])}</button></h2></div>`);
-    const tip = s.type === 'pick' && s.audio ? 'hear' : s.type; $('.qsay', box).onclick = () => Sound.say('panda', 'tr', SAY[tip]);
-    if (s.again) box.prepend(h(`<div class="badge again">${ICON.retry} BİR DAHA</div>`)); else if (s.type === 'intro') box.prepend(h(`<div class="badge new">${ICON.star} YENİ</div>`));
+    const tip = s.type === 'pick' && s.audio ? 'hear' : s.recall ? 'recall' : s.type; $('.qsay', box).onclick = () => Sound.say('panda', 'tr', SAY[tip]);
+    if (s.again) box.prepend(h(`<div class="badge again">${ICON.retry} BİR DAHA</div>`)); else if (s.review) box.prepend(h(`<div class="badge">${ICON.retry} HATIRLA</div>`)); else if (s.type === 'intro') box.prepend(h(`<div class="badge new">${ICON.star} YENİ</div>`));
     this.setGo('KONTROL ET', false); this.onGo = null; this.rig = null; this.voice = null; this.answer = null; Step[s.type](this, s, box);
     const old = this.main.lastElementChild; [...this.main.children].forEach(c => c !== old && c.remove()); this.main.append(box); const D = calm.matches || !old ? 0 : 330; if (old) { sfx('slide'); old.classList.add('leaving'); old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-105%)', opacity: .2 }], { duration: D, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => old.remove(); if (!D) old.remove(); box.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.1,1)' }); }
     await wait(D + 60); if (this.s !== s || this.dead) return; const seen = Store.d.tips[tip] || 0;
@@ -99,7 +101,7 @@ class Lesson {
     $('.msg', this.panel).innerHTML = `<div class="mhead">${kind === 'no' ? ICON.no : ICON.ok}<b>${esc(head)}</b></div>${kind === 'no' && r.show ? `<p><small>Doğrusu:</small> ${esc(r.show)}</p>` : ''}${r.tr && !(kind === 'no' && r.tr === r.show) ? `<p class="mtr">${esc(r.tr)}</p>` : ''}`;
     this.el.classList.add('res-' + kind); this.setGo(kind === 'no' ? 'ANLADIM' : 'DEVAM ET', true, kind === 'no' ? 'coral' : kind === 'soft' ? 'sun' : ''); let t = performance.now(); this.onGo = () => { if (performance.now() - t < 260) return; this.onGo = null; this.next(); };
     const st = this.main.lastElementChild, g = $$('.good', st).pop(); // doğru cevap panelin altında kalmasın
-    if (g && !s.ws) { const d = g.getBoundingClientRect().bottom - (innerHeight - this.panel.offsetHeight - 26); if (d > 0) { st.style.transition = 'translate .35s cubic-bezier(.3,1.2,.4,1)'; st.style.translate = `0 ${-d}px`; } }
+    if (g && !s.ws) { const d = g.getBoundingClientRect().bottom - (innerHeight - this.panel.offsetHeight - 26); if (d > 0) { st.classList.add('up'); st.style.transition = 'translate .35s cubic-bezier(.3,1.2,.4,1)'; st.style.translate = `0 ${-d}px`; } }
     if (kind === 'ok') { const y = this.panel.getBoundingClientRect().top; FX.leaves(Math.min(y + 30, innerHeight - 120)); }
     Store.save(); if (kind === 'ok' && !s.again && this.combo && this.combo % 5 === 0) { this.bigCombo(); await wait(900); if (this.locked && this.s === s && this.combo <= 10) return Sound.say('panda', 'tr', this.combo === 5 ? SAY.combo5 : SAY.combo10, { rig: this.rig }); }
     else if (r.say) { await wait(kind === 'ok' ? 480 : 520); if (this.locked && this.s === s) Sound.say(r.who || 'panda', 'en', r.say, { rig: this.rig }); }
@@ -157,26 +159,26 @@ const Step = {
     });
   },
   speak(L, s, box) {
-    const who = speakerOf(s.en), sc = speaker(L, box, who, spkHTML(s.en, `<small>${esc(s.tr)}</small>`), { big: true }); $('h2 button', box).textContent = `${CAST[who].name} ne diyor? Tekrar et`; let tries = 0, busy = false; L.go.hidden = true;
+    const who = speakerOf(s.en), sc = speaker(L, box, who, (s.recall ? `<span class="bpic">${art(s.img)}</span>` : '') + spkHTML(s.en, `<small>${esc(s.tr)}</small>`), { big: true }); $('h2 button', box).textContent = s.recall ? 'Resme bak, İngilizcesini söyle' : `${CAST[who].name} ne diyor? Tekrar et`; let tries = 0, busy = false; L.go.hidden = true;
     const m = h(`<div class="micwrap"><button class="mic" data-snd="none" aria-label="Konuşmak için dokun">${ICON.mic}<span class="bars">${'<i></i>'.repeat(9)}</span></button><p class="michint" aria-live="polite">Dokun ve söyle</p><button class="link skip">ŞİMDİ KONUŞAMAM</button></div>`); box.append(m); const mic = $('.mic', m), hint = $('.michint', m), words = $$('.txt span', sc);
-    L.voice = talkBtn(L, sc, who, s.en); $('.skip', m).onclick = () => { Mic.stop(); L.canSpeak = false; busy = true; L.result({ soft: true, head: 'Tamam, bu derste konuşma sormayacağım.' }); };
-    const idle = t => { mic.classList.remove('on'); hint.textContent = t; busy = false; L.rig && L.rig.play('idle'); };
+    const talk = talkBtn(L, sc, who, s.en); L.voice = talk;
+    if (s.recall) { const b = $('.spk', sc), hide = () => sc.classList.add('mask'); hide(); L.voice = () => sfx('pop'); b.setAttribute('aria-label', 'İpucu: dinle'); b.onclick = () => { sc.classList.remove('mask'); L.voice = talk; b.onclick = talk; talk(); }; } // ipucu: hoparlöre dokununca kelime açılır
+    $('.skip', m).onclick = () => { Mic.stop(); L.canSpeak = false; busy = true; L.result({ soft: true, head: 'Tamam, bu derste konuşma sormayacağım.' }); };
+    const again = h(`<button class="hearme" data-snd="none" hidden>${ICON.say} Kendini dinle</button>`); hint.after(again); again.onclick = async () => { if (busy) return; busy = true; again.classList.add('on'); await Mic.replay(); again.classList.remove('on'); busy = false; if (L.s === s && !L.locked) L.voice(); };
+    const idle = t => { mic.classList.remove('on', 'live', 'wait'); hint.textContent = t; busy = false; again.hidden = !Mic.last; L.rig && L.rig.play('idle'); }, gone = () => L.s !== s || L.locked || L.dead; Mic.last = null;
+    const bars = $$('.bars i', mic), level = v => bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`);
+    const stage = x => { mic.classList.toggle('wait', x !== 'listen'); mic.classList.toggle('live', x === 'listen'); hint.textContent = { prepare: 'Kulaklarımı hazırlıyorum, birazcık bekle…', listen: 'Seni dinliyorum…', think: 'Hmm, bir bakayım…' }[x]; if (x === 'think') { sfx('micoff'); L.rig.play('think'); } if (x === 'prepare') L.rig.play('think'); };
+    const soft = (head, off) => { if (off) L.canSpeak = false; L.result({ soft: true, head, tr: s.tr }); };
     mic.onclick = async () => {
-      if (L.locked) return; if (busy) return Mic.stop(); busy = true; Sound.stop(); await wait(30); sfx('micon'); Haptic('press'); mic.classList.add('on'); hint.textContent = 'Seni dinliyorum…'; L.rig.play('listen'); await wait(170);
-      if (Mic.SR) {
-        const paint = all => { const ok = heardWords(all, s.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.listen(s.en, paint); if (L.s !== s || L.locked) return; sfx('micoff');
-        if (r.ok || isMatch(r.heard, s.en)) { words.forEach(w => w.classList.add('heard')); mic.classList.remove('on'); $('.bubble', sc).classList.add('good'); return L.result({ ok: true, head: 'Çok güzel söyledin!', tr: s.tr }); }
-        if (r.error === 'not-allowed' || r.error === 'service-not-allowed') { L.canSpeak = false; return L.result({ soft: true, head: 'Mikrofon kapalı. İzin verince konuşabiliriz.' }); }
-        if (r.error === 'network' || r.error === 'audio-capture' || r.error === 'language-not-supported') { if (Mic.canRecord) { Mic.SR = null; return idle('Bir daha dokun ve söyle'); } L.canSpeak = false; return L.result({ soft: true, head: 'Mikrofon şu an çalışmıyor, geçelim.' }); }
-        if (!r.heard.length) { if (++tries >= 4) return L.result({ soft: true, head: 'Olsun, sonra yine deneriz.' }); return idle(r.stopped ? 'Dokun ve söyle' : 'Duyamadım. Biraz daha yüksek söyle'); }
-        if (++tries >= 3) return L.result({ soft: true, head: 'İyi denemeydi! Sonra yine deneriz.', tr: s.tr });
-        Haptic('drop'); idle(words.some(w => w.classList.contains('heard')) ? 'Az kaldı! Bir daha söyle' : 'Bir daha dinle ve söyle'); await wait(200); if (!L.locked && !busy) talkBtn(L, sc, who, s.en, tries > 1)();
-      } else {
-        const bars = $$('.bars i', mic); mic.classList.add('live'); const r = await Mic.record(v => bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`)); if (L.s !== s || L.locked) return; mic.classList.remove('live'); sfx('micoff');
-        if (r.error) { L.canSpeak = false; return L.result({ soft: true, head: 'Mikrofon kapalı. İzin verince konuşabiliriz.' }); }
-        if (!r.spoke) { if (++tries >= 3) return L.result({ soft: true, head: 'Olsun, sonra yine deneriz.' }); return idle('Duyamadım. Biraz daha yüksek söyle'); }
-        hint.textContent = 'Şimdi kendini dinle!'; mic.classList.remove('on'); const url = URL.createObjectURL(r.blob), a = new Audio(url); await new Promise(ok => { a.onended = a.onerror = ok; a.play().catch(ok); setTimeout(ok, 6000); }); URL.revokeObjectURL(url); if (L.s === s && !L.locked) L.result({ ok: true, head: 'Sesini duydum! Harika deneme!', tr: s.tr });
-      }
+      if (L.locked) return; if (busy) return Mic.stop(); busy = true; again.hidden = true; Sound.stop(); await wait(30); sfx('micon'); Haptic('press'); mic.classList.add('on'); hint.textContent = 'Seni dinliyorum…'; L.rig.play('listen'); await wait(170);
+      const paint = all => { const ok = heardWords(all, s.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.hear(s.en, { onLevel: level, onPartial: paint, onStage: stage }); if (gone()) return;
+      if (r.again) return idle('Kulaklarım hazır! Dokun ve söyle');
+      if (r.error === 'not-allowed') return soft('Mikrofon kapalı. İzin verince konuşabiliriz.', true);
+      if (r.error === 'none') return soft('Bu cihazda seni duyamıyorum. Sen yine de yüksek sesle söyle!', true);
+      if (r.ok || isMatch(r.heard, s.en)) { sc.classList.remove('mask'); words.forEach(w => w.classList.add('heard')); mic.classList.remove('on', 'live', 'wait'); $('.bubble', sc).classList.add('good'); return L.result({ ok: true, head: tries ? 'İşte bu! Şimdi oldu!' : 'Çok güzel söyledin!', tr: s.tr }); }
+      if (!r.heard.length && !Mic.last) { if (r.stopped) return idle('Dokun ve söyle'); if (++tries >= 4) return soft('Olsun, sonra yine deneriz.'); return idle('Duyamadım. Biraz daha yüksek söyle'); }
+      paint(r.heard); if (++tries >= 3) return soft('İyi denemeydi! Sonra yine deneriz.');
+      sc.classList.remove('mask'); L.voice = talk; Haptic('drop'); idle(words.some(w => w.classList.contains('heard')) && words.length > 1 ? 'Az kaldı! Solgun kelimeye dikkat et' : 'Bir daha dinle ve söyle'); words.forEach(w => w.classList.toggle('miss', !w.classList.contains('heard'))); await wait(200); if (!L.locked && !busy) talkBtn(L, sc, who, s.en, true)();
     };
   },
   spell(L, s, box) {

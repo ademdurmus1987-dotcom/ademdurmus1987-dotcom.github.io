@@ -47,29 +47,75 @@ const Haptic = (() => {
   return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
 })();
 
-/* Mikrofon: tarayıcı konuşma tanıma varsa dinler ve kontrol eder; yoksa kaydeder, çocuk kendi sesini duyar. */
+/* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
+   Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
+const Ears = {
+  model: null, state: 'off', job: null,
+  load() {
+    if (this.job) return this.job; this.state = 'loading';
+    return this.job = (async () => {
+      if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+      this.model = await Promise.race([Vosk.createModel(new URL('ears/model.tar.gz', document.baseURI).href, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; return true;
+    })().catch(() => { this.state = 'fail'; this.job = null; return false; });
+  },
+  plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
+  ALIAS: { ayran: ['i run', 'iron', 'iran'] },
+  grammar(text) {
+    const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
+    return [...(this.ALIAS[p] || [p]), ...(one.length > 1 ? new Set(one) : []), ...far, '[unk]'];
+  },
+  run(pcm, grammar) { // tek geçiş
+    return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
+      r.on('result', got); r.on('partialresult', got); r.acceptWaveformFloat(pcm, 16000); r.retrieveFinalResult(); });
+  },
+  async check(pcm, rate, text) {
+    const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0);
+    let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(12, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [];
+    for (const r of [1, .86, .75, .66]) { const n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); }
+      let h = await this.run(x, G); if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (isMatch(heard, text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text)) return { heard: [text, ...heard], ok: true }; }
+    return { heard };
+  },
+};
+
+/* Mikrofon: önce Panda'nın kulağı; o hazır değilse tarayıcının tanıma hizmeti. Duyup duymadığımızı asla uydurmayız. */
 const Mic = {
-  SR: window.SpeechRecognition || window.webkitSpeechRecognition, cur: null,
-  get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); },
-  /** → { heard:[…], final:true } | { error } */
+  SR: window.SpeechRecognition || window.webkitSpeechRecognition, srBad: false, cur: null, last: null, why: '',
+  get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly); },
+  /** Ders açılınca çağrılır: kulakları arka planda hazırla (mobil veride yalnızca başka yol yoksa) */
+  warm() { const c = navigator.connection; if (this.canRecord && (this.srBad || !this.SR || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
+  session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
+  /** → { ok, heard } | { error } | { again:true } (yol değişti, bir daha dokunulmalı) */
+  async hear(text, { onLevel, onPartial, onStage }) {
+    if (Ears.state !== 'ready' && this.SR && !this.srBad) {
+      const r = await this.listen(text, onPartial); if (!r.error && !r.heard.length && !r.stopped && this.canRecord) { this.srBad = true; this.why = 'sessiz'; Ears.load(); } if (!r.error || r.error === 'no-speech' || r.error === 'aborted' || r.error === 'not-allowed') return r;
+      this.srBad = true; this.why = r.error; if (!this.canRecord) return { error: 'none' };
+    }
+    if (!this.canRecord) return { error: 'none' };
+    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 45000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'none' }; }
+    const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen')); if (c.error) return c; if (!c.spoke) return { heard: [], stopped: c.stopped }; this.last = c; onStage('think'); return Ears.check(c.pcm, c.rate, text);
+  },
   listen(text, onPartial) {
     return new Promise(ok => {
-      const r = new this.SR(); let all = [], done = false, tm; const fin = x => { if (done) return; done = true; clearTimeout(tm); this.cur = null; try { r.abort(); } catch (_) {} ok(x); };
+      this.session('play-and-record'); const r = new this.SR(); let all = [], done = false, tm; const fin = x => { if (done) return; done = true; clearTimeout(tm); this.cur = null; r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (_) {} this.session('playback'); if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume(); ok(x); };
       r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false; this.cur = { stop: () => fin({ heard: all, stopped: true }) };
       r.onresult = e => { for (const res of e.results) for (const a of res) if (a.transcript.trim() && !all.includes(a.transcript)) all.push(a.transcript); onPartial && onPartial(all); if (isMatch(all, text)) return fin({ heard: all, ok: true }); if (e.results[e.results.length - 1].isFinal) fin({ heard: all }); };
-      r.onerror = e => fin({ heard: all, error: e.error }); r.onend = () => setTimeout(() => fin({ heard: all }), 120); tm = setTimeout(() => fin({ heard: all }), 8000);
+      r.onerror = e => fin({ heard: all, error: e.error === 'service-not-allowed' ? 'service' : e.error }); r.onend = () => setTimeout(() => fin({ heard: all }), 120); tm = setTimeout(() => fin({ heard: all }), 9000);
       try { r.start(); } catch (e) { fin({ heard: [], error: 'start' }); }
     });
   },
-  async record(onLevel, ms = 5000) {
-    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return { error: 'not-allowed' }; }
+  /** Mikrofonu dinler; çocuk susunca kendiliğinden biter */
+  async capture(onLevel, ms, onOpen) {
+    this.session('play-and-record'); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; }
+    const ctx = Sound.ctx; if (ctx.state !== 'running') await ctx.resume().catch(() => {}); onOpen && onOpen();
     return new Promise(ok => {
-      const rec = new MediaRecorder(st), parts = [], an = Sound.ctx.createAnalyser(), src = Sound.ctx.createMediaStreamSource(st), d = new Float32Array(512); an.fftSize = 512; src.connect(an); let spoke = 0, quiet = 0, raf, lastT = performance.now();
-      const end = () => { if (rec.state !== 'inactive') rec.stop(); };
-      const f = t => { const dt = t - lastT; lastT = t; an.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; e = Math.sqrt(e / 512); onLevel && onLevel(Math.min(1, e * 9)); if (e > .02) { spoke += dt; quiet = 0; } else quiet += dt; if (spoke > 250 && quiet > 1100) return end(); raf = requestAnimationFrame(f); };
-      rec.ondataavailable = e => parts.push(e.data); rec.onstop = () => { cancelAnimationFrame(raf); clearTimeout(tm); src.disconnect(); st.getTracks().forEach(x => x.stop()); this.cur = null; ok({ spoke: spoke > 200, blob: new Blob(parts, { type: rec.mimeType }) }); };
-      this.cur = { stop: end }; rec.start(); raf = requestAnimationFrame(f); const tm = setTimeout(end, ms);
+      const src = ctx.createMediaStreamSource(st), sp = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; const parts = []; let n = 0, spoke = 0, quiet = 0, floor = .012, done = false; const rate = ctx.sampleRate;
+      const end = stopped => { if (done) return; done = true; clearTimeout(tm); this.cur = null; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); st.getTracks().forEach(t => t.stop()); this.session('playback'); const pcm = new Float32Array(n); let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; } ok({ pcm, rate, spoke: spoke > 160, stopped }); };
+      sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); parts.push(d); n += d.length; let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); const dt = d.length / rate * 1000; onLevel && onLevel(Math.min(1, r * 8)); if (n / rate < .25) { floor = Math.min(.03, Math.max(.004, r)); return; }
+        if (r > Math.max(.011, floor * 2.4)) { spoke += dt; quiet = 0; } else { quiet += dt; floor = floor * .96 + r * .04; } if (spoke > 160 && quiet > 850) end(); };
+      src.connect(sp); sp.connect(z); z.connect(ctx.destination); this.cur = { stop: () => end(true) }; const tm = setTimeout(end, ms + 1500);
     });
   },
+  /** Çocuk son söylediğini dinler */
+  replay() { const c = this.last; if (!c) return Promise.resolve(); Sound.stop(); const b = Sound.ctx.createBuffer(1, c.pcm.length, c.rate), s = Sound.ctx.createBufferSource(), g = Sound.ctx.createGain(); let m = 0; for (const v of c.pcm) m = Math.max(m, Math.abs(v)); g.gain.value = m ? Math.min(8, .7 / m) : 1; b.copyToChannel(c.pcm, 0); s.buffer = b; s.connect(g); g.connect(Sound.ctx.destination); return new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, b.duration * 1000 + 300); }); },
   stop() { this.cur && this.cur.stop(); },
 };

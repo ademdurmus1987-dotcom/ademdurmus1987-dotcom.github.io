@@ -36,7 +36,9 @@ const ICON = {
 /* Kelime resmi */
 const HEX = { red: '#f5384c', blue: '#2f80ff', yellow: '#ffd02e', green: '#35c24f', pink: '#ff8cc6', orange: '#ff8a1f', purple: '#9450e8', brown: '#8f5a33' };
 const TRDAY = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-function art(code) {
+let artId = 0;
+function art(code) { const a = flatArt(code); return /^[cndh]:/.test(code || '') ? Clay.paint(a, 'a' + ++artId) : a; }
+function flatArt(code) {
   if (!code) return '';
   if (code[0] === '@') return `<i class="art" style="background-image:url(art/${code.slice(1)}.webp);background-size:contain"></i>`;
   const [t, a, b] = code.split(':');

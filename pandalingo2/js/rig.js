@@ -1,5 +1,14 @@
 /* Canlı vektör kukla: her karakter aynı iskelet + yaylı (spring) hareket motoru.
    new Rig(el, 'panda') · rig.play('cheer') · rig.level = 0..1 (konuşma sesi → ağız) · rig.look(x,y) */
+/* Hacim: düz renkleri ışığı sol üstten alan yumuşak geçişlere çevirir; karakterler ve çizim kartlar 3B kelime resimleriyle aynı dünyadan görünür. */
+const Clay = (() => {
+  const mix = (h, t, k) => { h = h.slice(1); if (h.length === 3) h = [...h].map(c => c + c).join(''); return '#' + [0, 2, 4].map((i, j) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + t[j] * k).toString(16).padStart(2, '0')).join(''); };
+  const lum = h => { h = h.slice(1); if (h.length === 3) h = [...h].map(c => c + c).join(''); return (parseInt(h.slice(0, 2), 16) * .3 + parseInt(h.slice(2, 4), 16) * .59 + parseInt(h.slice(4, 6), 16) * .11) / 255; };
+  const hi = h => mix(h, [255, 250, 240], lum(h) > .85 ? .7 : lum(h) < .3 ? .2 : .34), lo = h => mix(h, [58, 28, 84], lum(h) > .85 ? .17 : .27);
+  return { hi, lo, paint(svg, id) { const seen = {}; const out = svg.replace(/fill="(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)"(?! data-flat)/g, (_, c) => { seen[c] ||= id + 'c' + Object.keys(seen).length; return `fill="url(#${seen[c]})"`; });
+    const defs = Object.entries(seen).map(([c, n]) => `<radialGradient id="${n}" cx=".36" cy=".24" r=".86"><stop offset="0" stop-color="${hi(c)}"/><stop offset=".46" stop-color="${c}"/><stop offset="1" stop-color="${lo(c)}"/></radialGradient>`).join('');
+    return out.replace(/(<svg[^>]*>)/, `$1<defs>${defs}</defs>`); } };
+})();
 const Rig = (() => {
   let uid = 0; const live = new Set();
   const INK = '#2b2540';
@@ -50,24 +59,25 @@ const Rig = (() => {
   /* --- SVG kurulumu ------------------------------------------------------- */
   function build(kind, o) {
     const k = SKIN[kind], id = 'r' + ++uid, foot = k.foot || k.limb, top = k.shirt || k.torso;
+    const tube = (c, w, at) => `<path ${at} stroke="${Clay.lo(c)}" stroke-width="${w}" fill="none" stroke-linecap="round"/><path ${at} transform="translate(${-w * .07} ${-w * .06})" stroke="${c}" stroke-width="${w * .8}" fill="none" stroke-linecap="round"/><path ${at} transform="translate(${-w * .17} ${-w * .12})" stroke="${Clay.hi(c)}" stroke-width="${w * .3}" opacity=".55" fill="none" stroke-linecap="round"/>`;
     const eye = s => `<g data-eye="${s}" transform="translate(${s * k.eyeX} ${k.eyeY})"><g data-open><clipPath id="${id}e${s}"><ellipse rx="${k.er}" ry="${k.er * 1.14}"/></clipPath><g clip-path="url(#${id}e${s})"><ellipse rx="${k.er}" ry="${k.er * 1.14}" fill="#fff"/><g data-pupil><circle r="${k.er * .66}" fill="${INK}"/><circle r="${k.er * .23}" cx="${k.er * .24}" cy="${-k.er * .26}" fill="#fff"/><circle r="${k.er * .1}" cx="${-k.er * .22}" cy="${k.er * .24}" fill="#fff" opacity=".8"/></g><rect data-lid x="-20" y="-46" width="40" height="32" fill="${k.lid}"/><rect data-low x="-20" y="14" width="40" height="30" rx="14" fill="${k.lid}"/></g></g><path data-arc fill="none" stroke="${k.arc}" stroke-width="4.6" stroke-linecap="round"/></g>`;
     const brow = s => `<path data-brow="${s}" d="M-8 0 Q0 -5 8 0" stroke="${kind === 'panda' ? '#8d8199' : INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-    const arm = s => `<g data-arm="${s}"><path data-limb stroke="${k.shirt || k.limb}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g data-hand><circle r="12.5" fill="${k.hand || k.limb}"/><path data-thumb d="M-4 -6 Q-6 -24 2 -25 Q9 -24 7 -6Z" fill="${k.hand || k.limb}" stroke="#000" stroke-opacity=".12" stroke-width="1.5"/>${kind === 'panda' ? `<g data-pad fill="#ff9db0" opacity=".9"><ellipse cy="2" rx="5.4" ry="4.4"/><circle cx="-5.5" cy="-4.5" r="2.1"/><circle cy="-6.8" r="2.1"/><circle cx="5.5" cy="-4.5" r="2.1"/></g>` : ''}</g></g>`;
-    return `<svg viewBox="-110 -14 220 276" class="rig rig-${kind}" aria-hidden="true"><ellipse data-shadow cx="0" cy="251" rx="58" ry="9" fill="#000" opacity=".2"/>
+    const arm = s => `<g data-arm="${s}">${tube(k.shirt || k.limb, 22, 'data-limb')}<g data-hand><circle r="12.5" fill="${k.hand || k.limb}"/><path data-thumb d="M-4 -6 Q-6 -24 2 -25 Q9 -24 7 -6Z" fill="${k.hand || k.limb}" stroke="#000" stroke-opacity=".12" stroke-width="1.5"/>${kind === 'panda' ? `<g data-pad fill="#ff9db0" opacity=".9"><ellipse cy="2" rx="5.4" ry="4.4"/><circle cx="-5.5" cy="-4.5" r="2.1"/><circle cy="-6.8" r="2.1"/><circle cx="5.5" cy="-4.5" r="2.1"/></g>` : ''}</g></g>`;
+    return Clay.paint(`<svg viewBox="-110 -14 220 276" class="rig rig-${kind}" aria-hidden="true"><ellipse data-shadow cx="0" cy="251" rx="58" ry="9" fill="#000" opacity=".2"/>
 <g data-root><g data-tailg transform="translate(26 222)">${k.tail || ''}</g>
-<g data-leg="-1"><path d="M-22 205 V238" stroke="${k.limb}" stroke-width="27" stroke-linecap="round"/><ellipse cx="-26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g><g data-leg="1"><path d="M22 205 V238" stroke="${k.limb}" stroke-width="27" stroke-linecap="round"/><ellipse cx="26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g>
+<g data-leg="-1">${tube(k.limb, 27, 'd="M-22 205 V238"')}<ellipse cx="-26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g><g data-leg="1">${tube(k.limb, 27, 'd="M22 205 V238"')}<ellipse cx="26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g>
 <g data-torso>${k.shell ? `<g transform="translate(0 226)">${k.shell}</g>` : ''}
 <clipPath id="${id}t"><path data-tp d="M0 130 C36 130 46 156 50 184 C54 214 36 228 0 228 C-36 228 -54 214 -50 184 C-46 156 -36 130 0 130Z"/></clipPath>
 <g clip-path="url(#${id}t)"><rect x="-60" y="120" width="120" height="116" fill="${k.shirt || k.torso}"/>${kind === 'panda' ? `<path d="M-60 120 H60 V160 Q0 178 -60 160Z" fill="${k.limb}"/>` : `<ellipse cy="196" rx="33" ry="${k.shirt ? 0 : 44}" fill="${k.belly}"/>`}${k.shell ? `<path d="M-40 168 H40 M-46 188 H46 M-42 208 H42" stroke="${k.shade}" stroke-width="3" opacity=".55"/>` : ''}<path d="M30 120 Q62 190 20 240 H70 V120Z" fill="#000" opacity=".07"/>${kind === 'fox' ? `<path d="M-60 184 H60 M-60 204 H60" stroke="#fff" stroke-width="7" opacity=".22"/><rect x="-24" y="190" width="48" height="26" rx="12" fill="#4a3bbd"/>` : ''}${kind === 'cat' ? `<path d="M0 160 V240" stroke="#c27a00" stroke-width="3"/>` : ''}</g>
 <g data-head><g data-ears="-1">${k.ears(-1)}</g><g data-ears="1">${k.ears(1)}</g>
 <g><path d="M0 ${-k.h} C${k.w * .72} ${-k.h} ${k.w} ${-k.h * .42} ${k.w} ${k.h * .12} C${k.w} ${k.h * .78} ${k.w * .55} ${k.h} 0 ${k.h} C${-k.w * .55} ${k.h} ${-k.w} ${k.h * .78} ${-k.w} ${k.h * .12} C${-k.w} ${-k.h * .42} ${-k.w * .72} ${-k.h} 0 ${-k.h}Z" fill="${k.head}"/>
-<path d="M${-k.w * .8} ${k.h * .55} Q${-k.w * .45} ${k.h} 0 ${k.h} Q${k.w * .45} ${k.h} ${k.w * .8} ${k.h * .55} Q${k.w * .4} ${k.h * .84} 0 ${k.h * .84} Q${-k.w * .4} ${k.h * .84} ${-k.w * .8} ${k.h * .55}Z" fill="${k.headShade}" opacity=".7"/></g>
+<path d="M${-k.w * .8} ${k.h * .55} Q${-k.w * .45} ${k.h} 0 ${k.h} Q${k.w * .45} ${k.h} ${k.w * .8} ${k.h * .55} Q${k.w * .4} ${k.h * .84} 0 ${k.h * .84} Q${-k.w * .4} ${k.h * .84} ${-k.w * .8} ${k.h * .55}Z" fill="${k.headShade}" opacity=".35"/></g>
 <g data-face><g>${k.under}</g><g data-cheeks fill="${k.cheek}" opacity=".6"><ellipse cx="${-k.w * .68}" cy="17" rx="9" ry="6.5"/><ellipse cx="${k.w * .68}" cy="17" rx="9" ry="6.5"/></g>${eye(-1)}${eye(1)}
 ${k.glasses && !o.specs ? `<g fill="#fff" fill-opacity=".12" stroke="${k.glasses}" stroke-width="4"><circle cx="${-k.eyeX}" cy="${k.eyeY}" r="17"/><circle cx="${k.eyeX}" cy="${k.eyeY}" r="17"/><path d="M-4 ${k.eyeY - 3} Q0 ${k.eyeY - 7} 4 ${k.eyeY - 3}" fill="none"/></g>` : ''}
 ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${k.noseW * .8} 19 0 20 Q${-k.noseW * .8} 19 ${-k.noseW} 11Z" fill="${k.nose}"/><ellipse cx="-2" cy="12" rx="2.6" ry="1.4" fill="#fff" opacity=".6"/>` : ''}
 <g data-mouth transform="translate(0 25)"><path data-mline fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><clipPath id="${id}m"><path data-mclip/></clipPath><path data-mfill fill="#7a1f3d"/><g clip-path="url(#${id}m)"><ellipse data-tongue rx="11" ry="9" fill="#ff7088"/><rect data-teeth x="${k.teeth ? -6 : -15}" y="-4" width="${k.teeth ? 12 : 30}" height="${k.teeth ? 9 : 7}" rx="2" fill="#fff"/></g></g>
 <g data-specs>${SPECS[o.specs] || ''}</g></g><g data-top>${o.hat ? HATS[o.hat] || '' : k.top}</g></g>
-<g transform="translate(0 134)">${k.wear()}</g>${arm(-1)}${arm(1)}</g></g></svg>`;
+<g transform="translate(0 134)">${k.wear()}</g>${arm(-1)}${arm(1)}</g></g></svg>`, id);
   }
   /* --- Hareket tarifleri: t saniye → hedef değerler ------------------------ */
   // aL/aR omuz, eL/eR dirsek (derece; 0 = aşağı, + = dışa/yukarı)
@@ -101,7 +111,7 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
       this.el.innerHTML = build(this.kind, { hat: o.hat && o.hat !== 'none' ? o.hat : '', specs: o.specs && o.specs !== 'none' ? o.specs : '' }); if (o.scarf) this.el.style.setProperty('--scarf', o.scarf);
       const q = s => this.el.querySelector(s), k = this.n = {};
       for (const x of ['root', 'torso', 'head', 'face', 'shadow', 'mline', 'mfill', 'mclip', 'tongue', 'teeth', 'tailg', 'cheeks', 'tail2', 'mouth']) k[x] = q(`[data-${x}]`);
-      for (const s of [-1, 1]) { const e = q(`[data-eye="${s}"]`), a = q(`[data-arm="${s}"]`); k[s] = { open: e.querySelector('[data-open]'), pupil: e.querySelector('[data-pupil]'), lid: e.querySelector('[data-lid]'), low: e.querySelector('[data-low]'), arc: e.querySelector('[data-arc]'), brow: q(`[data-brow="${s}"]`), limb: a.querySelector('[data-limb]'), hand: a.querySelector('[data-hand]'), thumb: a.querySelector('[data-thumb]'), pad: a.querySelector('[data-pad]'), ears: q(`[data-ears="${s}"]`), leg: q(`[data-leg="${s}"]`) }; }
+      for (const s of [-1, 1]) { const e = q(`[data-eye="${s}"]`), a = q(`[data-arm="${s}"]`); k[s] = { open: e.querySelector('[data-open]'), pupil: e.querySelector('[data-pupil]'), lid: e.querySelector('[data-lid]'), low: e.querySelector('[data-low]'), arc: e.querySelector('[data-arc]'), brow: q(`[data-brow="${s}"]`), limb: a.querySelectorAll('[data-limb]'), hand: a.querySelector('[data-hand]'), thumb: a.querySelector('[data-thumb]'), pad: a.querySelector('[data-pad]'), ears: q(`[data-ears="${s}"]`), leg: q(`[data-leg="${s}"]`) }; }
       this.draw();
     }
     /** hareketi başlat; secs verilirse sonra `after` durumuna döner */
@@ -141,7 +151,7 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
         e.ears.setAttribute('transform', `translate(${s * k.earAt[0]} ${f(k.earAt[1] - (this.kind === 'rabbit' ? 0 : p.ear * .1))}) rotate(${f(s * (this.kind === 'rabbit' ? 10 - p.ear * .7 : -p.ear * .5))})`);
         e.leg.setAttribute('transform', `rotate(${f(-s * p.legs)} ${s * 22} 205)`);
         const A = a * Math.PI / 180, B = (a + b) * Math.PI / 180, x0 = s * 36, y0 = 153, x1 = x0 + s * S(A) * 29, y1 = y0 + Math.cos(A) * 29, x2 = x1 + s * S(B) * 25 * (b > 95 ? -1 * Math.min(1, (b - 95) / 12) + (1 - Math.min(1, (b - 95) / 12)) : 1), y2 = y1 + Math.cos(B) * 25;
-        e.limb.setAttribute('d', `M${f(x0)} ${f(y0)} Q${f(x1)} ${f(y1)} ${f(x2)} ${f(y2)}`);
+        const D = `M${f(x0)} ${f(y0)} Q${f(x1)} ${f(y1)} ${f(x2)} ${f(y2)}`; e.limb.forEach(l => l.setAttribute('d', D));
         const up = b > 70 || a > 110; e.hand.setAttribute('transform', `translate(${f(x2)} ${f(y2)}) rotate(${f(up ? s * (a > 110 ? (a + b - 180) : 0) : 0)})`);
         e.thumb.style.display = s > 0 && p.thumb > .4 ? '' : 'none'; if (e.pad) e.pad.style.display = a > 100 && !(p.thumb > .4) ? '' : 'none';
       }
