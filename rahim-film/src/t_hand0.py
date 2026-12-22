@@ -1,0 +1,10 @@
+from rf import *; from hand import Hand; import time
+s=reset((900,700),32)
+h=Hand('baby',6.3)
+m,n=material('skin'); n.out(n('BsdfPrincipled',Base_Color=(.6,.35,.28,1),Roughness=.4).outputs[0])
+o=mesh('h',h.V,h.Q,m)
+area((-8,-2,-14),(0,3,0),6,3000); area((12,6,10),(0,3,0),6,3000)
+c=camera((0,2.5,-16),(0,2.5,0),(0,1,0),40)
+t=time.time(); render(OUT+'/a.exr'); print(time.time()-t); topng(OUT+'/a.exr',OUT+'/a.png')
+aim(c,(0,2.5,16),(0,2.5,0),(0,1,0)); render(OUT+'/b.exr'); topng(OUT+'/b.exr',OUT+'/b.png')
+import cv2; cv2.imwrite(OUT+'/ab.png',np.hstack([cv2.imread(OUT+'/a.png'),cv2.imread(OUT+'/b.png')]))

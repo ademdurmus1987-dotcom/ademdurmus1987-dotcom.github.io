@@ -1,0 +1,5 @@
+assets/ten_*.exr
+assets/damar_*.png
+__pycache__/
+*.log
+assets/duvar.exr
