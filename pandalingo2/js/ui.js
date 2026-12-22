@@ -36,11 +36,12 @@ const ICON = {
 /* Kelime resmi */
 const HEX = { red: '#f5384c', blue: '#2f80ff', yellow: '#ffd02e', green: '#35c24f', pink: '#ff8cc6', orange: '#ff8a1f', purple: '#9450e8', brown: '#8f5a33' };
 const TRDAY = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+const ART = 3; // resimler değişince artır: telefonlar eski resmi önbellekten göstermesin
 let artId = 0;
 function art(code) { const a = flatArt(code); return /^[cndh]:/.test(code || '') ? Clay.paint(a, 'a' + ++artId) : a; }
 function flatArt(code) {
   if (!code) return '';
-  if (code[0] === '@') return `<i class="art" style="background-image:url(art/${code.slice(1)}.webp);background-size:contain"></i>`;
+  if (code[0] === '@') return `<i class="art" style="background-image:url(art/${code.slice(1)}.webp?${ART});background-size:contain"></i>`;
   const [t, a, b] = code.split(':');
   if (t === 'c') return `<i class="art"><svg viewBox="0 0 100 100"><path d="M50 8 C68 4 74 20 85 28 C99 38 92 52 90 64 C88 80 74 78 64 88 C52 99 40 88 28 86 C12 84 14 68 9 56 C3 42 16 36 22 25 C29 12 38 11 50 8Z" fill="${HEX[a]}"/><path d="M26 34 Q32 21 46 20" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/><circle cx="90" cy="16" r="6" fill="${HEX[a]}"/><circle cx="12" cy="88" r="5" fill="${HEX[a]}"/></svg></i>`;
   if (t === 'n') { // sayı + sayılabilir noktalar
@@ -50,7 +51,7 @@ function flatArt(code) {
   if (t === 'd') { const i = TRDAY[a]; return `<i class="art"><svg viewBox="0 0 100 100"><rect x="8" y="12" width="84" height="80" rx="16" fill="#fff"/><path d="M8 40 V28 Q8 12 24 12 H76 Q92 12 92 28 V40Z" fill="#ff5d73"/><path d="M30 6 V20 M70 6 V20" stroke="#4a3f6b" stroke-width="6" stroke-linecap="round"/><text x="50" y="35" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="16" fill="#fff">${a.toUpperCase()}</text>${[0, 1, 2, 3, 4, 5, 6].map(j => `<rect x="${15 + (j % 4) * 18.4 + (j > 3 ? 9 : 0)}" y="${47 + (j / 4 | 0) * 20}" width="15" height="16" rx="5" fill="${j === i ? '#ffc93d' : '#e8e2f4'}"/>${j === i ? `<path d="M${19 + (j % 4) * 18.4 + (j > 3 ? 9 : 0)} ${55 + (j / 4 | 0) * 20} l3 3.4 5.4 -6.4" stroke="#8a4b00" stroke-width="2.8" fill="none" stroke-linecap="round"/>` : ''}`).join('')}</svg></i>`; }
   if (t === 'h') return `<i class="art"><svg viewBox="0 0 100 100"><rect x="10" y="12" width="80" height="82" rx="15" fill="#fff"/><path d="M10 37 V27 Q10 12 25 12 H75 Q90 12 90 27 V37Z" fill="#e30a17"/><text x="50" y="31" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="15" fill="#fff">${b}</text><text x="50" y="68" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="34" fill="#3a3157">${a}</text>${a === '23' ? '<g><circle cx="24" cy="80" r="7" fill="#ff9d2e"/><circle cx="41" cy="83" r="7" fill="#2ba7f0"/><circle cx="59" cy="83" r="7" fill="#35c24f"/><circle cx="76" cy="80" r="7" fill="#ff6b8f"/></g>' : '<path d="M18 78 L82 78 L74 90 H26Z" fill="#e30a17"/><path d="M50 79.5 l1.5 3 3.3.4 -2.4 2.2 .6 3.2 -3 -1.6 -3 1.6 .6 -3.2 -2.4 -2.2 3.3 -.4Z" fill="#fff"/>'}</svg></i>`;
   if (t === 'z') { const big = a === 'big' || a === 'tall', v = a === 'tall' || a === 'short'; return `<i class="art duo ${v ? 'vert' : ''}"><b class="L ${big ? '' : 'dim'}">${art(b)}</b><b class="S ${big ? 'dim' : ''}">${art(b)}</b></i>`; }
-  const m = code.match(/^([a-z]+)(\d+)$/), i = +m[2]; return `<i class="art" style="background-image:url(art/${m[1]}.webp);background-size:400%;background-position:${(i % 4) / 3 * 100}% ${(i >> 2) / 3 * 100}%"></i>`;
+  const m = code.match(/^([a-z]+)(\d+)$/), i = +m[2]; return `<i class="art" style="background-image:url(art/${m[1]}.webp?${ART});background-size:400%;background-position:${(i % 4) / 3 * 100}% ${(i >> 2) / 3 * 100}%"></i>`;
 }
 
 /* Parçacıklar: tek tuval, düşük maliyet */

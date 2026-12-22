@@ -61,10 +61,14 @@ S['micon']=room(at(.32,(0,marimba(N('D5'),.2,.4),.6),(.08,marimba(N('A5'),.24,.4
 S['micoff']=room(at(.32,(0,marimba(N('A5'),.2,.4),.5),(.08,marimba(N('D5'),.24,.4),.6)),.08,.12)
 S['pop']=at(.12,(0,glide(380,1300,.09,30,1.),.6),(.0,click(.004),.3))
 S['boing']=at(.45,(0,np.sin(2*np.pi*np.cumsum(230+130*np.exp(-t(.42)*3)*np.sin(2*np.pi*11*t(.42)))/SR)*np.exp(-t(.42)*8),.6))
-LV=dict(tap=.42,press=.55,lift=.4,drop=.5,back=.38,slide=.22,wrong=.6,tick=.28,match=.6,pop=.45,rattle=.6,boing=.5,micon=.5,micoff=.45,coin=.5,stat=.55,combo=.58,fanfare=.6,chest=.55,unlock=.6,star=.6,correct=.72)
+# telefon hoparlöründe duyulan seviye (dB): dokunma < cevap < kutlama; konuşma hepsinin üstünde anlaşılır kalır
+LV=dict(tick=-26,slide=-24,tap=-22,press=-21,lift=-22,drop=-21,back=-22,pop=-21,rattle=-20,boing=-20,micon=-19,micoff=-20,coin=-18,stat=-18,match=-17,wrong=-18,star=-17,correct=-16,unlock=-16,combo=-16,chest=-16,fanfare=-15)
+def heard(x):
+    f=lambda y:10*np.log10(np.convolve(y*y,np.ones(4410)/4410).max()+1e-12)
+    return .35*f(x)+.65*f(filt(x,500))
 blob=b''; ix={}
 for k,x in S.items():
-    x=np.tanh(x/np.abs(x).max()*1.15)/np.tanh(1.15)*LV.get(k,.8); f=int(.01*SR); x[-f:]*=np.linspace(1,0,f)
+    x=np.tanh(x/np.abs(x).max()*1.15)/np.tanh(1.15); x=x*10**((LV[k]-heard(x))/20); pk=np.abs(x).max(); x=x if pk<.85 else np.tanh(x/.85)*.85; f=int(.01*SR); x[-f:]*=np.linspace(1,0,f)
     b=io.BytesIO(); w=wave.open(b,'wb'); w.setparams((1,2,SR,0,'NONE','')); w.writeframes((x*32767).astype('<i2').tobytes()); w.close(); b=b.getvalue()
     ix[k]=[len(blob),len(b)]; blob+=b
 open(D+'/sfx.bin','wb').write(blob); json.dump(ix,open(D+'/sfx.json','w')); print(len(blob),len(ix))
