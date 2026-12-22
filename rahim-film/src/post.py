@@ -5,9 +5,9 @@ def blur(a,s): return cv2.GaussianBlur(a,(0,0),s,borderType=cv2.BORDER_REPLICATE
 def tone(x): return np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)
 def expo(t,shot):
     if shot in('s1','s7'): return .30
-    if shot=='s2': return .72
+    if shot=='s2': return float(spl(t,[(6,.50),(9.5,.58),(18,.60)]))
     if shot=='s3': return .66+.10*ss(t,30.6,32)
-    if shot=='s4': return 1.0 if t<37.95 else float(spl(t,[(37.95,.75),(41,.9),(43.2,1.5),(44.1,7.),(44.5,16.)]))
+    if shot=='s4': return .72 if t<37.95 else float(spl(t,[(37.95,.75),(41,.9),(43.2,1.5),(44.1,7.),(44.5,16.)]))
     if shot=='s5': return float(spl(t,[(44.5,9.),(45.9,5.),(46.6,2.9),(48.4,1.95),(50.,1.5),(51.3,1.45),(54.5,1.6)]))
     return float(spl(t,[(54.5,1.9),(56.5,1.35),(58.5,1.05),(71,1.0),(74,.85)]))
 def lidmask(h,w,o):

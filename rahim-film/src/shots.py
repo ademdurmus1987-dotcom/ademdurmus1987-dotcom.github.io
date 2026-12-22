@@ -9,8 +9,8 @@ def s2(pas,res,spp):
     def up(t):
         p=pulse(t); sw=spl(t,[(6,-.9),(9,-.8),(12.5,-.1),(15,.75),(18,1.1)])
         setco(w.wall,w.wallpos(t+.12*p,squeeze=.012*p))
-        w.key.location=(-8+sw*13,27,12-abs(sw)*4); aimo(w.key,(sw*3,14,1)); w.light(k=(.50+.75*p)*spl(t,[(6,.55),(9,.8),(13,1.),(18,1.05)]),k2=.35+.35*p,fill=.10+.05*p,pt=.35+.4*p)
-        w.part.update(t,drift=(sw*.5,0,0)); w.near.update(t,drift=(sw*.9,0,0)); d,l=head(t); pan=spl(t,[(6,-.10),(9,-.12),(13,.05),(18,.42)]); tl=spl(t,[(6,.10),(10,.04),(18,-.07)])
+        w.key.location=(-8+sw*13,27,12-abs(sw)*4); aimo(w.key,(sw*3,14,1)); w.light(k=(.50+.75*p)*spl(t,[(6,.55),(9,.8),(13,1.),(18,1.05)]),k2=.35+.35*p,fill=.10+.05*p,pt=1.1+1.0*p)
+        w.part.update(t,drift=(sw*.5,0,0)); w.near.update(t,drift=(sw*.9,0,0)); d,l=head(t); pan=spl(t,[(6,-.10),(9,-.12),(13,.04),(15.2,.34),(18,.72)]); tl=spl(t,[(6,.10),(10,.04),(18,-.07)])
         aim(w.cam,l,l+np.array([np.sin(pan)+d[0],np.cos(pan),tl+d[2]]),roll=.05*wob(t,6,.08)+.08)
         dof(w.cam,spl(t,[(6,5.),(8.3,5.),(10.6,11.5),(12.5,13.2),(18,12.2)]),.22+.35*(1-ss(t,8.4,10.6)))
     return up
@@ -32,8 +32,8 @@ def s3(pas,res,spp):
         p=pulse(t); app=ss(t,26.0,28.4); push=ss(t,27.9,29.0)*.75+.12*wob(t,31,.2)*ss(t,28.5,29); touch=ss(t,30.6,31.3)
         C0=w.D[lut]*13.9
         WP=w.wallpos(t+.12*p,squeeze=.010*p,calm=1.,press=(C0,push-.35*touch,5.2)); setco(w.wall,WP)
-        w.key.location=(-1.5+1.5*wob(t,8,.06),31,7.5); aimo(w.key,(.6,14,.5)); warm=1+.35*touch*p+.25*touch
-        w.light(k=(.75+.60*p)*warm,k2=.30+.25*p,fill=.17+.06*p,pt=.35+.4*p); w.part.update(t+3); w.near.update(t+5)
+        w.key.location=(-1.5+1.5*wob(t,8,.06),25.5,6.2); aimo(w.key,(.6,14,.5)); warm=1+.35*touch*p+.25*touch
+        w.light(k=(.56+.46*p)*warm,k2=.30+.25*p,fill=.17+.06*p,pt=.8+.8*p); w.part.update(t+3); w.near.update(t+5)
         # anne eli
         f=nrm(np.array([spl(t,[(25.6,.45),(28.5,.20),(33,.12)]),.03,.99])); off=spl(t,[(25.6,11.),(27.2,3.2),(28.4,.55),(33,.5)]); sl=spl(t,[(25.6,-7),(27.4,-1.6),(28.6,0),(31.4,.0),(33,.25)])
         mc=C0+np.array([0,off-push*.9+.35*touch,0])+np.array([sl,0,sl*1.2]); w.mo.hide_render=t<25.6
@@ -79,7 +79,7 @@ def s4(pas,res,spp):
         T.d.hide_render=A or pas=='vol'; sh=ss(t,33.5,35)*(1-.6*ss(t,41,44))
         shake=np.array([.035*wob(t,61,1.6),0,.035*wob(t,62,1.9)])*sh; d,l=head(t,1+sh)
         if A:
-            c1=ss(t,33.7,34.9)*(1-ss(t,35.1,35.9)*.65); c2=ss(t,35.8,37.4); q=np.clip(.22*c1+.40*c2+.02*p,0,.6); fl=1-.35*sh*(.5+.5*wob(t,63,3.2))-.72*c2
+            c1=ss(t,33.7,34.9)*(1-ss(t,35.1,35.9)*.65); c2=ss(t,35.8,37.4); q=np.clip(.32*c1+.52*c2+.03*p,0,.7); fl=max(.05,(1-.55*sh*(.5+.5*wob(t,63,3.4)))*(1-.85*c2))
             setco(w.wall,w.wallpos(t+.12*p,squeeze=q,fold=.9*c1+1.35*c2)); w.key.location=(-3+5*wob(t,64,.3),30,9-3*c2); aimo(w.key,(0,12,0)); w.light(k=(.62+.65*p)*fl,k2=(.3+.3*p)*fl,fill=(.15+.06*p)*max(.25,fl),pt=(.35+.4*p)*fl); w.part.update(t+3,drift=(0,-1.6*c1-2.5*c2,.6*c1)); w.near.update(t+5,drift=(0,-1.2*c1-1.5*c2,0))
             aim(w.cam,l,l+np.array([.05,1,.03])+d+shake,roll=.05+.12*c1-.16*c2+.04*wob(t,65,.7)*sh); dof(w.cam,12.2*(1-q)*.97,.20)
         else:

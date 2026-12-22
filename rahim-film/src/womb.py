@@ -50,7 +50,7 @@ def cordmat():
     b=n('Bump'); b.inputs['Strength'].default_value=.6; b.inputs['Distance'].default_value=1; n.set(b.inputs['Height'],M('MULTIPLY',n.noise(P,2.6,4,.6),.09)); n.set(p.inputs['Normal'],b.outputs[0]); n.set(p.inputs['Coat Normal'],b.outputs[0])
     n.out(p.outputs[0]); return m
 class Particles:
-    def __init__(s,n,seed,mat,box=((-13,2.2,-9),(13,13,9)),r=(.010,.045)):
+    def __init__(s,n,seed,mat,box=((-13,2.2,-9),(13,13,9)),r=(.012,.060)):
         g=np.random.default_rng(seed); s.lo,s.hi=map(np.array,box); s.p=g.uniform(s.lo,s.hi,(n,3)); s.r=np.exp(g.uniform(np.log(r[0]),np.log(r[1]),n)); s.f=[Sines(seed+i+1,.05) for i in range(3)]
         t=(1+5**.5)/2; I=nrm(np.array([(-1,t,0),(1,t,0),(-1,-t,0),(1,-t,0),(0,-1,t),(0,1,t),(0,-1,-t),(0,1,-t),(t,0,-1),(t,0,1),(-t,0,-1),(-t,0,1)],float)); F=np.array([(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)])
         s.S=I[None]*(g.uniform(.45,1.3,(n,12,1)))*g.uniform(.4,1.2,(n,1,3))*s.r[:,None,None]; s.ph=g.random((n,3))*6; s.sp=g.uniform(-.5,.5,(n,3)); s.o=mesh('zerre',s.at(0),(F[None]+np.arange(n)[:,None,None]*12).reshape(-1,3),mat)
@@ -72,7 +72,7 @@ class Womb:
         s.key=area((-9,28,13),(0,14,1),10,1.,(1,.86,.70)); s.k2=area((16,33,-9),(3,14,-2),15,1.,(1,.66,.45)); s.fill=area((-7,2.5,7.5),(1.5,11,-1),1.3,1.,(1,.50,.27)); s.f2=area((7.8,5.5,4.5),(1.5,11,-1),1.0,1.,(1,.42,.20))
         for l in(s.key,s.k2,s.fill,s.f2): l.visible_camera=False
         if pas=='vol': s.fill.hide_render=s.f2.hide_render=True
-        fm,n=material('zerre'); d=n('BsdfDiffuse'); d.inputs[0].default_value=(.85,.6,.5,1); e=n('Emission'); e.inputs[0].default_value=(1,.36,.17,1); s.pe=e.inputs[1]; a=n('AddShader'); n.set(a.inputs[0],d.outputs[0]); n.set(a.inputs[1],e.outputs[0]); n.out(a.outputs[0]); s.part=Particles(260,4,fm); s.near=Particles(34,9,fm,box=((-5,3,-4),(5,8,4)),r=(.012,.032))
+        fm,n=material('zerre'); d=n('BsdfDiffuse'); d.inputs[0].default_value=(.85,.6,.5,1); e=n('Emission'); e.inputs[0].default_value=(1,.36,.17,1); s.pe=e.inputs[1]; a=n('AddShader'); n.set(a.inputs[0],d.outputs[0]); n.set(a.inputs[1],e.outputs[0]); n.out(a.outputs[0]); s.part=Particles(260,4,fm); s.near=Particles(34,9,fm,box=((-5,3,-4),(5,8,4)),r=(.014,.05))
         if pas=='vol': s.part.o.hide_render=s.near.o.hide_render=True
         s.cam=camera(fov=75,focus=12,aperture=.22)
         if hands:
