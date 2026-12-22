@@ -2,16 +2,41 @@
 import numpy as np, cv2
 from film import *
 def blur(a,s): return cv2.GaussianBlur(a,(0,0),s,borderType=cv2.BORDER_REPLICATE)
-def tone(x):
-    """filmsi eğri (Hable/ACES karışımı)"""
-    return np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)
-GRADE=dict(s1=dict(e=1.),s2=dict(e=.72),s3=dict(e=.66),s4=dict(e=1.),s5=dict(e=1.),s6=dict(e=1.))
-def finish(im,vol,t,shot,lids=True,vk=20.):
-    im=np.nan_to_num(im).astype(np.float32); h,w=im.shape[:2]; k=w/1280
-    if shot=='s4' and t>37.95: vk=3.5
-    if vol is not None: im=im+vk*cv2.resize(blur(vol,1.2),(w,h),interpolation=cv2.INTER_CUBIC).clip(0)
-    g=blur(im,18*k)*.6+blur(im,60*k)*.4; im=im*.90+g*.13
-    yy,xx=np.mgrid[0:h,0:w].astype(np.float32); r2=((xx/w-.5)*1.15)**2+((yy/h-.5)*1.0)**2; im=im*(1-.75*np.clip(r2/.5,0,1)**1.1)[...,None]
-    im=im*GRADE[shot]['e']; o=tone(im*.8)
+def tone(x): return np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)
+def expo(t,shot):
+    if shot in('s1','s7'): return .30
+    if shot=='s2': return .72
+    if shot=='s3': return .66+.10*ss(t,30.6,32)
+    if shot=='s4': return 1.0 if t<37.95 else float(spl(t,[(37.95,.75),(41,.9),(43.2,1.5),(44.1,7.),(44.5,16.)]))
+    if shot=='s5': return float(spl(t,[(44.5,9.),(45.9,5.),(46.6,2.9),(48.4,1.95),(50.,1.5),(51.3,1.45),(54.5,1.6)]))
+    return float(spl(t,[(54.5,1.9),(56.5,1.35),(58.5,1.05),(71,1.0),(74,.85)]))
+def lidmask(h,w,o):
+    if o>=.999: return None
+    yy,xx=np.mgrid[0:h,0:w].astype(np.float32); X=xx/w*2-1; Y=yy/h*2-1; m=.30; yu=m+(-1.75-m)*o; yl=m+(1.60-m)*o
+    U=yu+(m-yu)*.42*(1-.62*o)*X**2-.05*X*(1-o); L=yl+(m-yl)*.35*(1-.62*o)*X**2+.04*X*(1-o); s=.045+.10*o**.5
+    f=lambda z:1/(1+np.exp(-np.clip(z,-30,30))); return f((Y-U-1.2*s)/(s*.55))*f((L-Y-1.2*s)/(s*.55))
+_g=np.random.default_rng(1)
+def finish(im,vol,t,shot,lids=True,grain=True):
+    im=np.nan_to_num(im[...,:3]).astype(np.float32).clip(0,200); h,w=im.shape[:2]; k=w/1280
+    if vol is not None: im=im+(3.5 if shot=='s4' and t>37.95 else 20.)*cv2.resize(blur(vol[...,:3],1.2),(w,h),interpolation=cv2.INTER_CUBIC).clip(0)
+    yy,xx=np.mgrid[0:h,0:w].astype(np.float32); r2=((xx/w-.5)*1.15)**2+((yy/h-.5))**2
+    im=im*expo(t,shot); vg=.72 if shot not in('s5',) else .35*ss(t,46,50); 
+    if shot=='s4' and t>42: vg*=1-ss(t,42.5,44)
+    sm=cv2.resize(im,(w//4,h//4),interpolation=cv2.INTER_AREA).clip(0,12); g=cv2.resize(blur(sm,4.5*k)*.55+blur(sm,15*k)*.45,(w,h),interpolation=cv2.INTER_LINEAR); im=im*.90+g*(.22 if shot=='s5' else .13)
+    if shot in('s1','s7'): im=im*np.exp(-r2/.10)[...,None]*np.array([1.,.62,.5],np.float32)
+    im=im*(1-vg*np.clip(r2/.5,0,1)**1.1)[...,None]
+    if lids:
+        o=lid(t) if shot not in('s1','s7') else 1.
+        if t>=74.1 or t<6: o=1.
+        m=lidmask(h,w,o)
+        if m is not None:
+            lum=float(np.minimum(im,3).mean()); cl=np.array([.050,.0045,.0018])*lum*np.exp(-r2[...,None]*2.2)*1.3; im=im*m[...,None]+cl.astype(np.float32)*(1-m[...,None])
+    if shot=='s4' and t>43.7: im=im+ss(t,43.7,44.4)*np.array([6,5.6,5.])
+    if shot=='s5' and t<46.8: im=im+(1-ss(t,44.9,46.8))*np.array([1.1,1.15,1.2])*(1 if not lids else (lidmask(h,w,lid(t))[...,None] if lid(t)<.999 else 1))
+    o=tone(im*.8); 
+    # hafif filmik renk: gölgeler sıcak, az doygunluk kırpması
+    l=o.mean(-1,keepdims=True); o=o*.97+l*.03; o=o+np.array([.004,.0015,.001])*(1-l)
     o=np.where(o<.0031308,o*12.92,1.055*np.power(np.maximum(o,1e-6),1/2.4)-.055)
-    return (np.clip(o,0,1)*255+.5).astype(np.uint8)[...,::-1]
+    if grain: 
+        n=np.random.default_rng(int(t*1000)).normal(0,1,(h,w,1)).astype(np.float32); n=blur(n,.6*max(k,.6))[...,None]; o=o+n*.012*(.35+o*(1-o)*2.2)
+    return (np.clip(o,0,1)*255+np.random.default_rng(3).random((h,w,1))).clip(0,255).astype(np.uint8)[...,::-1]

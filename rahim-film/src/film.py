@@ -1,7 +1,12 @@
 """Filmin ortak zaman çizelgesi: sahneler, kalp atışları, göz kapağı. Görüntü ve ses aynı dosyayı kullanır."""
 import numpy as np
 FPS=24; DUR=76.0; N=int(DUR*FPS)
-SHOTS=dict(s1=(0,6),s2=(6,18),s3=(18,33),s4=(33,44.5),s5=(44.5,54.5),s6=(54.5,76))
+SHOTS=dict(s1=(0,6),s2=(6,18),s3=(18,33),s4=(33,44.5),s5=(44.5,54.5),s6=(54.5,74.1),s7=(74.1,76))
+PASSES=dict(s1=['main'],s2=['main','vol'],s3=['main','vol'],s4=['main','vol'],s5=['bg','main'],s6=['bg','main'],s7=['main'])
+def shot_at(t):
+    for k,(a,b) in SHOTS.items():
+        if a<=t<b: return k
+    return 's7'
 def _beats():
     b=[1.4,3.3,4.9]; t=6.1
     def bpm(t): return np.interp(t,[6,30,33,36,40,43.4,44.4,56,60,70,73],[60,60,68,92,122,142,150,78,64,56,50])

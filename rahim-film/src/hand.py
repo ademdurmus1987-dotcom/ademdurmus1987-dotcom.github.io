@@ -138,7 +138,7 @@ def skin_proc(kind='baby',wet=0.,sss=1.,tone=(1,1,1),vein=1.,bake=None):
     wv=n('VectorMath',_props=dict(operation='MULTIPLY_ADD')); n.set(wv.inputs[0],R); wv.inputs[1].default_value=(1.0,.30,.35)
     nv=n('TexNoise'); n.set(nv.inputs['Vector'],R); nv.inputs['Scale'].default_value=1.0; nv.inputs['Detail'].default_value=3; n.set(wv.inputs[2],nv.outputs[1]); n.set(vn.inputs['Vector'],wv.outputs[0]); vn.inputs['Scale'].default_value=.95
     vm=M('MULTIPLY',M('MULTIPLY',n.ramp(vn.outputs[0],.085,.0),M('MULTIPLY',dor,n.ramp(n.noise(R,.9,2),.44,.62))),M('SUBTRACT',1,fg)); c=n.mix(M('MULTIPLY',vm,.26*vein),c,(.30,.20,.25,1))
-    c=n.mix(M('MULTIPLY',nail,.75),c,(.66,.30,.26,1)); c=n.mix(M('MULTIPLY',n.attr('ntip'),.55),c,(.78,.60,.52,1))
+    c=n.mix(M('MULTIPLY',nail,.7),c,(.80,.40,.33,1)); c=n.mix(M('MULTIPLY',n.attr('ntip'),.30),c,(.86,.62,.52,1))
     if tone!=(1,1,1): c=n.mix(1.,c,(*tone,1),'MULTIPLY')
     # kabartma
     wob=M('MULTIPLY',M('SUBTRACT',n.noise(R,5,2),.5),2.2); jw=M('ADD',jt,M('MULTIPLY',wob,.22))
@@ -149,7 +149,7 @@ def skin_proc(kind='baby',wet=0.,sss=1.,tone=(1,1,1),vein=1.,bake=None):
     cell=n('TexVoronoi',_props=dict(feature='DISTANCE_TO_EDGE')); n.set(cell.inputs['Vector'],R); cell.inputs['Scale'].default_value=17 if kind=='baby' else 13
     h=M('ADD',M('MULTIPLY',w,.030),M('MULTIPLY',line,-.035)); h=M('ADD',h,M('MULTIPLY',pl,-.012))
     f=M('ADD',M('MULTIPLY',an,.055),M('ADD',M('MULTIPLY',n.ramp(cell.outputs[0],0,.12),.006),M('MULTIPLY',n3,.007))); h=M('ADD',h,M('MULTIPLY',f,notnail))
-    rg=M('ADD',M('MULTIPLY',n2,.22),.36); rg=n.mix(nail,rg,(.2,.2,.2,1))
+    rg=M('ADD',M('MULTIPLY',n2,.22),.36); rg=n.mix(nail,rg,(.30,.30,.30,1))
     e=n('Emission')
     if bake=='col': n.set(e.inputs[0],c)
     else:
@@ -166,7 +166,7 @@ def bake(kind,size=4096):
         tx=n('TexImage'); tx.image=im; n.n.active=tx; tx.select=True
         o=rf.mesh('b',h.V,h.Q,m,h.attrs,uvl=h.uv); bpy.context.view_layer.objects.active=o; o.select_set(True)
         bpy.ops.object.bake(type='EMIT'); im.filepath_raw=f'{ASSETS}/ten_{kind}_{w}.exr'; im.file_format='OPEN_EXR'; im.save(); o.select_set(False); bpy.data.objects.remove(o)
-def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',sscale=None,name=''):
+def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',sscale=None,name='',radius=(1.,.30,.15)):
     from rf import material; from paths import ASSETS
     m,n=material('ten_'+kind+name); im=[]
     for w in('col','dat'):
@@ -176,7 +176,7 @@ def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',ssc
     sp=n('SeparateColor'); n.set(sp.inputs[0],im[1].outputs[0])
     b=n('Bump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=1.; n.set(b.inputs['Height'],sp.outputs[0])
     p=n('BsdfPrincipled'); n.set(p.inputs['Base Color'],c); n.set(p.inputs['Normal'],b.outputs[0]); n.set(p.inputs['Roughness'],sp.outputs[1])
-    p.subsurface_method=method; p.inputs['Subsurface Weight'].default_value=sss; p.inputs['Subsurface Radius'].default_value=(1.,.30,.15); p.inputs['Subsurface Scale'].default_value=sscale or (.42 if kind=='baby' else .45)
+    p.subsurface_method=method; p.inputs['Subsurface Weight'].default_value=sss; p.inputs['Subsurface Radius'].default_value=radius; p.inputs['Subsurface Scale'].default_value=sscale or (.42 if kind=='baby' else .45)
     p.inputs['Specular IOR Level'].default_value=.42
     if wet: p.inputs['Coat Weight'].default_value=wet; p.inputs['Coat Roughness'].default_value=.10; p.inputs['Coat IOR'].default_value=1.33; n.set(p.inputs['Coat Normal'],b.outputs[0])
     n.out(p.outputs[0]); return m
