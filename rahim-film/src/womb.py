@@ -91,13 +91,13 @@ class Womb:
         if press is not None:  # dışarıdan basan elin zarı içeri itmesi
             c,amt,w=press; d=np.linalg.norm(P-c,axis=1); P=P-s.D*(amt*np.exp(-(d/w)**2))[:,None]
         return P
-    def conform(s,P,W,side,gap=.06,soft=.25,rigid=0,mask=None):
+    def conform(s,P,W,side,gap=.06,soft=.25,rigid=0,mask=None,pc=96):
         """El köşelerini zarın dış (side=+1) ya da iç (-1) yüzünde tutar; yumuşak temas"""
         from scipy.ndimage import map_coordinates
         R=np.linalg.norm(W,axis=1).reshape(s.NV,s.NU); r=np.linalg.norm(P,axis=1); th=np.arctan2(P[:,0],P[:,1]); ph=np.arcsin(P[:,2]/r)
         i=(ph-s.ph[0])/(s.ph[1]-s.ph[0]); j=(th-s.th[0])/(s.th[1]-s.th[0]); w=map_coordinates(R,[i,j],order=1,mode='nearest')
         if rigid:  # önce eli bütün olarak yüzeye kadar geri çek
-            ov=max(0,np.percentile((side*(w-r)+gap)[mask],96)-rigid); P=P+np.array([0,side*ov,0]); return s.conform(P,W,side,gap,soft)
+            ov=max(0,np.percentile((side*(w-r)+gap)[mask],pc)-rigid); P=P+np.array([0,side*ov,0]); return s.conform(P,W,side,gap,soft)
         d=side*(r-w)-gap; d2=np.where(d<soft,soft*np.exp(np.clip((d-soft)/soft/1.,-30,0)),d) if soft else np.maximum(d,0)
         k=np.where(d<soft,d2*1.,d); return P*((w+side*(k+gap))/r)[:,None]
     def light(s,k=1.,k2=.5,fill=.12,pt=.02):

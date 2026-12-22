@@ -2,7 +2,7 @@
 import sys,os,time
 import shots; from rf import *; from film import *
 D,Wd,STEP,SH=f'{OUT}/{sys.argv[1]}',int(sys.argv[2]),int(sys.argv[3]),sys.argv[4].split(',')
-SPP=dict(s1=4,s2=5,s3=6,s4=6,s5=8,s6=10,s7=4,vol=24,bg=48)
+SPP=dict(s1=4,s2=4,s3=4,s4=4,s5=6,s6=6,s7=4,vol=24,bg=48)
 for a in sys.argv[5:]: SPP.update({k:int(v) for k,v in(q.split('=') for q in a.split(','))})
 os.makedirs(D,exist_ok=True); res=(Wd,Wd*9//16)
 def frames(sh):
@@ -20,7 +20,7 @@ if __name__=='__main__':
         for pas in PASSES[sh]:
             todo=[(f,t) for f,t in frames(sh) if not os.path.exists(fn(sh,pas,f))]
             if not todo: continue
-            r=res if pas=='main' else ((res[0]//4,res[1]//4) if pas=='vol' else (max(res[0]//3,256),max(res[1]//3,144)))
+            r=res if pas=='main' else ((res[0]//4,res[1]//4) if pas=='vol' else (max(res[0]//4,384),max(res[1]//4,216)))
             up=getattr(shots,sh)(pas,r,SPP[sh] if pas=='main' else SPP[pas]); a=time.time()
             for i,(f,t) in enumerate(todo):
                 if pas=='main' and 'bg' in PASSES[sh]: shots.BG[0]=fn(sh,'bg',f)

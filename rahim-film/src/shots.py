@@ -33,7 +33,7 @@ def s3(pas,res,spp):
         C0=w.D[lut]*13.9
         WP=w.wallpos(t+.12*p,squeeze=.010*p,calm=1.,press=(C0,push-.35*touch,5.2)); setco(w.wall,WP)
         w.key.location=(-1.5+1.5*wob(t,8,.06),25.5,6.2); aimo(w.key,(.6,14,.5)); warm=1+.35*touch*p+.25*touch
-        w.light(k=(.56+.46*p)*warm,k2=.30+.25*p,fill=.17+.06*p,pt=.8+.8*p); w.part.update(t+3); w.near.update(t+5)
+        w.light(k=(.56+.46*p)*warm,k2=.30+.25*p,fill=.17+.06*p,pt=.8+.8*p); cl=ss(t,28.6,30.6); w.fill.data.energy*=1+.45*cl; w.f2.data.energy*=1-.85*cl; w.part.update(t+3); w.near.update(t+5)
         # anne eli
         f=nrm(np.array([spl(t,[(25.6,.45),(28.5,.20),(33,.12)]),.03,.99])); off=spl(t,[(25.6,11.),(27.2,3.2),(28.4,.55),(33,.5)]); sl=spl(t,[(25.6,-7),(27.4,-1.6),(28.6,0),(31.4,.0),(33,.25)])
         mc=C0+np.array([0,off-push*.9+.35*touch,0])+np.array([sl,0,sl*1.2]); w.mo.hide_render=t<25.6
@@ -44,7 +44,7 @@ def s3(pas,res,spp):
            (26.6,(3.3,9.4,-5.0),(-.22,.18,1),(-.85,-.5,0)),(28.6,(3.0,9.9,-4.6),(-.16,.28,1),(-.97,.25,0)),(30.0,(1.6,11.0,-3.2),(-.06,.20,1),(-.35,.94,-.2)),(31.05,(.75,11.4,-2.75),(.0,.24,1),(-.03,1,-.24)),(33,(.72,11.45,-2.65),(.0,.25,1),(-.02,1,-.25))]
         X=orient(t,K); X[:3,3]+=np.array([.10*wob(t,21,.2),.05*wob(t,22,.2),.12*wob(t,23,.22)])*(1-touch)
         o=stag(t,[(18,.62),(20.0,.60),(21.5,.02),(22.2,.0),(23.6,.70),(24.2,.66),(26.0,.38),(28.0,.48),(29.4,.22),(30.7,.05),(31.4,.0),(33,.02)])
-        w.h.length; BP=w.h.place(w.h.pose(wrist=(4*wob(t,24,.15),0,0),**fingers(o,1+.5*touch,seed=0,t=t)),X); setco(w.ho,w.conform(BP,WP,-1,gap=.04,soft=.05,rigid=.10,mask=w.h.V[:,1]>.8) if t>28 else BP)
+        w.h.length; BP=w.h.place(w.h.pose(wrist=(4*wob(t,24,.15),0,0),**fingers(o,1+.5*touch,seed=0,t=t)),X); setco(w.ho,w.conform(BP,WP,-1,gap=.05,soft=.05,rigid=-.02,pc=99.3,mask=w.h.V[:,1]>.8) if t>28 else BP)
         # kordon
         q=spl(t,[(18,(-15,0,-5)),(23,(-9,0,-4)),(25.2,(-1.5,0,-.6)),(27.4,(1.2,.6,3.2)),(30,(-1.5,1.2,6.2)),(33,(-3,1.2,7.4))])
         ct=np.array([(-17,8,-9),(-10,8.2,-5.6),(-5.4,8.6,-2.2),(-4.2,9.4,2.0),(-7.8,10.2,5.2),(-14,10.5,6.6),(-20,9,7)],float); ct+=q; ct+=np.stack([[.5*wob(t,50+3*i+j,.12) for j in range(3)] for i in range(7)])
@@ -87,7 +87,7 @@ def s4(pas,res,spp):
             setco(T.o,T.pos(t*.6,p,tight=.35+.55*push)); g=spl(t,[(38,.22),(39.4,.42),(41,1.0),(42.6,1.9),(43.6,3.2),(44.6,5.)]); T.d.scale=(g,g,g); T.e.default_value=spl(t,[(38,3.),(40,7.),(42.5,14.),(44.5,26.)])*(1+.18*p); T.l.data.size=2*g; T.l.data.energy=spl(t,[(38,2200),(40,8000),(42.5,16000),(44.5,24000)])*(1+.25*p)
             c=T.center(y); c2=T.center(y+9); cr=T.center(min(y+spl(t,[(38,44),(39.6,34),(41.2,17),(42.4,13)]),T.Y1-3)); aim(T.rim,cr,c+np.array([0,2,0])); T.rim.data.energy=spl(t,[(38,500),(39.6,1100),(41.2,560),(42.6,1100),(44,2500)])*(1+.5*p)
             aim(T.g1,c+np.array([-9,9,10]),c+np.array([0,7,0])); aim(T.g2,c+np.array([11,14,-7]),c+np.array([0,11,0])); T.g1.data.energy=(420+520*p)*(1+.5*push); T.g2.data.energy=(260+300*p)*(1+.5*push)
-            aim(w.cam,c+l*.6,c2+(d+shake)*9,roll=.25*wob(t,66,.18)+.1*push); dof(w.cam,spl(t,[(38,6),(41,9),(44,14)]),.16)
+            aim(w.cam,c+l*.6,c2+(d+shake)*9,roll=.25*wob(t,66,.18)+.1*push); dof(w.cam,spl(t,[(38,5),(41,6.5),(44,9)]),.30)
     return up
 from body import Body,simple,faceskin,glow,box,disc
 from hand import Hand,hand_obj,skin,rot,vnormals
@@ -113,12 +113,25 @@ def fibermat(col,name='tuy'):
 BG=[None]
 def layered(pas,res,spp):
     s=reset(res,spp); s.cycles.max_bounces=3; return s
+_nb=[0]
+def bg_smooth(p):
+    """Arka planı komşu karelerle ve küçük bir bulanıklıkla yumuşatır: parlak kenar kumlanması ve titreme gider"""
+    import re,cv2,OpenEXR
+    m=re.match(r'(.*_)(\d{5})\.exr$',p); a=readexr(p)[...,:3].clip(0,80); w=1.
+    if m:
+        for k in(-1,1):
+            q=f'{m[1]}{int(m[2])+k:05d}.exr'
+            if os.path.exists(q): a=a+.5*readexr(q)[...,:3].clip(0,80); w+=.5
+    a=cv2.GaussianBlur((a/w).astype(np.float32),(0,0),1.3); _nb[0]+=1; o=f'{OUT}/_bg_{os.getpid()}_{_nb[0]}.exr'  # ad her karede farklı olmalı: Cycles aynı yolu önbellekten okur
+    if os.path.exists(z:=f'{OUT}/_bg_{os.getpid()}_{_nb[0]-3}.exr'): os.remove(z)
+    with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.ascontiguousarray(a)}) as f: f.write(o)
+    return o
 def bg_image():
     """Önceden çizilen bulanık arka plan karesini kamera ışınlarına pencere koordinatıyla verir"""
     nt=bpy.context.scene.world.node_tree; x=nt.nodes.get('ARKA')
     if x is None:
         x=nt.nodes.new('ShaderNodeTexImage'); x.name='ARKA'; x.extension='EXTEND'; x.interpolation='Cubic'; tc=nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Window'],x.inputs[0]); b=[n for n in nt.nodes if n.type=='BACKGROUND'][0]; e=nt.nodes.new('ShaderNodeBackground'); nt.links.new(x.outputs[0],e.inputs[0]); lp=nt.nodes.new('ShaderNodeLightPath'); m=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'],m.inputs[0]); nt.links.new(b.outputs[0],m.inputs[1]); nt.links.new(e.outputs[0],m.inputs[2]); o=[n for n in nt.nodes if n.type=='OUTPUT_WORLD'] or [nt.nodes.new('ShaderNodeOutputWorld')]; nt.links.new(m.outputs[0],o[0].inputs[0])
-    old=x.image; x.image=bpy.data.images.load(BG[0]); x.image.colorspace_settings.name='Non-Color'
+    old=x.image; x.image=bpy.data.images.load(bg_smooth(BG[0])); x.image.colorspace_settings.name='Non-Color'
     if old: bpy.data.images.remove(old)
 def bodyX(head,front,up,h=(0,68.5,3.)):
     z=nrm(np.array(front,float)); y=np.array(up,float); y=nrm(y-z*np.dot(y,z)); x=np.cross(y,z); X=np.eye(4); X[:3,:3]=np.stack([x,y,z],1); X[:3,3]=np.array(head)-X[:3,:3]@np.array(h); return X
@@ -147,10 +160,10 @@ def s6(pas,res,spp):
     def up(t):
         if pas=='main': bg_image()
         p=pulse(t); d,l=head(t,.8); look=spl(t,[(54.6,(-.30,1,.10)),(57.0,(-.22,1,.10)),(59.4,(.02,1,.14)),(61.5,(.04,1,.10)),(64,(.0,1,-.01)),(67,(.0,1,.01)),(70.5,(.02,1,.05)),(74,(.03,1,.0))])
-        aim(cam,l,l+look+d,roll=.10+.05*wob(t,6,.07)-.06*ss(t,66,72)); dof(cam,spl(t,[(54.6,8),(56.2,10.5),(59,17.),(60.2,17.),(62.4,14.6),(65,14.),(70,14.),(72.5,12.5)]),spl(t,[(54.6,1.0),(57,.62),(60,.62),(63.5,.42),(70,.42),(72.5,.8)])*(1.9 if pas=='bg' else 1))
+        aim(cam,l,l+look+d,roll=.10+.05*wob(t,6,.07)-.06*ss(t,66,72)); dof(cam,spl(t,[(54.6,8),(56.2,10.5),(59,17.),(60.2,17.),(62.4,14.6),(65,14.),(70,14.),(72.5,12.5)]),spl(t,[(54.6,1.0),(57,.62),(60,.62),(63.5,.42),(70,.42),(72.5,.8)])*(1.9*(1+.45*ss(t,68.4,70.)) if pas=='bg' else 1))
         fl=1+.10*wob(t,70,.23); key.data.energy=52000*fl; sun.data.energy=(4200 if pas=='main' else 0)*fl; fil.data.energy=6200 if pas=='main' else 10500; key.data.size=46 if pas=='main' else 80; hl.data.energy=9000*fl; front.data.energy=1500
         if pas=='bg':
-            y=spl(t,[(54.6,95.),(56.6,88),(59.2,36.),(61.5,31.),(66,32.5),(70,29.5),(74,29.)]); x=spl(t,[(54.6,34.),(56.6,30),(59.2,6.5),(62,4.6),(70,3.6),(74,3.4)]); z=spl(t,[(54.6,15.),(56.6,15),(59.2,9.),(62,8.2),(70,7.6),(74,7.4)]); sw=.9*np.sin(2*np.pi*t/5.6); nod=.035*np.sin(2*np.pi*t/2.8)+.05*wob(t,72,.2)
+            y=spl(t,[(54.6,95.),(56.6,88),(59.2,36.),(61.5,31.),(66,32.5),(68.2,31.),(70.0,24.2),(71.4,24.),(74,26.5)]); x=spl(t,[(54.6,34.),(56.6,30),(59.2,6.5),(62,4.6),(70,3.6),(74,3.4)]); z=spl(t,[(54.6,15.),(56.6,15),(59.2,9.),(62,8.2),(70,7.6),(74,7.4)]); sw=.9*np.sin(2*np.pi*t/5.6); nod=.035*np.sin(2*np.pi*t/2.8)+.05*wob(t,72,.2)+.16*ss(t,68.2,70.)*(1-.5*ss(t,71.4,73.5))
             B.update({'head':rot((0,0,1),.10+.05*wob(t,73,.12))@rot((1,0,0),nod+.12),**arms(70,70,18,18)},bodyX((x+sw,y,z+.3*np.sin(2*np.pi*t/2.8)),(-.10-x*.012,-1,-.24),(.24+.02*sw,-.12,1)))
         else:
             ed=lambda u:-2.55+.020*(u-1.2)**2+.75*np.exp(-((u+7)/3.)**2)-.55*ss(t,60.4,62.2)+.10*breath(t)
@@ -166,7 +179,7 @@ def s6(pas,res,spp):
             # annenin parmağı bebeğin avucunda: bebek el çerçevesinde eksen boyunca
             R=X[:3,:3]; pt=R@np.array([1.55,2.95,1.18])+X[:3,3]; ax=nrm(R@np.array([1.,.10,.06])+np.array([0,0,.06])); 
             ap=spl(t,[(61.8,16.),(63.4,6.5),(64.3,3.2),(65.2,.15),(66,.0),(74,.0)]); dz=spl(t,[(61.8,-5.),(63.4,-1.4),(64.4,.35),(65.2,.0),(74,0)]); str_=np.sin(2*np.pi*(t-67.6)/2.9)*ss(t,67.6,68.3)*(1-ss(t,72,73))
-            P=m.pose(flex=[[0,0,0],[-6,-14+3*str_,-12],[44,58,30],[54,66,36],[58,68,38]],spread=[0,2,0,0,0],thumb=(8+7*str_,10+6*str_,8+5*str_,4)); XM=by_finger(m,P,ax,pt+R@np.array([-ap,.0,.25*min(ap,2)])+np.array([0,0,dz]),(.12,.86,-.50)); setco(mo,m.place(P,XM)); mo.hide_render=t<61.6; ho.hide_render=t<59.7
+            P=m.pose(flex=[[0,0,0],[-6,-14+3*str_,-12],[44,58,30],[54,66,36],[58,68,38]],spread=[0,2,0,0,0],thumb=(7+2.2*str_,10+2*str_,10+5*str_,6+3*str_)); XM=by_finger(m,P,ax,pt+R@np.array([-ap,.0,.25*min(ap,2)])+np.array([0,0,dz]),(.12,.86,-.50)); setco(mo,m.place(P,XM)); mo.hide_render=t<61.6; ho.hide_render=t<59.7
     return up
 def s5(pas,res,spp):
     s=layered(pas,res,spp); bg_world((.80,.90,1.),.35 if pas=='main' else .30)
