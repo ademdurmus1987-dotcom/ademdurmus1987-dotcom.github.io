@@ -16,7 +16,7 @@ def one(x):
     wide, ph = rms(f, BASE), rms(f, BASE + ',' + PHONE); tilt = float(np.clip((wide - ph) - 1.5, -3, 9))      # telefon bandı ne kadar geride?
     eq = f'lowshelf=f=350:g={-tilt * .45:.2f},equalizer=f=2200:t=q:w=0.6:g={tilt * .55:.2f}'
     g = TARGET - ph
-    chain = lambda g: f'{BASE},{eq},volume={g:.2f}dB,alimiter=level=disabled:limit=0.8:attack=2:release=50'
+    chain = lambda g: f'{BASE},{eq},volume={g:.2f}dB,alimiter=level=disabled:limit=0.8:attack=2:release=50,areverse,afade=t=in:d=0.025,areverse'  # son 25 ms yumuşak bitiş
     for _ in range(3): c = chain(g); g = min(30, g + TARGET - (.35 * rms(f, c) + .65 * rms(f, c + ',' + PHONE)))
     return p, k, run(chain(g), f, ['-ac', '1', '-ar', '44100', '-b:a', '80k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'])
 if __name__ == '__main__':
