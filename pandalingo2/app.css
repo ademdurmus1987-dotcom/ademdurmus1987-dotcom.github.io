@@ -162,3 +162,11 @@ section.lesson{position:absolute;inset:0;z-index:10;background:var(--bg);display
 @media(max-height:640px),(max-width:350px){.t-meet .meet{gap:.7rem}.t-meet .parts{gap:.55rem .45rem}.t-meet .part{min-width:0;padding:.45rem .55rem .5rem;gap:.1rem}.part b{font-size:1.15rem}.part small{font-size:.95rem}.t-meet .bpic{display:none}}
 @media(prefers-reduced-motion:reduce){.part.next{animation:none;outline:.2rem solid var(--c);outline-offset:.2rem}}
 .opts.chat .opt{min-height:4.3rem}.opts.chat .opt:not(.sel,.good,.bad) small{display:none}
+@media(orientation:landscape) and (max-height:560px){.step>.helpline{grid-column:2;grid-row:1;margin:0;text-align:right;align-self:center}}
+/* Öğretmen Panda */
+section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukarı kayan soru çıkış düğmesini örtmesin */
+.coach{display:grid;grid-template-columns:4.6rem 1fr;gap:.8rem;align-items:center;animation:coachin .35s cubic-bezier(.2,1.5,.4,1)}@keyframes coachin{from{opacity:0;transform:translateY(12px)}}
+.coach b{font:600 1.22rem/1.25 Fredoka;display:block}.panel .coach p{margin:.2rem 0 0;font-size:1.05rem}.coach .bigw{font-size:2rem;letter-spacing:.12em}
+.cue{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.45rem}.cue span{border:2px solid var(--c);border-radius:.8rem;padding:.25rem .6rem .3rem;background:var(--card);color:var(--ink);text-align:center;transition:scale .2s}.cue b{font-size:1.1rem}.cue small{font:700 .92rem Nunito;color:var(--mut)}.cue .on{scale:1.08;box-shadow:0 0 0 .18rem var(--c)}
+.gone{opacity:.28!important;pointer-events:none}
+.glow{border-color:var(--sun)!important;animation:glow .75s ease-in-out infinite alternate}@keyframes glow{from{box-shadow:0 .22rem 0 var(--edge),0 0 0 0 var(--sun)}to{box-shadow:0 .22rem 0 var(--edge),0 0 0 .3rem var(--sun)}}

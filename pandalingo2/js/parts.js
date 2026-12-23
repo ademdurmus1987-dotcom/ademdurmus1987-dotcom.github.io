@@ -157,4 +157,25 @@ Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', '
 const mean = en => MEAN[partKey(en)] || '';
 const GUIDE = { meet: 'Yeni bir cümle! Parçalara dokun, ne demek öğren.', help: 'Bilmediğin söze dokun, sana anlamını göstereyim.' };
 Object.assign(SAY, GUIDE);
-const partClips = () => [...Object.values(GUIDE).map(t => ['parts', 'panda', 'tr', t, 0]), ...Object.values(PART_SAY).map(t => ['parts', 'panda', 'en', t, 0])];
+/* Öğretmen Panda'nın sözleri */
+const TEACH = {
+  split: 'Çok yaklaştın! Bu kelimeler ayrılmaz, yan yana durur.',
+  extra: 'Bir kelime fazla olmuş. Hepsini kullanmak zorunda değilsin.',
+  missing: 'Güzel gidiyorsun! Ama bir parça eksik kaldı.',
+  first: 'Önce kimden ya da neden söz ettiğimizi söyleyelim.',
+  order: 'Kelimeler doğru, sıraları karışmış. Yeşil olanlar yerinde.',
+  mixed: 'Kelimeler doğru ama sıraları karışmış. Baştan bir daha dene.',
+  glow: 'Bak, doğrusu bu. Parlayana dokun.',
+  show: 'Şimdi birlikte bakalım. Renkleri izle.',
+  together: 'Hadi, bunu birlikte kuralım. Parlayana dokun.',
+  other: 'Bu, başka bir kelimeydi. Bir daha dene.',
+  sound: 'Bu harf değil. Kelimenin başını dikkatle dinle.',
+  letters: 'Yeşil harfler yerinde. Gerisini bir daha dene.',
+  look: 'Kelimeye iyi bak, sonra sen yaz.',
+  won: 'Birlikte başardık!',
+  limit: 'Bugün çok güzel çalıştın! Yeni kelimeler yarını beklesin. İstersen öğrendiklerimizle oynayalım.',
+};
+/** Parçanın anlamı: cümle başı büyük harfi düzeltilmiş */
+const gloss = p => /^(Panda|Cumhuriyet)/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
+const PART_TR = new Set(Object.values(PARTS).flat().filter(p => !p[1].includes('…') && p[0] !== p[1]).map(gloss));
+const partClips = () => [...Object.values(TEACH).map(t => ['teach', 'panda', 'tr', t, 0]), ...[...PART_TR].map(t => ['teach', 'panda', 'tr', t, 0]), ...Object.values(GUIDE).map(t => ['parts', 'panda', 'tr', t, 0]), ...Object.values(PART_SAY).map(t => ['parts', 'panda', 'en', t, 0])];

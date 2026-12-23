@@ -5,6 +5,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync, spawn } = require('child_process');
 const vm = require('vm'), box = vm.createContext({}); vm.runInContext(['data', 'parts'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n') + ';this.X={allClips,partClips,clipKey}', box);
 const { allClips, partClips, clipKey } = box.X, ONLY = process.env.ONLY; // ONLY=parts → yalnızca o paket üretilir, diğerlerine dokunulmaz
+const EKLE = !!process.env.EKLE; // ONLY ile birlikte: eldeki kayıtlar kalır, yalnızca eksikler üretilir; pakete level-voices.py (aynı ONLY ve EKLE ile) ekler
 const KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');
 // [İngilizce ses, Türkçe ses, hız, perde] — perde: çizgi film karakteri tınısı
 const VOICE = {
@@ -17,15 +18,18 @@ const VOICE = {
 fs.mkdirSync(CACHE, { recursive: true });
 const id = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 const redo = new Set(fs.existsSync(CACHE + '/redo.json') ? JSON.parse(fs.readFileSync(CACHE + '/redo.json')) : []);
+/** Google bazen sözü son sesi bitmeden keser: son 30 ms'nin en gür âna oranı (büyükse kesik) */
+function cutTail(wav) { const n = 240, a = new Int16Array(wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + 44 + ((wav.length - 44) >> 1 << 1))), r = []; for (let i = 0; i + n <= a.length; i += n) { let e = 0; for (let j = 0; j < n; j++) e += a[i + j] ** 2; r.push(Math.sqrt(e / n)); } return Math.max(...r.slice(-3)) / Math.max(...r); }
 async function one([pack, who, lang, text, slow]) {
   const [en, tr, rate, pitch] = VOICE[who], key = clipKey(who, lang, text, slow), base = path.join(CACHE, id(key + VOICE[who]));
   if (redo.has(key)) for (const x of ['.wav', '.mp3']) fs.rmSync(base + x, { force: true });
   if (!fs.existsSync(base + '.wav')) {
     const body = { input: { text: /[.!?…]$/.test(text) ? text : text + '.' }, voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: `${lang === 'tr' ? 'tr-TR' : 'en-US'}-Chirp3-HD-${lang === 'tr' ? tr : en}` },
       audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: slow ? rate * .68 : lang === 'tr' ? 1 : rate } };
+    let best = null, bt = 9, got = 0;
     for (let i = 1; ; i++) {
       const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY }, body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 599, text: () => e.message }));
-      if (r.ok) { fs.writeFileSync(base + '.wav', Buffer.from((await r.json()).audioContent, 'base64')); break; }
+      if (r.ok) { const w = Buffer.from((await r.json()).audioContent, 'base64'), t = cutTail(w); if (t < bt) { best = w; bt = t; } if (bt > .1 && ++got < 8) continue; if (bt > .1) console.log('sonu kesik kaldı', key, bt.toFixed(2)); fs.writeFileSync(base + '.wav', best); break; }
       if (i > 14 || (r.status < 500 && r.status !== 429)) throw new Error(r.status + ' ' + String(await r.text()).slice(0, 200));
       await new Promise(s => setTimeout(s, r.status === 429 ? 9000 + Math.random() * 9000 : 1500 * i));
     }
@@ -38,13 +42,13 @@ async function one([pack, who, lang, text, slow]) {
   return [pack, key, base + '.mp3', base + '.wav'];
 }
 (async () => {
-  const all = [...allClips(), ...partClips()], seen = new Set(), clips = all.filter(c => { const k = clipKey(...c.slice(1)); return !seen.has(k) && seen.add(k); }).filter(c => !ONLY || c[0] === ONLY), done = []; let n = 0, bad = 0;
+  const old = ONLY ? JSON.parse(fs.readFileSync(OUT + '/index.json')) : {}, all = [...allClips(), ...partClips()], seen = new Set(), clips = all.filter(c => { const k = clipKey(...c.slice(1)); return !seen.has(k) && seen.add(k); }).filter(c => !ONLY || c[0] === ONLY).filter(c => !EKLE || !old[c[0]]?.[clipKey(...c.slice(1))]), done = []; let n = 0, bad = 0;
   await Promise.all(Array.from({ length: 5 }, async () => { while (n < clips.length) { const i = n++; try { done[i] = await one(clips[i]); } catch (e) { bad++; console.error('HATA', clips[i].slice(1, 4), e.message); if (bad > 10) process.exit(1); } } }));
-  const index = ONLY ? JSON.parse(fs.readFileSync(OUT + '/index.json')) : {}, bufs = {};
-  for (const d of done) { if (!d) continue; const [p, k, f] = d, b = fs.readFileSync(f); if (!bufs[p]) { bufs[p] = []; index[p] = {}; } index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
+  const index = old, bufs = {};
+  for (const d of done) { if (!d || EKLE) continue; const [p, k, f] = d, b = fs.readFileSync(f); if (!bufs[p]) { bufs[p] = []; index[p] = {}; } index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
   fs.mkdirSync(OUT, { recursive: true });
   for (const p in bufs) fs.writeFileSync(`${OUT}/${p}.bin`, Buffer.concat(bufs[p]));
-  fs.writeFileSync(OUT + '/index.json', JSON.stringify(index));
+  if (!EKLE) fs.writeFileSync(OUT + '/index.json', JSON.stringify(index));
   fs.writeFileSync(CACHE + '/map.json', JSON.stringify(done.filter(Boolean)));
   console.log('bitti', done.filter(Boolean).length, 'hata', bad);
 })();
