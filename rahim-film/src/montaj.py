@@ -1,7 +1,7 @@
 """EXR karelerini işleyip MP4 yapar: python3 montaj.py <klasör> <çıktı.mp4> [--step 3] [--t 18,33] [--size 1280x720] [--tf] [--ses]"""
 import sys,os,subprocess,numpy as np,cv2,argparse
 from multiprocessing import Pool
-from rf import readexr; from post import finish,tone; from film import *; from paths import OUT
+from rf import readexr,bg_yumusat; from post import finish,tone,tenduzelt; from film import *; from paths import OUT
 ap=argparse.ArgumentParser(); ap.add_argument('d'); ap.add_argument('o'); ap.add_argument('--step',type=int,default=1); ap.add_argument('--t',default=f'0,{DUR}'); ap.add_argument('--size',default=''); ap.add_argument('--tf',action='store_true'); ap.add_argument('--ses',action='store_true'); ap.add_argument('--crf',default='16'); A=ap.parse_args(); D=f'{OUT}/{A.d}'
 def p(sh,pas,f): return f'{D}/{sh}_{pas}_{f:05d}.exr'
 def rd(sh,pas,f):
@@ -26,6 +26,7 @@ def frame(f):
             if im is not None: break
         if im is None: return None
     if A.tf: im=temporal(sh,'main',f,im)
+    if sh=='s6': im=tenduzelt(im,t,bg_yumusat(p(sh,'bg',f))) if t>63.5 and os.path.exists(p(sh,'bg',f)) else im
     v=rd(sh,'vol',f) if 'vol' in PASSES[sh] else None
     if v is not None and A.tf:
         q=[x for x in(rd(sh,'vol',f-A.step),rd(sh,'vol',f+A.step)) if x is not None]; v=(v*2+sum(q))/(2+len(q)) if q else v

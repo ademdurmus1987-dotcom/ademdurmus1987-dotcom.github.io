@@ -103,3 +103,16 @@ def readexr(p):
         for k in('RGB','RGBA'):
             if k in ch: return np.array(ch[k].pixels,np.float32)
         return np.stack([ch[c].pixels for c in 'RGB'],-1).astype(np.float32)
+def bg_yumusat(p):
+    """Bulanık arka plan karesinin yumuşatılmış hâli (render ve kurgu aynı görüntüyü kullanır)"""
+    from film import FPS,ss
+    import re,cv2
+    m=re.match(r'(.*_)(\d{5})\.exr$',p); a=readexr(p)[...,:3].clip(0,80); w=1.
+    if m:
+        for k in(-1,1):
+            q=f'{m[1]}{int(m[2])+k:05d}.exr'
+            if os.path.exists(q): a=a+.5*readexr(q)[...,:3].clip(0,80); w+=.5
+    a=(a/w).astype(np.float32)
+    if m and '/s6_bg_' in p:  # annenin yüzü hiç netleşmesin: mercek diskiyle ek bulanıklık + ters ışık (pencere dışı biraz koyu)
+        t=int(m[2])/FPS; r=(2.6+4.6*ss(t,67.6,69.6))*a.shape[1]/480; y,x=np.mgrid[-10:11,-10:11]; k=np.clip(r+.5-np.hypot(x,y),0,1).astype(np.float32); a=cv2.filter2D(a,-1,k/k.sum(),borderType=cv2.BORDER_REPLICATE); L=a.mean(-1,keepdims=True); q=np.clip((L-.25)/1.2,0,1); a=a*(.84+.16*q*q*(3-2*q))
+    return cv2.GaussianBlur(a,(0,0),1.3)

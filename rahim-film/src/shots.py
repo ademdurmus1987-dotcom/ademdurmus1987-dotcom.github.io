@@ -116,16 +116,7 @@ def layered(pas,res,spp):
 _nb=[0]
 def bg_smooth(p):
     """Arka planı komşu karelerle ve küçük bir bulanıklıkla yumuşatır: parlak kenar kumlanması ve titreme gider"""
-    import re,cv2,OpenEXR
-    m=re.match(r'(.*_)(\d{5})\.exr$',p); a=readexr(p)[...,:3].clip(0,80); w=1.
-    if m:
-        for k in(-1,1):
-            q=f'{m[1]}{int(m[2])+k:05d}.exr'
-            if os.path.exists(q): a=a+.5*readexr(q)[...,:3].clip(0,80); w+=.5
-    a=(a/w).astype(np.float32)
-    if m and '/s6_bg_' in p:  # annenin yüzü hiç netleşmesin: mercek diskiyle ek bulanıklık + ters ışık (pencere dışı biraz koyu)
-        t=int(m[2])/FPS; r=(2.6+4.6*ss(t,67.6,69.6))*a.shape[1]/480; y,x=np.mgrid[-10:11,-10:11]; k=np.clip(r+.5-np.hypot(x,y),0,1).astype(np.float32); a=cv2.filter2D(a,-1,k/k.sum(),borderType=cv2.BORDER_REPLICATE); L=a.mean(-1,keepdims=True); q=np.clip((L-.25)/1.2,0,1); a=a*(.84+.16*q*q*(3-2*q))
-    a=cv2.GaussianBlur(a,(0,0),1.3); _nb[0]+=1; o=f'{OUT}/_bg_{os.getpid()}_{_nb[0]}.exr'  # ad her karede farklı olmalı: Cycles aynı yolu önbellekten okur
+    import OpenEXR; a=bg_yumusat(p); _nb[0]+=1; o=f'{OUT}/_bg_{os.getpid()}_{_nb[0]}.exr'  # ad her karede farklı olmalı: Cycles aynı yolu önbellekten okur
     if os.path.exists(z:=f'{OUT}/_bg_{os.getpid()}_{_nb[0]-3}.exr'): os.remove(z)
     with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.ascontiguousarray(a)}) as f: f.write(o)
     return o
@@ -177,7 +168,9 @@ def s6(pas,res,spp):
             o=stag(t,[(59,.55),(61.8,.5),(63.0,.10),(63.9,.24),(64.7,.06),(65.4,.08)],.08)*(1-g); 
             gf=np.array([[0,0,0],[44,62,40],[46,62,40],[46,62,40],[46,60,38]],float)*(1+sq); pk=fingers(o,1.2,seed=0,t=t); 
             for i in range(1,5):
-                gi=ss(t,65.40+.10*(4-i),66.55+.10*(4-i)); pk['flex'][i]=pk['flex'][i]*(1-gi)+gf[i]*gi; pk['spread'][i]*=1-.8*gi
+                gi=ss(t,65.40+.10*(4-i),66.55+.10*(4-i))
+                if i==4: gi=min(gi,.64+.36*ss(t,66.33,66.583))  # serçe, yüzük parmağı önünü kapatana dek bekler (annenin parmağından geçmesin)
+                pk['flex'][i]=pk['flex'][i]*(1-gi)+gf[i]*gi; pk['spread'][i]*=1-.8*gi
             gt=ss(t,65.8,66.9); pk['thumb']=tuple(np.array(pk['thumb'])*(1-gt)+np.array([22,34,24,34])*(1+sq)*gt); setco(ho,h.place(h.pose(wrist=(6*wob(t,24,.2)*(1-g),0,0),**pk),X))
             # annenin parmağı bebeğin avucunda: bebek el çerçevesinde eksen boyunca
             R=X[:3,:3]; pt=R@np.array([1.55,2.85,.92])+X[:3,3]; ax=nrm(R@np.array([1.,.10,.06])+np.array([0,0,.06])); 
