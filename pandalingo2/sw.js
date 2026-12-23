@@ -1,5 +1,5 @@
 /* Kabuk önbellekte; ses ve resimler ilk kullanımda saklanır. Kodda ağ önceliklidir, böylece güncelleme hemen görünür. */
-const V = 'pandalingo2-v3', MEDIA = 'pandalingo2-media-v3';
+const V = 'pandalingo2-v4', MEDIA = 'pandalingo2-media-v3';
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'icons/icon-192.png', ...['data', 'match', 'store', 'audio', 'rig', 'ui', 'lesson', 'app'].map(f => `js/${f}.js`), ...['fredoka-latin-wght-normal', 'nunito-latin-ext-wght-normal', 'nunito-latin-wght-normal', 'panda-tr-500', 'panda-tr-600', 'panda-tr-700'].map(f => `fonts/${f}.woff2`), 'audio/index.json', 'audio/ui.bin', 'audio/u1.bin', 'audio/sfx.bin', 'audio/sfx.json'];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('pandalingo2') && n !== V && n !== MEDIA).map(n => caches.delete(n)))).then(() => clients.claim())));

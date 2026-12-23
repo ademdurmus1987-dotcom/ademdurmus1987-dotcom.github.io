@@ -13,13 +13,14 @@ const Sound = (() => {
     ctx.resume(); loadSfx();
   }
   const slice = async (buf, [o, n]) => { const part = buf.slice(o, o + n); return new Promise((ok, no) => { const p = ctx.decodeAudioData(part, ok, no); if (p && p.catch) p.catch(no); }); };
+  let uiEnd = 0; // düğme sesi kelimenin başını örtmesin
   let sfxJob = null, sfxAt = 0; // yüklenemezse sonraki dokunuşta yeniden dener
   function loadSfx() { if (sfxJob || Date.now() - sfxAt < 3000) return; sfxAt = Date.now(); sfxJob = loadSfxNow().then(ok => { if (!ok) sfxJob = null; }); }
   async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
   const bin = p => packs[p] ||= fetch(`audio/${p}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
   const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).catch(e => { index = null; throw e; });
   function sfx(name, rate = 1, vol = 1, delay = 0) {
-    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay);
+    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
   async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
@@ -34,10 +35,10 @@ const Sound = (() => {
       if (!('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
       const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
     }
-    const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = ctx.currentTime, dur = buf.duration;
+    const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;
     if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
-    const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.min(1, (ctx.currentTime - t0) / dur)); v.raf = requestAnimationFrame(tick); };
-    s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 900); return fin;
+    const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.max(0, Math.min(1, (ctx.currentTime - t0) / dur))); v.raf = requestAnimationFrame(tick); };
+    s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
   return { boot, sfx, say, stop, preload, get ctx() { return ctx; }, get talking() { return !!voice; } };
@@ -46,7 +47,7 @@ const sfx = Sound.sfx;
 
 /* Titreşim: Android'de gerçek desenler; iPhone'da desteklenen sürümlerde anahtar hilesiyle tek dokunuş */
 const Haptic = (() => {
-  const P = { tap: 9, press: 14, lift: 8, drop: 13, ok: [16, 55, 26], bad: [34, 60, 34], match: [12, 30, 14], combo: [14, 36, 18, 36, 24, 36, 44], win: [30, 60, 30, 60, 30, 90, 90], tick: 5, chest: [10, 60, 14, 60, 18, 60, 22, 90, 80], big: 38 };
+  const P = { tap: 22, drop: 13, ok: [16, 55, 26], bad: [34, 60, 34], match: [12, 30, 14], combo: [14, 36, 18, 36, 24, 36, 44], win: [30, 60, 30, 60, 30, 90, 90], tick: 5, chest: [10, 60, 14, 60, 18, 60, 22, 90, 80], big: 38 };
   let label; const ios = () => { if (!label) { label = document.createElement('label'); label.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; label.innerHTML = '<input type="checkbox" switch tabindex="-1">'; label.ariaHidden = 'true'; document.body.append(label); } label.click(); };
   return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
 })();
