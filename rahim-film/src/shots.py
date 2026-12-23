@@ -122,7 +122,10 @@ def bg_smooth(p):
         for k in(-1,1):
             q=f'{m[1]}{int(m[2])+k:05d}.exr'
             if os.path.exists(q): a=a+.5*readexr(q)[...,:3].clip(0,80); w+=.5
-    a=cv2.GaussianBlur((a/w).astype(np.float32),(0,0),1.3); _nb[0]+=1; o=f'{OUT}/_bg_{os.getpid()}_{_nb[0]}.exr'  # ad her karede farklı olmalı: Cycles aynı yolu önbellekten okur
+    a=(a/w).astype(np.float32)
+    if m and '/s6_bg_' in p:  # annenin yüzü hiç netleşmesin: mercek diskiyle ek bulanıklık + ters ışık (pencere dışı biraz koyu)
+        t=int(m[2])/FPS; r=(2.6+4.6*ss(t,67.6,69.6))*a.shape[1]/480; y,x=np.mgrid[-10:11,-10:11]; k=np.clip(r+.5-np.hypot(x,y),0,1).astype(np.float32); a=cv2.filter2D(a,-1,k/k.sum(),borderType=cv2.BORDER_REPLICATE); L=a.mean(-1,keepdims=True); q=np.clip((L-.25)/1.2,0,1); a=a*(.84+.16*q*q*(3-2*q))
+    a=cv2.GaussianBlur(a,(0,0),1.3); _nb[0]+=1; o=f'{OUT}/_bg_{os.getpid()}_{_nb[0]}.exr'  # ad her karede farklı olmalı: Cycles aynı yolu önbellekten okur
     if os.path.exists(z:=f'{OUT}/_bg_{os.getpid()}_{_nb[0]-3}.exr'): os.remove(z)
     with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.ascontiguousarray(a)}) as f: f.write(o)
     return o
