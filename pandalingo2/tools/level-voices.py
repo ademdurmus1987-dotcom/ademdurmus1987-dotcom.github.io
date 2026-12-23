@@ -20,7 +20,8 @@ def one(x):
     for _ in range(3): c = chain(g); g = min(30, g + TARGET - (.35 * rms(f, c) + .65 * rms(f, c + ',' + PHONE)))
     return p, k, run(chain(g), f, ['-ac', '1', '-ar', '44100', '-b:a', '80k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'])
 if __name__ == '__main__':
-    ix, B = {}, {}
+    only = os.environ.get('ONLY'); ix, B = (json.load(open(OUT + '/index.json')) if only else {}), {}
+    if only: ix[only] = {}
     for p, k, b in ThreadPoolExecutor(os.cpu_count()).map(one, json.load(open(C + '/map.json'))):
         buf = B.setdefault(p, bytearray()); ix.setdefault(p, {})[k] = [len(buf), len(b)]; buf += b
     for p, b in B.items(): open(f'{OUT}/{p}.bin', 'wb').write(b)

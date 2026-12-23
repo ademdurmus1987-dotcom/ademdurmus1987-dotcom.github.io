@@ -3,7 +3,8 @@
  *  Ham kayıtlar CACHE klasöründe tutulur; yalnızca eksikler istenir.
  *  Çıktı: audio/<paket>.bin (art arda MP3) + audio/index.json { paket: { anahtar: [başlangıç, uzunluk] } } */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync, spawn } = require('child_process');
-const { allClips, clipKey } = require('../js/data.js');
+const vm = require('vm'), box = vm.createContext({}); vm.runInContext(['data', 'parts'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n') + ';this.X={allClips,partClips,clipKey}', box);
+const { allClips, partClips, clipKey } = box.X, ONLY = process.env.ONLY; // ONLY=parts → yalnızca o paket üretilir, diğerlerine dokunulmaz
 const KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');
 // [İngilizce ses, Türkçe ses, hız, perde] — perde: çizgi film karakteri tınısı
 const VOICE = {
@@ -37,10 +38,10 @@ async function one([pack, who, lang, text, slow]) {
   return [pack, key, base + '.mp3', base + '.wav'];
 }
 (async () => {
-  const clips = allClips(), done = []; let n = 0, bad = 0;
+  const all = [...allClips(), ...partClips()], seen = new Set(), clips = all.filter(c => { const k = clipKey(...c.slice(1)); return !seen.has(k) && seen.add(k); }).filter(c => !ONLY || c[0] === ONLY), done = []; let n = 0, bad = 0;
   await Promise.all(Array.from({ length: 5 }, async () => { while (n < clips.length) { const i = n++; try { done[i] = await one(clips[i]); } catch (e) { bad++; console.error('HATA', clips[i].slice(1, 4), e.message); if (bad > 10) process.exit(1); } } }));
-  const index = {}, bufs = {};
-  for (const d of done) { if (!d) continue; const [p, k, f] = d, b = fs.readFileSync(f); (bufs[p] ||= []); index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
+  const index = ONLY ? JSON.parse(fs.readFileSync(OUT + '/index.json')) : {}, bufs = {};
+  for (const d of done) { if (!d) continue; const [p, k, f] = d, b = fs.readFileSync(f); if (!bufs[p]) { bufs[p] = []; index[p] = {}; } index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
   fs.mkdirSync(OUT, { recursive: true });
   for (const p in bufs) fs.writeFileSync(`${OUT}/${p}.bin`, Buffer.concat(bufs[p]));
   fs.writeFileSync(OUT + '/index.json', JSON.stringify(index));

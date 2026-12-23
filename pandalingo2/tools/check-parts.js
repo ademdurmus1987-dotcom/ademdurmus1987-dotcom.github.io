@@ -1,0 +1,7 @@
+/** Her cümlenin parçası var mı, parçalar İngilizce ve Türkçe cümleyle birebir örtüşüyor mu, her seçeneğin anlamı var mı?  node tools/check-parts.js */
+const fs = require('fs'), vm = require('vm'), D = __dirname + '/../js/', c = vm.createContext({});
+vm.runInContext(['data.js', 'parts.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,PARTS,PART_SAY,partKey,mean}', c); const { UNITS, PARTS, PART_SAY, partKey, mean } = c.X;
+let n = 0, bad = 0; const no = (...a) => { bad++; console.log('SORUN', ...a); }, used = new Set(), srt = s => s.replace(/[.,!?…]/g, ' ').toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).sort().join(' ');
+const test = (en, tr) => { const k = partKey(en), p = PARTS[k]; n++; if (!p) return no('parça yok:', en); used.add(k); if (srt(p.map(x => x[1]).join(' ')) !== srt(tr)) no('Türkçesi örtüşmüyor:', en, '|', tr, '|', p.map(x => x[1]).join(' + ')); };
+UNITS.forEach(u => { u.lessons.forEach(l => { l.sentences.forEach(s => test(s[0], s[1])); l.dialogs.forEach(d => { if (d[0] !== 'Good morning!') test(d[0], d[1]); if (d[2] !== 'Good morning!') test(d[2], d[3]); [d[2], d[4]].forEach(x => mean(x) || no('anlam yok:', x)); }); }); u.story.lines.forEach(l => l[0] === '?' && [l[1], l[3]].forEach(x => mean(x) || no('anlam yok:', x))); });
+Object.keys(PARTS).forEach(k => used.has(k) || no('kullanılmıyor:', k)); console.log(n, 'cümle,', Object.keys(PART_SAY).length, 'söz,', bad, 'sorun'); process.exit(bad ? 1 : 0);
