@@ -27,9 +27,11 @@ async function one([pack, who, lang, text, slow]) {
     const body = { input: { text: /[.!?…]$/.test(text) ? text : text + '.' }, voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: `${lang === 'tr' ? 'tr-TR' : 'en-US'}-Chirp3-HD-${lang === 'tr' ? tr : en}` },
       audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: slow ? rate * .68 : lang === 'tr' ? 1 : rate } };
     let best = null, bt = 9, got = 0;
+    const hiz = body.audioConfig.speakingRate; // aynı metne hep aynı kayıt gelebiliyor: 3. denemeden sonra hız çok az oynatılır
     for (let i = 1; ; i++) {
+      body.audioConfig.speakingRate = +(hiz * [1, 1, 1, .97, 1.03, .985, 1.015, .96][Math.min(7, got)]).toFixed(3);
       const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY }, body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 599, text: () => e.message }));
-      if (r.ok) { const w = Buffer.from((await r.json()).audioContent, 'base64'), t = cutTail(w); if (t < bt) { best = w; bt = t; } if (bt > .1 && ++got < 8) continue; if (bt > .1) console.log('sonu kesik kaldı', key, bt.toFixed(2)); fs.writeFileSync(base + '.wav', best); break; }
+      if (r.ok) { const w = Buffer.from((await r.json()).audioContent, 'base64'), t = cutTail(w); if (t < bt) { best = w; bt = t; } if (bt > .05 && ++got < 8) continue; if (bt > .1) console.log('sonu kesik kaldı', key, bt.toFixed(2)); fs.writeFileSync(base + '.wav', best); break; }
       if (i > 14 || (r.status < 500 && r.status !== 429)) throw new Error(r.status + ' ' + String(await r.text()).slice(0, 200));
       await new Promise(s => setTimeout(s, r.status === 429 ? 9000 + Math.random() * 9000 : 1500 * i));
     }

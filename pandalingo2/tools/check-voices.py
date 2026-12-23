@@ -1,5 +1,6 @@
 """Ses denetimi: eksik, boş, kesik (sonu aniden biten) ya da düzeyi farklı kayıt var mı?
-python3 tools/check-voices.py [paket ...]   (paket verilmezse hepsi)"""
+python3 tools/check-voices.py [paket ...]   (paket verilmezse hepsi)
+LISTE=dosya.json → uyarı verilen kayıtları dosyaya yazar"""
 import json, os, subprocess, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
@@ -28,3 +29,4 @@ for p, k, (dur, lv, tail, head, pk) in ok:
 for p in packs:
     v = np.array([r[2][1] for r in ok if r[0] == p]); print(f'{p:6} {len(ix[p]):4} kayıt  düzey ort {v.mean():.1f} dB  en az {v.min():.1f}  en çok {v.max():.1f}')
 print(len(R), 'kayıt,', len(bad), 'uyarı,', len(extra), 'kullanılmayan'); [print(' ', *x) for x in bad]
+if os.environ.get('LISTE'): json.dump([list(x) for x in bad], open(os.environ['LISTE'], 'w'), ensure_ascii=False)
