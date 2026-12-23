@@ -139,6 +139,14 @@ const UNITS = [
     w('sleepy', 'uykulu', 'feel4'), w('angry', 'kızgın', 'feel5'), w('surprised', 'şaşkın', 'feel6')],
     [['The cat is angry.', 'Kedi kızgın.', 'feel9'], ['I am sleepy.', 'Uykum var.', 'feel4']],
     [['Are you angry?', 'Kızgın mısın?', 'No, I am happy.', 'Hayır, mutluyum.', 'Yes, here you are.']]),
+  // yeni dersler hep bölümün SONUNA eklenir: ders numarası ilerleme kaydının anahtarıdır
+  L("I've Got…", 'Nelerim var?', ['nose', 'ear', 'eye', 'trousers'],
+    [["I've got a nose.", 'Benim bir burnum var.', 'touch1'], ["I've got two ears.", 'Benim iki kulağım var.', 'touch2'], ["I've got blue trousers.", 'Benim mavi pantolonum var.', 'closet7']],
+    [['What have you got?', 'Neyin var?', "I've got a nose.", 'Benim bir burnum var.', 'Today is Monday.'], ['How many ears have you got?', 'Kaç kulağın var?', "I've got two ears.", 'Benim iki kulağım var.', 'I am happy.']]),
+  L("How's the Weather?", 'Hava durumu', [
+    w('hot', 'sıcak', 'family12'), w('cold', 'soğuk', 'family13'), w("It's raining", 'yağmur yağıyor', 'family14'), w("It's snowing", 'kar yağıyor', 'family15')],
+    [["It's hot.", 'Hava sıcak.', 'family12'], ["It's cold. Put on your coat.", 'Hava soğuk. Montunu giy.', 'family13'], ["It's raining. Where is my umbrella?", 'Yağmur yağıyor. Şemsiyem nerede?', 'family14']],
+    [["How's the weather?", 'Hava nasıl?', "It's cold.", 'Hava soğuk.', 'My T-shirt is yellow.']]),
 ], story: { en: 'A Snowy Day', tr: 'Karlı Bir Gün', cast: ['rabbit', 'turtle'], lines: [
     ['turtle', 'Hello, Pamuk! How are you?', 'Merhaba Pamuk! Nasılsın?'],
     ['rabbit', 'I am sad. Where is my hat?', 'Üzgünüm. Şapkam nerede?'],
@@ -254,6 +262,9 @@ const UNITS = [
   L('Our World', 'Dünyamız', [
     w('sun', 'güneş', 'out0'), w('tree', 'ağaç', 'touch10'), w('flower', 'çiçek', 'out2'), w('cloud', 'bulut', 'out3'), w('butterfly', 'kelebek', 'out9')],
     [['The flower is pink.', 'Çiçek pembe.', 'out2'], ['I see a butterfly.', 'Bir kelebek görüyorum.', 'out9'], ['The sun is yellow.', 'Güneş sarı.', 'out0']]),
+  L("Yes, I Do! No, I Don't!", 'Sever misin?', [w('thirsty', 'susamış', '@thirsty'), w('yummy', 'nefis', 'food5'), 'bread', 'chicken'],
+    [["I'm thirsty!", 'Susadım!', '@thirsty'], ["I've got some milk.", 'Biraz sütüm var.', 'vocab13'], ["Yummy! It's delicious!", 'Nefis! Çok lezzetli!', 'food5']],
+    [['Do you like bread?', 'Ekmek sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a bus.'], ['Do you like chicken?', 'Tavuk sever misin?', "No, I don't.", 'Hayır, sevmem.', 'No, I am in the kitchen.']]),
 ], story: { en: 'At the Picnic', tr: 'Piknikte', cast: ['turtle', 'fox'], lines: [
     ['turtle', "Let's go to the park!", 'Hadi parka gidelim!'],
     ['fox', 'Great idea! I am hungry.', 'Harika fikir! Karnım aç.'],

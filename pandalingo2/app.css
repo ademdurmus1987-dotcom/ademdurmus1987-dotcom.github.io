@@ -158,7 +158,10 @@ section.lesson{position:absolute;inset:0;z-index:10;background:var(--bg);display
 .part{flex:1 1 auto;min-width:6.4rem;max-width:100%;padding:.7rem .9rem .75rem;border:2px solid var(--c);border-radius:1.2rem;background:var(--card);box-shadow:0 .3rem 0 var(--c);display:grid;gap:.25rem;justify-items:center;align-content:center}
 .part .art{width:min(4.6rem,10vh);overflow:hidden}.part:has(.art){align-content:end}.part b{font:600 1.35rem/1.15 Fredoka}.part small{font:700 1.05rem/1.2 Nunito;color:var(--mut)}.part:not(.open) small{width:1.6rem;height:1.6rem;line-height:1.6rem;border-radius:50%;background:var(--off)}.part.next{animation:partnext 1.1s ease-in-out infinite alternate}@keyframes partnext{to{translate:0 -.35rem;box-shadow:0 .65rem 0 var(--c)}}
 .mean{text-align:center;font:600 1.25rem/1.7 Fredoka}.mean span,.pc{border-bottom:.2rem solid var(--c);padding-bottom:.05rem}.mean span{opacity:.0;transition:opacity .35s}.mean span.on{opacity:1}
+.twin{display:flex;gap:.6rem;justify-content:center;align-items:center;margin:.2rem auto 0;padding:.35rem .9rem;width:max-content;border-radius:99px;background:color-mix(in srgb,#ffc93d 26%,transparent);font:600 1.1rem/1.4 Fredoka}.twin i{font-style:normal;opacity:.6}
 .opts .opt small{color:var(--mut)}.story.notr .opt small{display:none}
+/* üç parçalı uzun cümle: Türkçesi düğmenin altında kalmasın */
+@media(max-height:860px) and (orientation:portrait){.t-meet .meet:has(.part:nth-child(3)){gap:.8rem}.t-meet .parts:has(.part:nth-child(3)){gap:.6rem}.t-meet .parts:has(.part:nth-child(3)) .part{padding:.5rem .8rem .55rem;gap:.1rem}.t-meet .parts:has(.part:nth-child(3)) .art{width:min(3.5rem,7.5vh)}}
 @media(max-height:640px),(max-width:350px){.t-meet .meet{gap:.7rem}.t-meet .parts{gap:.55rem .45rem}.t-meet .part{min-width:0;padding:.45rem .55rem .5rem;gap:.1rem}.part b{font-size:1.15rem}.part small{font-size:.95rem}.t-meet .bpic{display:none}}
 @media(prefers-reduced-motion:reduce){.part.next{animation:none;outline:.2rem solid var(--c);outline-offset:.2rem}}
 .opts.chat .opt{min-height:4.3rem}.opts.chat .opt:not(.sel,.good,.bad) small{display:none}
