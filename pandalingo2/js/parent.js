@@ -101,5 +101,5 @@ const VIEW = {
 function hardLesson() {
   const ws = Report.words().hard.slice(0, 8), ls = new Set(); for (const w of Store.due()) { if (ws.length > 5) break; if (!ws.includes(w)) ws.push(w); } ws.forEach(w => ls.add(WORDS[w].lesson));
   let ss = Report.lines().slice(0, 5).map(e => LINES.get(e)); if (!ss.length) ss = UNITS.flatMap(u => u.lessons.filter(l => ls.has(l.id) && D.done[l.id]).flatMap(l => l.sentences.map(s => [s, u]))); [...new Set([...ws.map(w => WORDS[w].unit), ...ss.map(x => x[1].id)])].forEach(Sound.preload);
-  new Lesson({ steps: Make.mixed(ws, ss, 10, ['listen', 'build', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak']), reward: 10, onEnd: render });
+  new Lesson({ steps: Make.mixed(ws, ss, 10, ['listen', 'build', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak']), reward: 10, onEnd: ended });
 }
