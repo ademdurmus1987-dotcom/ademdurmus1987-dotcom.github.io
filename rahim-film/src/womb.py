@@ -76,7 +76,7 @@ class Womb:
         if pas=='vol': s.part.o.hide_render=s.near.o.hide_render=True
         s.cam=camera(fov=75,focus=12,aperture=.22)
         if hands:
-            s.h=Hand('baby',6.0); s.ho=hand_obj(s.h,blk or skin('baby',wet=.85,sscale=.36,tone=(1,.88,.76))); s.m=Hand('mother',15.2,levels=2); s.mo=hand_obj(s.m,blk or black(),'anne'); s.mo.visible_camera=False
+            s.h=Hand('baby',6.0); s.ho=hand_obj(s.h,blk or skin('baby',wet=.85,sscale=.36,tone=(1,.88,.76))); s.m=Hand('mother',13.,levels=2,slim=.93); s.mo=hand_obj(s.m,blk or black(),'anne'); s.mo.visible_camera=False
         s.cord=None
         if cord:
             s.cs,s.ca,s.cr,Q,ar,ve=cordmesh(); s.cord=mesh('kordon',np.zeros((len(ar),3)),Q,blk or cordmat(),dict(art=ar,vei=ve))
@@ -91,14 +91,15 @@ class Womb:
         if press is not None:  # dışarıdan basan elin zarı içeri itmesi
             c,amt,w=press; d=np.linalg.norm(P-c,axis=1); P=P-s.D*(amt*np.exp(-(d/w)**2))[:,None]
         return P
-    def conform(s,P,W,side,gap=.06,soft=.25,rigid=0,mask=None,pc=96):
+    def conform(s,P,W,side,gap=.06,soft=.25,rigid=0,mask=None,pc=96,flat=0):
         """El köşelerini zarın dış (side=+1) ya da iç (-1) yüzünde tutar; yumuşak temas"""
         from scipy.ndimage import map_coordinates
         R=np.linalg.norm(W,axis=1).reshape(s.NV,s.NU); r=np.linalg.norm(P,axis=1); th=np.arctan2(P[:,0],P[:,1]); ph=np.arcsin(P[:,2]/r)
         i=(ph-s.ph[0])/(s.ph[1]-s.ph[0]); j=(th-s.th[0])/(s.th[1]-s.th[0]); w=map_coordinates(R,[i,j],order=1,mode='nearest')
         if rigid:  # önce eli bütün olarak yüzeye kadar geri çek
-            ov=max(0,np.percentile((side*(w-r)+gap)[mask],pc)-rigid); P=P+np.array([0,side*ov,0]); return s.conform(P,W,side,gap,soft)
-        d=side*(r-w)-gap; d2=np.where(d<soft,soft*np.exp(np.clip((d-soft)/soft/1.,-30,0)),d) if soft else np.maximum(d,0)
+            ov=max(0,np.percentile((side*(w-r)+gap)[mask],pc)-rigid); P=P+np.array([0,side*ov,0]); return s.conform(P,W,side,gap,soft,flat=flat)
+        d=side*(r-w)-gap; d=np.where(d>0,d*(1-flat),d)  # flat: avuç ve parmaklar zara boylu boyunca yaslanır, gölge bütün bir el olur
+        d2=np.where(d<soft,soft*np.exp(np.clip((d-soft)/soft/1.,-30,0)),d) if soft else np.maximum(d,0)
         k=np.where(d<soft,d2*1.,d); return P*((w+side*(k+gap))/r)[:,None]
     def light(s,k=1.,k2=.5,fill=.12,pt=.02):
         s.key.data.energy=k*4200; s.k2.data.energy=k2*2200; s.fill.data.energy=fill*4200; s.f2.data.energy=fill*2600; s.pe.default_value=pt
