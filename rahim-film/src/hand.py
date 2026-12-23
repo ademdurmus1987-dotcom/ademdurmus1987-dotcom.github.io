@@ -26,7 +26,7 @@ def vnormals(V,Q):
         for c in range(3): N[:,c]+=np.bincount(Q[:,k],fn[:,c],len(V))
     return nrm(N)
 class Hand:
-    def __init__(s,kind,length,levels=3,mirror=False,sculpt=True):
+    def __init__(s,kind,length,levels=3,mirror=False,sculpt=True,slim=1):
         V,F,W,J,P,uv=hand_cage(kind)
         o=J['wrist'][0]; y=nrm(J['finger3-1'][0]-o); 
         n=nrm(-P['finger3-1']) # eklem ekseni
@@ -41,8 +41,17 @@ class Hand:
         s.N=vnormals(s.V,s.Q); s.kind=kind
         # sırt yönü: +z mi?
         s.attrs={}
-    # ---- ayrıntı öznitelikleri ve hafif oyma
+        if slim!=1: s.thin(slim)
         if sculpt: s.detail()
+    def thin(s,k):
+        """parmakları kemik eksenine doğru inceltir, uca doğru biraz daha fazla (zarif el)"""
+        V=s.V; acc=np.zeros_like(V); w=np.zeros(len(V))
+        for f in range(1,6):
+            for j in(1,2,3):
+                b=f'finger{f}-{j}'; h,t=s.J[b]; d=nrm(t-h); al=np.clip((V-h)@d,0,np.linalg.norm(t-h)); p=h+al[:,None]*d; W=s.W[:,HB.index(b)]
+                g=(k if j>1 else (1+k)/2)-(.05*al/np.linalg.norm(t-h) if j==3 else 0); acc+=W[:,None]*((p-V)*(1-np.asarray(g))[...,None] if np.ndim(g) else (p-V)*(1-g)); w+=W
+        s.V=V+acc; s.N=vnormals(s.V,s.Q)
+    # ---- ayrıntı öznitelikleri ve hafif oyma
     def detail(s):
         V,N,W=s.V,s.N,s.W; n=len(V); jt=np.full(n,9.); pal=np.clip(N[:,2],-1,1); nail=np.zeros(n); nedge=np.zeros(n); lun=np.zeros(n); tipm=np.zeros(n); fing=np.zeros(n); kn=np.zeros(n)
         disp=np.zeros(n); s.rad={}

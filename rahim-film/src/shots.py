@@ -159,7 +159,7 @@ def s6(pas,res,spp):
         for x0,wd in((-205,46),(-62,34)): X=x0+u*wd; Y=262+7*np.sin(u*34+np.sin(u*9)); P=np.concatenate([np.stack([X,Y,0*u-150],-1),np.stack([X,Y,0*u+175],-1)]); i=np.arange(n-1); mesh('perde',P,np.stack([i,i+1,i+n+1,i+n],-1),cu)
         area((-120,310,80),(-100,200,60),110,1.6e6,(1,.82,.60)).visible_camera=False; disc((88,250,62),11,glow('lamba',(1,.62,.30),14.)); disc((128,262,18),5,glow('lamba2',(1,.55,.25),10.)); box((110,270,-40),(120,30,70),simple('dolap',(.20,.11,.06),.5)); disc((62,262,-6),3.5,glow('lamba3',(1,.75,.5),16.))
     else:
-        h=Hand('baby',6.0); ho=hand_obj(h,skin('baby',wet=0,sscale=.20,tone=(1.0,1.13,1.12),radius=(1,.42,.28))); m=Hand('mother',17.5,levels=3); mo=hand_obj(m,skin('mother',wet=0,sscale=.20,bump=.45,nail=(.98,.92,.88),tone=(.98,1.06,1.06),radius=(1,.42,.28))); C=Cloth(clothmat((.95,.90,.83),trans=.5),fibermat((.95,.90,.83)))
+        h=Hand('baby',6.0); ho=hand_obj(h,skin('baby',wet=0,sscale=.20,tone=(1.0,1.13,1.12),radius=(1,.42,.28))); m=Hand('mother',16.5,levels=3,slim=.84); mo=hand_obj(m,skin('mother',wet=0,sscale=.20,bump=.45,nail=(.98,.92,.88),tone=(.98,1.06,1.06),radius=(1,.42,.28))); C=Cloth(clothmat((.95,.90,.83),trans=.5),fibermat((.95,.90,.83)))
     def up(t):
         if pas=='main': bg_image()
         p=pulse(t); d,l=head(t,.8); look=spl(t,[(54.6,(-.30,1,.10)),(57.0,(-.22,1,.10)),(59.4,(.02,1,.14)),(61.5,(.04,1,.10)),(64,(.0,1,-.01)),(67,(.0,1,.01)),(70.5,(.02,1,.05)),(74,(.03,1,.0))])
@@ -175,14 +175,14 @@ def s6(pas,res,spp):
             X=orient(t,[(59,(6.2,13.8,-14),(-.25,.05,1),(-.3,-.9,.1)),(60.6,(5.6,14.2,-9.5),(-.25,.05,1),(-.35,-.9,.1)),(62.4,(2.6,14.6,-4.1),(-.10,.05,1),(-.34,-.92,.12)),(64.8,(2.2,14.8,-3.7),(-.08,.02,1),(-.30,-.94,.12)),(66.8,(2.0,14.6,-3.6),(-.06,.0,1),(-.26,-.95,.12)),(70,(1.9,14.4,-3.9),(-.05,.0,1),(-.26,-.95,.12)),(74,(1.8,14.2,-4.7),(-.08,.02,1),(-.26,-.95,.12))])
             X[:3,3]+=np.array([.16*wob(t,81,.4),.08*wob(t,82,.3),.16*wob(t,83,.45)])*(.35+tr*.65)
             o=stag(t,[(59,.55),(61.8,.5),(63.0,.10),(63.9,.24),(64.7,.06),(65.4,.08)],.08)*(1-g); 
-            gf=np.array([[0,0,0],[47,54,31],[49,56,32],[49,56,32],[48,55,31]],float)*(1+sq); pk=fingers(o,1.2,seed=0,t=t); 
+            gf=np.array([[0,0,0],[44,62,40],[46,62,40],[46,62,40],[46,60,38]],float)*(1+sq); pk=fingers(o,1.2,seed=0,t=t); 
             for i in range(1,5):
                 gi=ss(t,65.40+.10*(4-i),66.55+.10*(4-i)); pk['flex'][i]=pk['flex'][i]*(1-gi)+gf[i]*gi; pk['spread'][i]*=1-.8*gi
             gt=ss(t,65.8,66.9); pk['thumb']=tuple(np.array(pk['thumb'])*(1-gt)+np.array([22,34,24,34])*(1+sq)*gt); setco(ho,h.place(h.pose(wrist=(6*wob(t,24,.2)*(1-g),0,0),**pk),X))
             # annenin parmağı bebeğin avucunda: bebek el çerçevesinde eksen boyunca
-            R=X[:3,:3]; pt=R@np.array([1.55,2.95,1.35])+X[:3,3]; ax=nrm(R@np.array([1.,.10,.06])+np.array([0,0,.06])); 
-            ap=spl(t,[(61.8,16.),(63.4,6.5),(64.3,3.2),(65.2,.55),(66.1,.45),(66.95,-1.0),(74,-1.0)]); dz=spl(t,[(61.8,-5.),(63.4,-1.4),(64.4,.35),(65.2,.0),(74,0)]); str_=np.sin(2*np.pi*(t-67.6)/2.9)*ss(t,67.6,68.3)*(1-ss(t,72,73))
-            P=m.pose(flex=[[0,0,0],[-6,-14+3*str_,-12],[44,58,30],[54,66,36],[58,68,38]],spread=[0,2,0,0,0],thumb=(7+2.2*str_,10+2*str_,10+5*str_,6+3*str_)); XM=by_finger(m,P,ax,pt+R@np.array([-ap,.0,.25*min(ap,2)])+np.array([0,0,dz]),(.12,.86,-.50)); setco(mo,m.place(P,XM)); mo.hide_render=t<61.6; ho.hide_render=t<59.7
+            R=X[:3,:3]; pt=R@np.array([1.55,2.85,.92])+X[:3,3]; ax=nrm(R@np.array([1.,.10,.06])+np.array([0,0,.06])); 
+            ap=spl(t,[(61.8,16.),(63.4,6.5),(64.3,3.6),(65.2,1.5),(66.1,1.3),(66.95,1.15),(74,1.15)]); dz=spl(t,[(61.8,-5.),(63.4,-1.4),(64.4,.35),(65.2,.0),(74,0)]); str_=np.sin(2*np.pi*(t-67.6)/2.9)*ss(t,67.6,68.3)*(1-ss(t,72,73))
+            P=m.pose(flex=[[0,0,0],[2,4+2*str_,4],[9+7*g,14+8*g+3*str_,9+5*g],[15+9*g,21+9*g+3*str_,11+5*g],[21+9*g,28+8*g+2*str_,15+5*g]],spread=[0,-3,3,8,12],thumb=(7+2.2*str_,10+2*str_,10+5*str_,6+3*str_)); XM=by_finger(m,P,ax,pt+R@np.array([-ap,.0,.25*min(ap,2)])+np.array([0,0,dz]),(.12,.95,.25)); setco(mo,m.place(P,XM)); mo.hide_render=t<61.6; ho.hide_render=t<59.7
     return up
 def s5(pas,res,spp):
     s=layered(pas,res,spp); bg_world((.80,.90,1.),.35 if pas=='main' else .30)
