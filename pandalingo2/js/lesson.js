@@ -3,6 +3,26 @@ const strip = s => s.replace(/[.,!?…“”"]/g, '').trim();
 const toks = s => s.split(/\s+/).map(strip).filter(Boolean);
 const same = (a, b) => strip(a).toLocaleLowerCase('tr') === strip(b).toLocaleLowerCase('tr');
 const bubbleWords = t => t.split(' ').map(x => `<span>${esc(x)}</span>`).join(' ');
+const pieces = tr => tr.split('…').map(x => x.trim()).filter(Boolean); // 'Benim … var' → iki parça
+/** Cümlenin sözcüklerini parçalarına ayırır: [sözcük grubu, parça no]. lang: 'en' | 'tr' */
+function split(text, en, lang) {
+  const P = PARTS[partKey(en)], T = text.split(' '); if (!P) return null; const low = x => strip(x).toLocaleLowerCase(lang), out = [];
+  const segs = P.flatMap((p, i) => (lang === 'en' ? [p[0]] : pieces(p[1])).map(x => [x.split(' ').map(low), i])).sort((a, b) => b[0].length - a[0].length); let at = 0;
+  while (at < T.length) { const k = segs.findIndex(([s]) => s.every((x, j) => at + j < T.length && low(T[at + j]) === x)); if (k < 0) return null; const [s, i] = segs.splice(k, 1)[0]; out.push([T.slice(at, at + s.length), i]); at += s.length; }
+  return out;
+}
+/** Parçanın anlamı: cümle başı büyük harfi düzeltilmiş */
+const gloss = p => /^(Panda|Cumhuriyet)/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
+/** Parçada resmi olan bir kelime varsa onu bul: 'a yellow beak' → beak */
+const partArt = en => { const T = en.replace(/^(is|are|a|an|the|my|your|to|in my|in the) /i, '').replace(/^(the|a|an) /i, ''); for (const x of [en, ...(en === 'Happy' ? [] : [en.toLowerCase()]), en.replace(/^is /, ''), T, T.replace(/^\S+ /, '')]) for (const k of [x, x.replace(/s$/, ''), x.replace(/es$/, ''), x.replace(/ies$/, 'y'), x + 's']) if (WORDS[k] && !['listen', 'look', 'name', 'open', 'close', 'touch'].includes(k)) return WORDS[k].img; return null; };
+/** Dokununca anlamı çıkan sözler */
+const hintWords = (text, en, lang) => { const p = split(text, en, lang); return p ? p.map(([w, i]) => `<button class="wd" data-en="${esc(en)}" data-p="${i}" data-l="${lang}">${w.map(x => `<span>${esc(x)}</span>`).join(' ')}</button>`).join(' ') : bubbleWords(text); };
+/** Söz baloncuğu: bilinmeyen parçanın karşılığı */
+const Tip = { e: null, hide() { this.e && this.e.remove(); this.e = null; clearTimeout(this.t); },
+  show(b) { this.hide(); if ($('.mic.on')) return; const p = PARTS[partKey(b.dataset.en)][b.dataset.p], e = this.e = h(`<div class="wtip" role="status"><b>${esc(b.dataset.l === 'en' ? gloss(p) : p[0])}</b></div>`), r = b.getBoundingClientRect(); document.body.append(e); const w = e.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); e.style.left = x + 'px'; e.style.top = r.top - e.offsetHeight - 10 + 'px'; e.style.setProperty('--a', r.left + r.width / 2 - x + 'px'); e.animate([{ opacity: 0, transform: 'translateY(8px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: spring }); sayPart(p[0]); this.t = setTimeout(() => this.hide(), 3200); } };
+const sayPart = (t, o) => { const k = PART_SAY[partKey(t)]; if (WORDS[t]) return Sound.say('panda', 'en', t, o); return k ? Sound.say('panda', 'en', k, o) : Promise.resolve(); };
+addEventListener('click', e => { const b = e.target.closest('.wd'); b ? Tip.show(b) : Tip.hide(); });
+addEventListener('scroll', () => Tip.hide(), { capture: true, passive: true });
 
 /* ---------- Alıştırma üretimi ---------- */
 const Make = {
@@ -15,14 +35,20 @@ const Make = {
     for (const k of order) { const w = WORDS[k]; if (res.length >= n) break; if (used.has(w.img) || used.has(w.tr) || res.includes(k)) continue; if (bad.has(k) && !(pool || []).includes(k)) continue; used.add(w.img); used.add(w.tr); res.push(k); }
     return res;
   },
-  noise(words, lang, unit, n) { // cümle kurmada fazladan sözcükler
-    const have = new Set(words.map(x => x.toLocaleLowerCase('tr'))), pool = [];
-    for (const l of unit.lessons) for (const [en, tr] of l.sentences) toks(lang === 'en' ? en : tr).forEach(t => pool.push(t)); for (const l of unit.lessons) l.words.forEach(x => toks(lang === 'en' ? x : WORDS[x].tr.replace(/\(.*\)/, '')).forEach(t => pool.push(t)));
-    const res = []; for (const t of shuffle(pool)) { const k = t.toLocaleLowerCase('tr'); if (!have.has(k)) { have.add(k); res.push(t); if (res.length >= n) break; } } return res;
+  noise(ans, lang, n, words) { // fazladan sözcükler: YALNIZCA çocuğun öğrendiği kelimelerden
+    const low = t => t.toLocaleLowerCase('tr'), have = ans.flatMap(x => low(x).split(' ')), own = new Set(words), res = [];
+    const pool = [...shuffle(words), ...shuffle(Object.keys(Store.d.w).filter(w => WORDS[w] && !own.has(w)))].filter(w => !w.includes(' ')).map(w => lang === 'en' ? w : WORDS[w].tr).filter(t => !/[()]/.test(t));
+    for (const t of pool) { if (res.length >= n) break; const k = low(t), stem = k.slice(0, 3); if (!res.includes(t) && !have.some(x => x.startsWith(stem) || k.startsWith(x))) res.push(t); } return res;
   },
-  build(s, dir, unit) { const [en, tr, img] = s, ans = toks(dir === 'en' ? en : tr); return { type: 'build', en, tr, img, dir, ans, tiles: shuffle([...ans, ...this.noise(ans, dir, unit, ans.length > 5 ? 1 : 2)]) }; },
+  /** Basamak: önce anlamlı parçalar ('I see'), cümle oturunca tek tek kelimeler */
+  build(s, dir, words, { whole = (Store.d.met[partKey(s[0])] || 0) < 3, extra = 1 } = {}) {
+    const [en, tr, img] = s, txt = dir === 'en' ? en : tr, P = split(txt, en, dir), parts = P && P.length > 1 ? P.map(([w]) => strip(w.join(' '))) : toks(txt), ans = whole ? parts : toks(txt);
+    const mk = (a, n) => ({ ans: a, tiles: shuffle([...a, ...this.noise(a, dir, a.length < 2 ? 2 : a.length < 3 ? Math.max(1, n) : n, words)]) }); return { type: 'build', en, tr, img, dir, ...mk(ans, extra), easy: { ans: parts, tiles: parts } };
+  },
+  /** Hiçbir cümle öğretilmeden sorulmaz: ilk kullanımından hemen önce tanıtılır */
+  teach(steps, fresh) { const seen = new Set(); return steps.flatMap(s => { const k = s.en && partKey(s.en); if (!k || !PARTS[k] || WORDS[s.en] || seen.has(k)) return [s]; seen.add(k); return fresh || !Store.d.met[k] ? [{ type: 'meet', en: s.en, tr: s.tr, img: s.img }, s] : [s]; }); },
   blank(s, words) { const T = s[0].split(' '); for (const w of shuffle(words)) { const i = T.findIndex(t => same(t, w)); if (i >= 0 && !w.includes(' ')) { const cap = x => /^[A-Z]/.test(x), grp = x => (WORDS[x].img.match(/^@?[a-z]+/) || [''])[0], fit = x => !x.includes(' ') && x !== w && cap(x) === cap(w); // çeldirici aynı türden olsun: önce aynı ders, sonra aynı resim takımı
-      const near = this.others(w, 12, words).filter(fit), more = shuffle(Object.keys(WORDS).filter(x => fit(x) && WORDS[x].unit === WORDS[w].unit)), o = [...new Set([...near.filter(x => words.includes(x)), ...more.filter(x => grp(x) === grp(w)), ...near, ...more, ...this.others(w, 9, words).filter(x => !x.includes(' '))])].slice(0, 2); return { type: 'blank', en: s[0], tr: s[1], img: s[2], at: i, w, opts: shuffle([w, ...o]) }; } } return null; },
+      const near = this.others(w, 12, words).filter(fit), more = shuffle(Object.keys(WORDS).filter(x => fit(x) && WORDS[x].unit === WORDS[w].unit)), o = [...new Set([...near.filter(x => words.includes(x)), ...more.filter(x => grp(x) === grp(w)), ...near, ...more, ...this.others(w, 9, words).filter(x => !x.includes(' '))])].sort((a, b) => (words.includes(b) || !!Store.d.w[b]) - (words.includes(a) || !!Store.d.w[a])).slice(0, 2); return { type: 'blank', en: s[0], tr: s[1], img: s[2], at: i, w, opts: shuffle([w, ...o]) }; } } return null; },
   spellable: w => /^[a-zA-Z]{3,9}$/.test(w),
   lesson(l, unit, again) {
     const row = l.words.every(w => /^[dn]:/.test(WORDS[w].img)), W = row ? [...l.words] : shuffle(l.words), S = l.sentences, s = [], half = Math.ceil(W.length / 2); let sp = 0;
@@ -32,34 +58,34 @@ const Make = {
     if (W[0]) s.push({ type: 'speak', en: W[0], tr: WORDS[W[0]].tr, img: WORDS[W[0]].img });
     W.slice(half).forEach(intro); W.slice(half).forEach((w, i) => s.push(pickOf(w, i % 2 ^ 1)));
     s.push({ type: 'pairs', ws: W.slice(0, 4), mode: again ? 'audio' : 'tr' });
-    if (S[0]) { s.push(this.build(S[0], 'tr', unit)); s.push({ type: 'speak', en: S[0][0], tr: S[0][1], img: S[0][2] }); }
+    if (S[0]) { s.push(this.build(S[0], 'tr', l.words, { extra: 0 })); s.push({ type: 'speak', en: S[0][0], tr: S[0][1], img: S[0][2] }); }
     const sw = W.find(x => this.spellable(x)); if (sw) s.push({ type: again ? 'spell' : 'first', w: sw });
     const yn = W[1] || W[0], yes = Math.random() < .5; s.push({ type: 'yesno', w: yn, show: yes ? yn : this.others(yn, 1, l.words)[0], yes });
-    if (S[1]) s.push({ type: 'dictate', ...this.build(S[1], 'en', unit), type: 'dictate' });
+    if (S[1]) s.push({ ...this.build(S[1], 'en', l.words, { extra: 0 }), type: 'dictate' });
     if (l.dialogs[0]) s.push({ type: 'chat', d: l.dialogs[0], who: unit.host });
-    if (S[1] || S[0]) s.push(this.build(S[0], 'en', unit));
+    if (S[0]) s.push(this.build(S[0], 'en', l.words));
     const b = S.map(x => this.blank(x, l.words)).find(Boolean); if (b) s.push(b);
     const sw2 = W.filter(x => this.spellable(x))[1] || sw; if (sw2 && !again) s.push({ type: 'spell', w: sw2 });
-    if (S[2]) s.push(this.build(S[2], Math.random() < .5 ? 'tr' : 'en', unit)); else if (S[1]) s.push(this.build(S[1], 'tr', unit));
-    if (S[3]) s.push({ type: 'dictate', ...this.build(S[3], 'en', unit), type: 'dictate' });
+    if (S[2]) s.push(this.build(S[2], Math.random() < .5 ? 'tr' : 'en', l.words)); else if (S[1]) s.push(this.build(S[1], 'en', l.words, { whole: false, extra: 0 }));
+    if (S[3]) s.push({ ...this.build(S[3], 'en', l.words), type: 'dictate' });
     if (S[1]) s.push({ type: 'speak', en: S[1][0], tr: S[1][1], img: S[1][2] });
     const rc = W[W.length - 1]; s.push({ type: 'speak', recall: true, en: rc, tr: WORDS[rc].tr, img: WORDS[rc].img }); // hatırlayarak söyleme
     const old = Store.due().filter(w => !l.words.includes(w)).slice(0, 2); old.forEach((w, i) => s.splice(Math.min(s.length, 9 + i * 5), 0, { type: 'pick', w, audio: i % 2 === 0, review: true, opts: shuffle([w, ...this.others(w, 3)]) })); // önceki derslerden aralıklı tekrar
-    if (l.words.length >= 4 && !again) s.push({ type: 'pairs', ws: shuffle(l.words).slice(0, 4), mode: 'audio' });
-    return s;
+    if (l.words.length >= 4 && !again && S.length < 3) s.push({ type: 'pairs', ws: shuffle(l.words).slice(0, 4), mode: 'audio' });
+    return this.teach(s, !again);
   },
   mixed(words, sents, n, kinds) { // tekrar ve bölüm sonu
     const s = [], W = shuffle(words), S = shuffle(sents); let i = 0, j = 0; const uOf = w => UNITS.find(u => u.id === WORDS[w].unit);
     const mk = { pick: () => { const w = W[i++ % W.length]; return { type: 'pick', w, audio: Math.random() < .6, opts: shuffle([w, ...this.others(w, 3)]) }; }, listen: () => { const w = W[i++ % W.length]; return { type: 'pick', w, audio: true, opts: shuffle([w, ...this.others(w, 3)]) }; },
       pairs: () => { const ws = []; for (let k = 0; k < W.length && ws.length < 4; k++) { const w = W[(i + k) % W.length]; if (!ws.some(x => WORDS[x].tr === WORDS[w].tr)) ws.push(w); } i += 4; return ws.length > 1 ? { type: 'pairs', ws, mode: Math.random() < .5 ? 'audio' : 'tr' } : null; },
       spell: () => { const w = W.slice(i).concat(W).find(x => this.spellable(x)); i++; return w ? { type: 'spell', w } : null; }, yesno: () => { const w = W[i++ % W.length], yes = Math.random() < .5; return { type: 'yesno', w, show: yes ? w : this.others(w, 1)[0], yes }; },
-      build: () => { const x = S[j++ % S.length]; return x && this.build(x[0], Math.random() < .5 ? 'en' : 'tr', x[1]); }, dictate: () => { const x = S[j++ % S.length]; return x && { ...this.build(x[0], 'en', x[1]), type: 'dictate' }; }, speak: () => { const x = S[j++ % S.length]; return x && { type: 'speak', en: x[0][0], tr: x[0][1], img: x[0][2] }; }, say: () => { const w = W[i++ % W.length]; return { type: 'speak', en: w, tr: WORDS[w].tr, img: WORDS[w].img }; } };
-    for (let k = 0; s.length < n && k < n * 3; k++) { const x = mk[kinds[k % kinds.length]](); if (x) s.push(x); } return s;
+      build: () => { const x = S[j++ % S.length]; return x && this.build(x[0], Math.random() < .5 ? 'en' : 'tr', words); }, dictate: () => { const x = S[j++ % S.length]; return x && { ...this.build(x[0], 'en', words), type: 'dictate' }; }, speak: () => { const x = S[j++ % S.length]; return x && { type: 'speak', en: x[0][0], tr: x[0][1], img: x[0][2] }; }, say: () => { const w = W[i++ % W.length]; return { type: 'speak', en: w, tr: WORDS[w].tr, img: WORDS[w].img }; } };
+    for (let k = 0; s.length < n && k < n * 3; k++) { const x = mk[kinds[k % kinds.length]](); if (x) s.push(x); } return this.teach(s);
   },
 };
 
 /* ---------- Oynatıcı ---------- */
-const TITLE = { intro: 'Yeni kelime', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur' };
+const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur' };
 
 class Lesson {
   constructor({ steps, title, unit, onEnd, reward = 15, noSpeak = false }) {
@@ -74,14 +100,14 @@ class Lesson {
   bar() { const p = Math.min(100, this.done / this.total * 100); $('.bar i', this.el).style.width = Math.max(4, p) + '%'; $('.bar', this.el).ariaValueNow = Math.round(p); this.el.classList.toggle('hot', this.combo >= 5); const s = $('.streak', this.el); s.textContent = this.combo >= 2 ? `SERİ ×${this.combo}` : ''; s.style.left = Math.max(8, Math.min(86, p)) + '%'; if (this.combo >= 2) s.animate([{ transform: 'translateX(-50%) scale(.4)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 380, easing: spring }); }
   setGo(text, on, kind = '') { this.go.textContent = text; this.go.disabled = !on; this.go.className = 'btn go ' + kind; this.go.hidden = false; }
   async next() {
-    if (this.dead) return; Sound.stop(); Mic.stop(); this.el.classList.remove('res-ok', 'res-no', 'res-soft');
+    if (this.dead) return; Tip.hide(); Sound.stop(); Mic.stop(); this.el.classList.remove('res-ok', 'res-no', 'res-soft');
     if (!this.canSpeak) this.queue = this.queue.filter((s, k) => k < this.i || s.type !== 'speak' || (this.total--, false));
     if (this.i >= this.queue.length) return this.finish();
     if (!this.halfDone && this.done >= this.total / 2) { this.halfDone = true; await this.cheer(); if (this.dead) return; }
     const s = this.s = this.queue[this.i]; if (s.again && !this.retryNote) { this.retryNote = true; await this.cheer('Takıldıklarımıza bir daha bakalım', 'retry', 'think'); if (this.dead) return; }
     this.locked = false; const box = h(`<div class="step t-${s.type}"><h2><button class="qsay" aria-label="Soruyu dinle">${esc(s.type === 'pick' && s.audio ? TITLE.hear : s.type === 'build' ? (s.dir === 'en' ? 'İngilizceye çevir' : 'Türkçeye çevir') : TITLE[s.type])}</button></h2></div>`);
     const tip = s.type === 'pick' && s.audio ? 'hear' : s.recall ? 'recall' : s.type; $('.qsay', box).onclick = () => Sound.say('panda', 'tr', SAY[tip]);
-    if (s.again) box.prepend(h(`<div class="badge again">${ICON.retry} BİR DAHA</div>`)); else if (s.review) box.prepend(h(`<div class="badge">${ICON.retry} HATIRLA</div>`)); else if (s.type === 'intro') box.prepend(h(`<div class="badge new">${ICON.star} YENİ</div>`));
+    if (s.again) box.prepend(h(`<div class="badge again">${ICON.retry} BİR DAHA</div>`)); else if (s.review) box.prepend(h(`<div class="badge">${ICON.retry} HATIRLA</div>`)); else if (s.type === 'intro' || s.type === 'meet') box.prepend(h(`<div class="badge new">${ICON.star} YENİ</div>`));
     this.setGo('KONTROL ET', false); this.onGo = null; this.rig = null; this.voice = null; this.answer = null; Step[s.type](this, s, box);
     const old = this.main.lastElementChild; [...this.main.children].forEach(c => c !== old && c.remove()); this.main.append(box); const D = calm.matches || !old ? 0 : 330; if (old) { sfx('slide'); old.classList.add('leaving'); old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-105%)', opacity: .2 }], { duration: D, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => old.remove(); if (!D) old.remove(); box.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.1,1)' }); }
     await wait(D + 60); if (this.s !== s || this.dead) return; const seen = Store.d.tips[tip] || 0;
@@ -94,10 +120,10 @@ class Lesson {
   async result(r) {
     if (this.locked) return; this.locked = true; Sound.stop(); const s = this.s, key = s.w || (s.type === 'speak' && WORDS[s.en] ? s.en : null); $$('button', this.main).forEach(b => b.disabled = true); this.go.disabled = true;
     const T = Store.today(); if (key) { this.words.add(key); if (s.type !== 'intro' && !r.soft) Store.word(key, r.ok); } if (s.ws) s.ws.forEach(w => { this.words.add(w); Store.word(w, !r.missed || !r.missed.has(w)); });
-    let head, kind; await wait(r.ok ? 60 : 0);
+    if (r.ok && s.ans) Store.d.met[partKey(s.en)] = (Store.d.met[partKey(s.en)] || 0) + 1; Tip.hide(); let head, kind; await wait(r.ok ? 60 : 0);
     if (r.soft) { kind = 'soft'; head = r.head || 'Olsun!'; this.done++; sfx('back'); }
     else if (r.ok) { kind = 'ok'; this.right++; T.ok++; this.done++; if (!s.again) this.combo++; this.best = Math.max(this.best, this.combo); T.best = Math.max(T.best, this.combo); if (s.type === 'speak') { this.said++; T.say++; Store.d.spoken++; } head = r.head || pick(PRAISE); sfx('correct', 1 + Math.min(8, this.combo) * .012); Haptic('ok'); $$('.good', this.main).forEach((e, i) => { e.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.06)' }, { transform: 'none' }], { duration: 460, delay: i * 55, easing: spring }); }); }
-    else { kind = 'no'; this.wrong++; T.no++; this.combo = 0; head = pick(OOPS); sfx('wrong'); Haptic('bad'); this.main.lastElementChild.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 330 }); this.queue.push({ ...s, again: true }); }
+    else { kind = 'no'; this.wrong++; T.no++; this.combo = 0; head = pick(OOPS); sfx('wrong'); Haptic('bad'); this.main.lastElementChild.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 330 }); this.queue.push({ ...s, ...(s.easy ? { ans: s.easy.ans, tiles: shuffle(s.easy.tiles) } : {}), again: true }); }
     this.i++; this.bar(); if (this.rig) this.rig.play(kind === 'ok' ? pick(['thumbs', 'happy', 'clap']) : kind === 'no' ? 'oops' : 'wave', kind === 'ok' ? 2.2 : 1.8);
     $('.msg', this.panel).innerHTML = `<div class="mhead">${kind === 'no' ? ICON.no : ICON.ok}<b>${esc(head)}</b></div>${kind === 'no' && r.show ? `<p><small>Doğrusu:</small> ${esc(r.show)}</p>` : ''}${r.tr && !(kind === 'no' && r.tr === r.show) ? `<p class="mtr">${esc(r.tr)}</p>` : ''}`;
     this.el.classList.add('res-' + kind); this.setGo(kind === 'no' ? 'ANLADIM' : 'DEVAM ET', true, kind === 'no' ? 'coral' : kind === 'soft' ? 'sun' : ''); let t = performance.now(); this.onGo = () => { if (performance.now() - t < 260) return; this.onGo = null; this.next(); };
@@ -131,7 +157,7 @@ async function flyBamboo(from, to, n) { const [x0, y0] = center(from), [x1, y1] 
 function speaker(L, box, who, inner, { big = false } = {}) { const e = h(`<div class="scene ${big ? 'big' : ''}"><div class="who"></div><div class="bubble">${inner}</div></div>`); box.append(e); L.rig = new Rig($('.who', e), who, who === 'panda' ? Store.d.wear : {}); return e; }
 /** Balon: hoparlör + sözcükler; ses ilerledikçe sözcükler belirir */
 function talkBtn(L, scene, who, en, slow) { const words = $$('.txt span', scene), b = $('.spk', scene); let first = true; const f = s => { b && b.classList.add('on'); const len = words.map(w => w.textContent.length + 1), tot = len.reduce((a, x) => a + x, 0); let acc = 0; const at = len.map(l => (acc += l) - l); if (first) words.forEach(w => w.classList.add('dim')); first = false; return Sound.say(who, 'en', en, { rig: L.rig, slow: s ? 1 : 0, onTick: k => { words.forEach((w, i) => { if (at[i] / tot <= k * 1.05) w.classList.remove('dim'); }); if (k >= 1) { b && b.classList.remove('on'); words.forEach(w => w.classList.remove('dim')); } } }); }; if (b) b.onclick = () => f(0); const sl = $('.slow', scene); if (sl) sl.onclick = () => f(1); return () => f(slow); }
-const spkHTML = (en, extra = '') => `<button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${bubbleWords(en)}</span>${extra}`;
+const spkHTML = (en, extra = '') => `<button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${hintWords(en, en, 'en')}</span>${extra}`;
 const onlyAudio = `<button class="spk xl" aria-label="Dinle">${ICON.say}</button><button class="slow" aria-label="Yavaş dinle">${ICON.slow}</button>`;
 function single(L, els, val, right, res) { let sel = null; els.forEach((e, i) => { e.setAttribute('aria-pressed', 'false'); e.addEventListener('click', () => { if (L.locked) return; els.forEach(x => { x.classList.toggle('sel', x === e); x.setAttribute('aria-pressed', x === e); }); sel = i; L.ready(() => { const ok = right(val(i)); els[i].classList.add(ok ? 'good' : 'bad'); if (!ok) els.forEach((x, k) => right(val(k)) && x.classList.add('good')); return { ok, ...res(val(i), ok) }; }); }); }); }
 
@@ -141,6 +167,14 @@ const Step = {
     const say = () => { card.classList.add('on'); card.animate([{ transform: 'none' }, { transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 420, easing: spring }); return Sound.say('panda', 'en', s.w, { rig: L.rig }).then(() => card.classList.remove('on')); }; card.onclick = say;
     L.voice = async () => { sfx('star', 1, .5); await say(); await wait(500); if (L.s === s && !L.locked) say(); }; L.words.add(s.w); L.rig.play('point', 1.5);
     L.setGo('DEVAM ET', true); L.onGo = () => { L.onGo = null; Store.d.w[s.w] ||= { b: 0, ok: 0, no: 0, t: Date.now() }; sfx('correct', 1.1, .5); Haptic('drop'); L.i++; L.done++; L.locked = true; L.bar(); Store.save(); L.next(); };
+  },
+  meet(L, s, box) { // cümleyi öğretir: her parçaya dokun → sesi ve anlamı; renkler İngilizce ile Türkçeyi eşler
+    const P = PARTS[partKey(s.en)], who = speakerOf(s.en), K = Store.d.part, line = split(s.tr, s.en, 'tr'); const sc = speaker(L, box, who, `<button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${split(s.en, s.en, 'en').map(([w, i]) => `<span class="pc c${i}">${esc(w.join(' '))}</span>`).join(' ')}</span>${s.img ? `<span class="bpic">${art(s.img)}</span>` : ''}`);
+    const g = h(`<div class="meet"><div class="parts">${P.map(([en], i) => `<button class="part c${i}">${partArt(en) ? art(partArt(en)) : ''}<b>${esc(en)}</b><small>?</small></button>`).join('')}</div><p class="mean">${line.map(([w, i]) => `<span class="c${i}">${esc(w.join(' '))}</span>`).join(' ')}</p></div>`); box.append(g); const B = $$('.part', g); let left = P.length;
+    const open = (b, i, quiet) => { if (b.classList.contains('open')) return; b.classList.add('open'); $('small', b).textContent = gloss(P[i]); $(`.mean`, g).querySelectorAll('.c' + i).forEach(x => x.classList.add('on')); if (!quiet) { $('small', b).animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: spring }); K[partKey(P[i][0])] = (K[partKey(P[i][0])] || 0) + 1; } if (!--left) { L.setGo('DEVAM ET', true); L.onGo = done; } point(); };
+    const point = () => { B.forEach(b => b.classList.remove('next')); const n = B.find(b => !b.classList.contains('open')); n && n.classList.add('next'); };
+    const done = () => { L.onGo = null; const k = partKey(s.en); Store.d.met[k] ||= 1; sfx('correct', 1.1, .5); Haptic('drop'); L.i++; L.done++; L.locked = true; L.bar(); Store.save(); L.next(); };
+    L.setGo('DEVAM ET', false); B.forEach((b, i) => { b.onclick = () => { open(b, i); sayPart(P[i][0], { rig: L.rig }); }; if ((K[partKey(P[i][0])] || 0) > 2 && P.length > 1 && i < P.length - 1) open(b, i, true); }); point(); L.voice = talkBtn(L, sc, who, s.en); L.rig.play('point', 1.5);
   },
   pick(L, s, box) {
     const who = speakerOf(s.w), sc = speaker(L, box, who, s.audio ? onlyAudio : spkHTML(s.w)); const g = h(`<div class="cards">${s.opts.map((o, i) => `<button class="card" aria-label="${s.audio ? 'Resim ' + (i + 1) : esc(WORDS[o].tr)}">${art(WORDS[o].img)}</button>`).join('')}</div>`); box.append(g);
@@ -199,7 +233,7 @@ const Step = {
     single(L, $$('.opt', g), i => !i, v => v === s.yes, () => ({ show: s.yes ? `Evet, bu “${s.w}”.` : `Hayır, bu “${s.show}”.`, tr: `${s.show} = ${WORDS[s.show].tr}`, say: s.show, who: speakerOf(s.show) })); L.voice = talkBtn(L, sc, who, s.w);
   },
   chat(L, s, box) {
-    const [q, qt, a, at, b] = s.d, o = shuffle([a, b]), sc = speaker(L, box, s.who, spkHTML(q, `<small>${esc(qt)}</small>`)); const g = h(`<div class="opts">${o.map(x => `<button class="opt">${esc(x)}</button>`).join('')}</div>`); box.append(g);
+    const [q, qt, a, at, b] = s.d, o = shuffle([a, b]), sc = speaker(L, box, s.who, spkHTML(q, `<small>${esc(qt)}</small>`)); const g = h(`<div class="opts chat">${o.map(x => `<button class="opt">${esc(x)}<small>${esc(mean(x))}</small></button>`).join('')}</div>`); box.append(g);
     $$('.opt', g).forEach((e, i) => e.addEventListener('click', () => !L.locked && Sound.say('panda', 'en', o[i]))); single(L, $$('.opt', g), i => o[i], x => x === a, () => ({ show: a, tr: at })); L.voice = talkBtn(L, sc, s.who, q);
   },
   blank(L, s, box) {
@@ -211,10 +245,10 @@ const Step = {
 function flip(from, to, after) { if (calm.matches) return after(); const a = from.getBoundingClientRect(); after(); const b = to.getBoundingClientRect(); to.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(1.08)`, zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: 230, easing: 'cubic-bezier(.2,.9,.25,1.12)' }); }
 /** Cümle kurma: taşlar satıra uçar, geri dokununca döner */
 function tileStep(L, s, box, hear) {
-  const toEn = s.dir === 'en', who = speakerOf(s.en), sc = speaker(L, box, hear || !toEn ? who : 'panda', hear ? onlyAudio : toEn ? `<span class="txt">${bubbleWords(s.tr)}</span>` : spkHTML(s.en)); if (hear || !toEn) L.voice = talkBtn(L, sc, who, s.en); if (!hear && s.img) $('.bubble', sc).append(h(`<span class="bpic">${art(s.img)}</span>`));
+  const toEn = s.dir === 'en', who = speakerOf(s.en), sc = speaker(L, box, hear || !toEn ? who : 'panda', hear ? onlyAudio : toEn ? `<span class="txt">${hintWords(s.tr, s.en, 'tr')}</span>` : spkHTML(s.en)); if (hear || !toEn) L.voice = talkBtn(L, sc, who, s.en); if (!hear && s.img) $('.bubble', sc).append(h(`<span class="bpic">${art(s.img)}</span>`)); if (!hear && $('.wd', sc) && (Store.d.tips.help || 0) < 8) { Store.d.tips.help = (Store.d.tips.help || 0) + 1; sc.after(h(`<p class="helpline">Bilmediğin söze dokun, anlamını gör</p>`)); if (Store.d.tips.help < 3) { const v = L.voice; L.voice = async () => { await Sound.say('panda', 'tr', SAY.help); if (L.s === s && !L.locked && v) v(); }; } }
   const e = h(`<div class="build"><div class="line" aria-label="Cevabın"></div><div class="bank">${s.tiles.map((t, i) => `<span class="hole"><button class="tile" data-i="${i}">${esc(t)}</button></span>`).join('')}</div></div>`); box.append(e); const line = $('.line', e), holes = $$('.hole', e), tiles = $$('.tile', e);
   requestAnimationFrame(() => holes.forEach(x => { const r = x.getBoundingClientRect(); x.style.width = x.offsetWidth + 'px'; x.style.height = x.offsetHeight + 'px'; }));
   const move = (t, dest) => { const olds = new Map(tiles.map(x => [x, x.getBoundingClientRect()])); dest.append(t); if (!calm.matches) tiles.forEach(x => { const a = olds.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (dx || dy) { x.style.zIndex = x === t ? 6 : 1; x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: x === t ? 250 : 180, easing: x === t ? 'cubic-bezier(.2,.85,.25,1.1)' : out }).onfinish = () => x.style.zIndex = ''; } }); };
-  tiles.forEach((t, i) => t.onclick = () => { if (L.locked) return; const back = t.parentNode === line; back ? move(t, holes[i]) : move(t, line); holes.forEach((x, k) => x.classList.toggle('empty', tiles[k].parentNode === line)); if (!back) { if (toEn && WORDS[s.tiles[i]]) Sound.say(speakerOf(s.tiles[i]), 'en', s.tiles[i]); }
+  tiles.forEach((t, i) => t.onclick = () => { if (L.locked) return; const back = t.parentNode === line; back ? move(t, holes[i]) : move(t, line); holes.forEach((x, k) => x.classList.toggle('empty', tiles[k].parentNode === line)); if (!back) { if (toEn) sayPart(s.tiles[i]); }
     const cur = $$('.tile', line).map(x => s.tiles[x.dataset.i]); L.ready(!cur.length ? null : () => { const lc = a => a.map(x => x.toLocaleLowerCase('tr')), A = lc(cur), B = lc(s.ans), exact = A.join(' ') === B.join(' '), loose = !toEn && !exact && [...A].sort().join() === [...B].sort().join(); $$('.tile', line).forEach(x => x.classList.add(exact || loose ? 'good' : 'bad')); return { ok: exact || loose, head: loose ? 'Doğru anladın!' : null, show: toEn ? s.en : s.tr, tr: loose ? `Daha güzeli: ${s.tr}` : hear ? s.tr : null, say: toEn ? s.en : null, who }; }); });
 }
