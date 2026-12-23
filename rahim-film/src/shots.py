@@ -169,7 +169,7 @@ def s6(pas,res,spp):
             gf=np.array([[0,0,0],[44,62,40],[46,62,40],[46,62,40],[46,60,38]],float)*(1+sq); pk=fingers(o,1.2,seed=0,t=t); 
             for i in range(1,5):
                 gi=ss(t,65.40+.10*(4-i),66.55+.10*(4-i))
-                if i==4: gi=min(gi,.64+.36*ss(t,66.33,66.583))  # serçe, yüzük parmağı önünü kapatana dek bekler (annenin parmağından geçmesin)
+                if i==4: gi=min(gi,.64+.36*ss(t,66.5,66.70))  # serçe, göz kırpma anına dek bekler (annenin parmağından geçmesin)
                 pk['flex'][i]=pk['flex'][i]*(1-gi)+gf[i]*gi; pk['spread'][i]*=1-.8*gi
             gt=ss(t,65.8,66.9); pk['thumb']=tuple(np.array(pk['thumb'])*(1-gt)+np.array([22,34,24,34])*(1+sq)*gt); setco(ho,h.place(h.pose(wrist=(6*wob(t,24,.2)*(1-g),0,0),**pk),X))
             # annenin parmağı bebeğin avucunda: bebek el çerçevesinde eksen boyunca
