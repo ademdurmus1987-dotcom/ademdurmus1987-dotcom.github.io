@@ -1,0 +1,25 @@
+// Sonradan eklenen dersler: eski kayıt bozulmuyor mu, kulak yanlış kelimeyi kabul ediyor mu, telefondaki eski model temizleniyor mu?
+const { chromium } = require('playwright'), U = (process.env.URL || 'http://localhost:8765') + '/pandalingo2/'; let bad = 0; const ok = (t, v, x = '') => { if (!v) bad++; console.log(v ? 'TAMAM' : 'SORUN', t, x); };
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext({ viewport: { width: 392, height: 760 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
+  // 1) Yeni dersler yokken bütün oyunu bitirmiş çocuk
+  await p.addInitScript(() => { if (localStorage.pandalingo2) return; const done = {}, n = { u1: 9, u2: 12, u3: 9, u4: 6, u5: 7, u6: 9 }; for (const u in n) { for (let i = 1; i <= n[u]; i++) { done[u + 'l' + i] = { n: 1, best: 90, t: 1 }; if ((i - 1) % 3 === 2 && i < n[u]) done[u + 'c' + (i - 1)] = { n: 1, t: 1 }; } done[u + 's'] = done[u + 'x'] = { n: 1, best: 90, t: 1 }; } localStorage.pandalingo2 = JSON.stringify({ v: 1, bamboo: 777, done, w: { cat: { b: 3, ok: 5, no: 1, t: 1 } }, tips: { hi: 1 } }); });
+  await p.goto(U); await p.waitForTimeout(700);
+  const st = () => p.evaluate(() => ({ b: D.bamboo, n: Object.keys(D.done).length, cur: currentNode() && currentNode().id, open: ALL.filter(unlocked).length, yeni: ALL.filter(x => !isDone(x)).map(x => x.id) })), s0 = await st();
+  ok('bambu duruyor', s0.b === 777, s0.b); ok('bitenler duruyor', s0.n === 76, s0.n); ok('eksik kalanlar yalnızca yeni duraklar', s0.yeni.join() === 'u3c8,u3l10,u3l11,u6c8,u6l10', s0.yeni.join()); ok('biten dersler yine açık', s0.open === 77, s0.open);
+  await p.evaluate(async () => { for (const i of ['u3c8', 'u3l10', 'u3l11']) { D.done[i] = { n: 1, t: 1 }; } Store.save(); }); await p.reload(); await p.waitForTimeout(500); ok('sonra 6. temaya geçiyor', (await st()).cur === 'u6c8');
+  // 2) Eski model temizliği: başka oyunun ve yeni sürümün dosyası kalmalı
+  const kalan = await p.evaluate(async () => {
+    const url = new URL(Ears.FILE, document.baseURI).href, k = u => '/vosk/' + u.replace(/[\W]/g, '_'), eski = k(url.split('?')[0]), baska = k(new URL('../pandalingo/ears/model.tar.gz', document.baseURI).href);
+    await Ears.tidy(url); const once = (await indexedDB.databases()).map(d => d.name).join(); // veritabanı yokken yaratmamalı
+    const db = await new Promise((y, n) => { const q = indexedDB.open('/vosk', 21); q.onupgradeneeded = () => q.result.createObjectStore('FILE_DATA').createIndex('timestamp', 'timestamp'); q.onsuccess = () => y(q.result); q.onerror = n; });
+    await new Promise(y => { const t = db.transaction('FILE_DATA', 'readwrite'), o = t.objectStore('FILE_DATA'); [eski, eski + '/extracted.ok', eski + '/model/am/final.mdl', k(url), k(url) + '/extracted.ok', baska + '/extracted.ok'].forEach(x => o.put({ timestamp: new Date(), mode: 33206 }, x)); t.oncomplete = y; }); db.close();
+    await Ears.tidy(url); const d2 = await new Promise(y => { const q = indexedDB.open('/vosk'); q.onsuccess = () => y(q.result); }), L = await new Promise(y => { const q = d2.transaction('FILE_DATA').objectStore('FILE_DATA').getAllKeys(); q.onsuccess = () => y(q.result); }); d2.close(); await new Promise(y => { indexedDB.deleteDatabase('/vosk').onsuccess = y; });
+    return { once, eski: L.filter(x => x === eski || x.startsWith(eski + '/')).length, yeni: L.filter(x => x.startsWith(k(url))).length, baska: L.filter(x => x.startsWith(baska)).length }; });
+  ok('boşken veritabanı yaratmıyor', !kalan.once.includes('/vosk'), kalan.once); ok('eski model gitti', kalan.eski === 0); ok('yeni model kaldı', kalan.yeni === 2); ok('başka oyunun dosyası kaldı', kalan.baska === 1);
+  // 3) Kulak: yanlış kelimeyi kabul etmemeli
+  ok('kulak açıldı', await p.evaluate(() => { Sound.boot(); return Ears.load(); }));
+  const dinle = (kayit, beklenen) => p.evaluate(async ([kayit, beklenen]) => { const ix = await (window.__ix ||= fetch('audio/index.json').then(r => r.json())), pack = Object.keys(ix).find(q => ix[q][kayit]), B = await ((window.__b ||= {})[pack] ||= fetch(`audio/${pack}.bin`).then(r => r.arrayBuffer())), [o, n] = ix[pack][kayit], a = await Sound.ctx.decodeAudioData(B.slice(o, o + n)); return Ears.check(a.getChannelData(0), a.sampleRate, beklenen); }, [kayit, beklenen]);
+  for (const [k, t, v] of [['hot', 'hot', 1], ['cold', 'cold', 1], ['hot', 'cold', 0], ['cold', 'hot', 0], ["It's raining", "It's snowing", 0], ["It's snowing", "It's raining", 0], ['thirsty', 'yummy', 0], ['yummy', 'thirsty', 0], ["It's raining", "It's raining", 1], ["It's cold.", "It's hot.", 0], ["It's cold.", "It's cold.", 1]]) { const r = await dinle('panda|en|' + k, t); ok(`"${k}" dendi, "${t}" bekleniyor → ${v ? 'kabul' : 'ret'}`, !!r.ok === !!v, r.heard.join(' / ')); }
+  console.log('hatalar', errs.length ? errs : 'yok', '| sorun', bad); await b.close(); process.exit(bad || errs.length ? 1 : 0);
+})();

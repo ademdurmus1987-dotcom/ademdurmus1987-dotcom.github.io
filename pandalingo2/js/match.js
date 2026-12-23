@@ -11,7 +11,7 @@ function spokenForm(value) {
     .replace(/\bcolour(ed)?\b/g,'color$1')
     .replace(/\bblonde\b/g,'blond')
     .replace(/\bmum\b/g,'mom')
-    .replace(/\b(it|what|that|where|who|he|she|name)'s\b/g,'$1 is')
+    .replace(/\b(it|what|that|where|who|how|he|she|name)'s\b/g,'$1 is')
     .replace(/\blet's\b/g,'let us')
     .replace(/\bbye[ -]?bye\b/g,'bye bye')
     .replace(/\bgood bye\b/g,'goodbye')

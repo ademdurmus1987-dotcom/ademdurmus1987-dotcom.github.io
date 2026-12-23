@@ -81,6 +81,16 @@ The cat~Kedi|is angry~kızgın
 I am sleepy~Uykum var
 Are you~mısın|angry~Kızgın
 No~Hayır|I am happy~mutluyum
+I've got~Benim … var|a nose~bir burnum
+I've got~Benim … var|two~iki|ears~kulağım
+I've got~Benim … var|blue~mavi|trousers~pantolonum
+What have you got~Neyin var
+How many~Kaç|ears~kulağın|have you got~var
+It's hot~Hava sıcak
+It's cold~Hava soğuk
+It's cold~Hava soğuk|Put on~giy|your coat~Montunu
+It's raining~Yağmur yağıyor|Where is~nerede|my umbrella~Şemsiyem
+How's~nasıl|the weather~Hava
 This is~Bu|my mother~benim annem
 This is~Bu|my brother~benim erkek kardeşim
 Who is~kim|she~O
@@ -148,7 +158,14 @@ Do you like~sever misin|monkeys~Maymunları
 Yes~Evet|I like~severim|monkeys~maymunları
 The flower~Çiçek|is pink~pembe
 I see~görüyorum|a butterfly~Bir kelebek
-The sun~Güneş|is yellow~sarı`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
+The sun~Güneş|is yellow~sarı
+I'm thirsty~Susadım
+I've got~var|some~Biraz|milk~sütüm
+Yummy~Nefis|It's delicious~Çok lezzetli
+Do you like~sever misin|bread~Ekmek
+Do you like~sever misin|chicken~Tavuk
+Yes~Evet|I do~severim
+No~Hayır|I don't~sevmem`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
 // Taşa/parçaya dokununca söylenecek sözler ('a' ve 'an' tek başına yanlış okunduğu için sessiz)
 for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en, ...en.split(' ')]) if (!/^an?$/i.test(t)) PART_SAY[partKey(t)] ||= t;
 /* Cevap seçeneklerinin anlamları (şaşırtma cevaplar dahil) */
@@ -173,6 +190,7 @@ const TEACH = {
   letters: 'Yeşil harfler yerinde. Gerisini bir daha dene.',
   look: 'Kelimeye iyi bak, sonra sen yaz.',
   won: 'Birlikte başardık!',
+  same: 'İkisi de aynı şeyi anlatır.',
   limit: 'Bugün çok güzel çalıştın! Yeni kelimeler yarını beklesin. İstersen öğrendiklerimizle oynayalım.',
 };
 /** Parçanın anlamı: cümle başı büyük harfi düzeltilmiş */

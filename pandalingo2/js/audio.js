@@ -55,19 +55,26 @@ const Haptic = (() => {
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
    Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
 const Ears = {
-  model: null, state: 'off', job: null,
+  model: null, state: 'off', job: null, FILE: 'ears/model.tar.gz?2', // sözcükler değişince sondaki sayıyı artır
+  /** Telefonda kalan ESKİ PandaLingo 2 modelini kaldırır (yoksa ikisi birden yer kaplar); başka oyunların dosyasına dokunmaz */
+  tidy(url) {
+    return new Promise(ok => { const tm = setTimeout(ok, 4000), end = () => { clearTimeout(tm); ok(); }, key = u => '/vosk/' + u.replace(/[\W]/g, '_'), now = key(url), base = key(url.split('?')[0]), mine = k => typeof k === 'string' && (k === base || k.startsWith(base + '/') || k.startsWith(base + '__')) && k !== now && !k.startsWith(now + '/');
+      try { const q = indexedDB.open('/vosk'); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = q.onblocked = end;
+        q.onsuccess = () => { const db = q.result; try { const t = db.transaction('FILE_DATA', 'readwrite'), st = t.objectStore('FILE_DATA'), a = st.getAllKeys(); a.onsuccess = () => a.result.filter(mine).forEach(k => st.delete(k)); t.oncomplete = t.onerror = t.onabort = () => { db.close(); end(); }; } catch (_) { db.close(); end(); } }; } catch (_) { end(); } });
+  },
   load() {
     if (this.job) return this.job; this.state = 'loading';
     return this.job = (async () => {
       if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-      this.model = await Promise.race([Vosk.createModel(new URL('ears/model.tar.gz', document.baseURI).href, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; return true;
+      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; return true;
     })().catch(() => { this.state = 'fail'; this.job = null; return false; });
   },
   plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
   ALIAS: { ayran: ['i run', 'iron', 'iran'] },
+  RIVAL: { hot: 'cold', cold: 'hot' }, // karışırsa anlam tersine döner: rakibi hep dinlenir
   grammar(text) {
     const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
-    return [...(this.ALIAS[p] || [p]), ...(one.length > 1 ? new Set(one) : []), ...far, '[unk]'];
+    return [...(this.ALIAS[p] || [p]), ...(one.length > 1 ? new Set(one) : []), ...one.map(w => this.RIVAL[w]).filter(w => w && !far.includes(w)), ...far, '[unk]'];
   },
   run(pcm, grammar) { // tek geçiş
     return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
