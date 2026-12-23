@@ -1,7 +1,7 @@
 """EXR karelerini işleyip MP4 yapar: python3 montaj.py <klasör> <çıktı.mp4> [--step 3] [--t 18,33] [--size 1280x720] [--tf] [--ses]"""
 import sys,os,subprocess,numpy as np,cv2,argparse
 from multiprocessing import Pool
-from rf import readexr,bg_yumusat; from post import finish,tone,tenduzelt; from film import *; from paths import OUT
+from rf import readexr; from post import finish,tone,tenduzelt; from film import *; from paths import OUT
 ap=argparse.ArgumentParser(); ap.add_argument('d'); ap.add_argument('o'); ap.add_argument('--step',type=int,default=1); ap.add_argument('--t',default=f'0,{DUR}'); ap.add_argument('--size',default=''); ap.add_argument('--tf',action='store_true'); ap.add_argument('--ses',action='store_true'); ap.add_argument('--crf',default='16'); A=ap.parse_args(); D=f'{OUT}/{A.d}'
 def p(sh,pas,f): return f'{D}/{sh}_{pas}_{f:05d}.exr'
 def rd(sh,pas,f):
@@ -17,16 +17,16 @@ def temporal(sh,pas,f,c):
     return acc/ws
 SZ=(1920,1080)
 def frame(f):
-    t=f/FPS; sh=shot_at(t); im=rd(sh,'main',f); W,H=map(int,A.size.split('x')) if A.size else (0,0)
+    t=f/FPS; g=f; sh=shot_at(t); im=rd(sh,'main',f); W,H=map(int,A.size.split('x')) if A.size else (0,0)
     if im is None:
         if sh in('s1','s7'): W0,H0=(W,H) if W else SZ; return finish(np.zeros((H0,W0,3),np.float32),None,t,sh)
         for k in range(1,30):  # kapalı göz: komşu karenin ışığı kapaktan kızıl süzülür
             for q in(f+k*A.step,f-k*A.step):
-                if 0<=q<N and shot_at(q/FPS)==sh and os.path.exists(p(sh,'main',q)): im=rd(sh,'main',q); break
+                if 0<=q<N and shot_at(q/FPS)==sh and os.path.exists(p(sh,'main',q)): im=rd(sh,'main',q); g=q; break
             if im is not None: break
         if im is None: return None
     if A.tf: im=temporal(sh,'main',f,im)
-    if sh=='s6': im=tenduzelt(im,t,bg_yumusat(p(sh,'bg',f))) if t>63.5 and os.path.exists(p(sh,'bg',f)) else im
+    if sh=='s6' and t>63.5: im=tenduzelt(im,t,readexr(p(sh,'mask',g))[...,0].clip(0,1))  # maske yoksa hata versin: önce maske.py
     v=rd(sh,'vol',f) if 'vol' in PASSES[sh] else None
     if v is not None and A.tf:
         q=[x for x in(rd(sh,'vol',f-A.step),rd(sh,'vol',f+A.step)) if x is not None]; v=(v*2+sum(q))/(2+len(q)) if q else v
