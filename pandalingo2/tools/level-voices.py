@@ -21,7 +21,10 @@ def one(x):
     return p, k, run(chain(g), f, ['-ac', '1', '-ar', '44100', '-b:a', '80k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'])
 if __name__ == '__main__':
     only = os.environ.get('ONLY'); ix, B = (json.load(open(OUT + '/index.json')) if only else {}), {}
-    if only: ix[only] = {}
+    if only and os.environ.get('EKLE'):  # eldekiler olduğu gibi kalır, yeniler sona eklenir
+        raw, B[only] = open(f'{OUT}/{only}.bin', 'rb').read(), bytearray()
+        for k, (o, n) in ix[only].items(): ix[only][k] = [len(B[only]), n]; B[only] += raw[o:o + n]
+    elif only: ix[only] = {}
     for p, k, b in ThreadPoolExecutor(os.cpu_count()).map(one, json.load(open(C + '/map.json'))):
         buf = B.setdefault(p, bytearray()); ix.setdefault(p, {})[k] = [len(buf), len(b)]; buf += b
     for p, b in B.items(): open(f'{OUT}/{p}.bin', 'wb').write(b)

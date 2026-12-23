@@ -164,6 +164,8 @@ const TEACH = {
   missing: 'Güzel gidiyorsun! Ama bir parça eksik kaldı.',
   first: 'Önce kimden ya da neden söz ettiğimizi söyleyelim.',
   order: 'Kelimeler doğru, sıraları karışmış. Yeşil olanlar yerinde.',
+  mixed: 'Kelimeler doğru ama sıraları karışmış. Baştan bir daha dene.',
+  glow: 'Bak, doğrusu bu. Parlayana dokun.',
   show: 'Şimdi birlikte bakalım. Renkleri izle.',
   together: 'Hadi, bunu birlikte kuralım. Parlayana dokun.',
   other: 'Bu, başka bir kelimeydi. Bir daha dene.',
