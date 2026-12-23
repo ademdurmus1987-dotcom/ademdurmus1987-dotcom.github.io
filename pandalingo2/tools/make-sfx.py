@@ -53,7 +53,10 @@ S['fanfare']=room(at(3.2,*[(s,warm(N(n),d,.015,.25),g) for s,d,ns,g in ((0,.22,(
 S['tick']=at(.05,(0,glide(1500,1250,.045,90),.5),(0,click(.003),.25))
 S['stat']=room(at(.5,(0,bell(N('A6'),.45),.4),(0,marimba(N('A5'),.3),.6)),.15,.3)
 S['star']=room(at(.8,*[(i*.045,bell(N(n),.6),.3) for i,n in enumerate(['A6','D7','F#7'])]),.25)
-S['coin']=room(at(.55,(0,bell(N('B6'),.2),.4),(.07,bell(N('E7'),.5),.45)),.12,.2)
+def arcade(f=987.77,d=.095):                    # kısa, tok sayaç sesi: 22 ms sonra dörtlü sıçrar (UI Sound Lab: Arcade)
+    x=t(d); q=np.cumsum(np.where(x<.022,f,f*1.334))/SR; y=2*np.abs(2*((q+.25)%1)-1)-1
+    return -y*np.where(x<.002,x/.002,(.0001/.32)**np.clip((x-.002)/.083,0,1))
+S['coin']=arcade()
 S['rattle']=at(.42,*[(i*.085,glide(260-20*(i%2),150,.08,45),.7) for i in range(4)],*[(i*.085,click(.012,700,4000),.8) for i in range(4)])
 S['chest']=room(at(1.9,(0,glide(180,420,.3,9,.5),.5),(0,whoosh(.5,400,6000),.45),*[(.22+i*.06,bell(N(n),1.1),.27) for i,n in enumerate(['G5','B5','D6','G6','B6','D7','G7'])],(.25,warm(N('G4'),1.2,.03,.8),.2),(.25,warm(N('D5'),1.2,.03,.8),.2),(.25,warm(N('B4'),1.2,.03,.8),.16)),.3)
 S['unlock']=room(at(1.,(0,click(.02,500,5000),.8),(.02,glide(300,640,.12,20,1),.6),*[(.10+i*.08,bell(N(n),.7),.3) for i,n in enumerate(['D6','G6','B6'])]),.2)
@@ -61,6 +64,10 @@ S['micon']=room(at(.32,(0,marimba(N('D5'),.2,.4),.6),(.08,marimba(N('A5'),.24,.4
 S['micoff']=room(at(.32,(0,marimba(N('A5'),.2,.4),.5),(.08,marimba(N('D5'),.24,.4),.6)),.08,.12)
 S['pop']=at(.12,(0,glide(380,1300,.09,30,1.),.6),(.0,click(.004),.3))
 S['boing']=at(.45,(0,np.sin(2*np.pi*np.cumsum(230+130*np.exp(-t(.42)*3)*np.sin(2*np.pi*11*t(.42)))/SR)*np.exp(-t(.42)*8),.6))
+def candy(d=.11):                               # yukarı sıçrayan şeker pop (UI Sound Lab: Candy Pop)
+    x=t(d); f=340*(920/340)**np.minimum(1,x/.065)
+    return np.sin(2*np.pi*np.cumsum(f)/SR)*np.where(x<.006,x/.006,(.0001/.45)**np.clip((x-.006)/.094,0,1))
+S['lift']=candy()                               # bütün düğmeler; en sonda: üsttekilerin gürültü sırası, dolayısıyla öteki sesler değişmesin
 # telefon hoparlöründe duyulan seviye (dB): dokunma < cevap < kutlama; konuşma hepsinin üstünde anlaşılır kalır
 LV=dict(tick=-26,slide=-24,tap=-22,press=-21,lift=-22,drop=-21,back=-22,pop=-21,rattle=-20,boing=-20,micon=-19,micoff=-20,coin=-18,stat=-18,match=-17,wrong=-18,star=-17,correct=-16,unlock=-16,combo=-16,chest=-16,fanfare=-15)
 def heard(x):

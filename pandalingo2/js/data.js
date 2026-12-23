@@ -296,6 +296,29 @@ const SAY = {
 const PRAISE = ['Harika!', 'Aferin!', 'Süper!', 'Bravo!', 'Çok iyi!', 'Muhteşem!'];
 const OOPS = ['Olsun, birlikte öğreniyoruz!', 'Neredeyse oldu!', 'Üzülme, bir dahaki sefere!'];
 
+/* Panda Market: reyon başına müşteri istekleri [İngilizce, Türkçe, { ürün: adet }]. Yalnızca ürünlerini ve sayısını öğrendiği istekler sorulur. */
+const SHOPS = [
+  { goods: ['pencil', 'book', 'eraser', 'ruler', 'bag', 'notebook', 'crayon', 'glue', 'scissors', 'sharpener'], orders: [
+    ['A pencil, please.', 'Bir kurşun kalem, lütfen.', { pencil: 1 }], ['A book, please.', 'Bir kitap, lütfen.', { book: 1 }], ['An eraser, please.', 'Bir silgi, lütfen.', { eraser: 1 }], ['A ruler, please.', 'Bir cetvel, lütfen.', { ruler: 1 }], ['A bag, please.', 'Bir çanta, lütfen.', { bag: 1 }], ['A notebook, please.', 'Bir defter, lütfen.', { notebook: 1 }], ['Can I have the glue, please?', 'Yapıştırıcıyı alabilir miyim, lütfen?', { glue: 1 }],
+    ['Two pencils, please.', 'İki kurşun kalem, lütfen.', { pencil: 2 }], ['Three books, please.', 'Üç kitap, lütfen.', { book: 3 }], ['Two erasers, please.', 'İki silgi, lütfen.', { eraser: 2 }], ['Four crayons, please.', 'Dört pastel boya, lütfen.', { crayon: 4 }], ['Five pencils, please.', 'Beş kurşun kalem, lütfen.', { pencil: 5 }], ['Three notebooks, please.', 'Üç defter, lütfen.', { notebook: 3 }],
+    ['A book and a pencil, please.', 'Bir kitap ve bir kurşun kalem, lütfen.', { book: 1, pencil: 1 }], ['An eraser and a ruler, please.', 'Bir silgi ve bir cetvel, lütfen.', { eraser: 1, ruler: 1 }], ['Two crayons and a notebook, please.', 'İki pastel boya ve bir defter, lütfen.', { crayon: 2, notebook: 1 }]] },
+  { goods: ['T-shirt', 'hat', 'coat', 'scarf', 'umbrella', 'dress', 'shoes', 'socks', 'gloves', 'glasses', 'trousers'], orders: [
+    ['A hat, please.', 'Bir şapka, lütfen.', { hat: 1 }], ['A scarf, please.', 'Bir atkı, lütfen.', { scarf: 1 }], ['A T-shirt, please.', 'Bir tişört, lütfen.', { 'T-shirt': 1 }], ['A coat, please.', 'Bir mont, lütfen.', { coat: 1 }], ['An umbrella, please.', 'Bir şemsiye, lütfen.', { umbrella: 1 }], ['A dress, please.', 'Bir elbise, lütfen.', { dress: 1 }],
+    ['Can I have the shoes, please?', 'Ayakkabıları alabilir miyim, lütfen?', { shoes: 1 }], ['Can I have the gloves, please?', 'Eldivenleri alabilir miyim, lütfen?', { gloves: 1 }], ['Can I have the glasses, please?', 'Gözlüğü alabilir miyim, lütfen?', { glasses: 1 }],
+    ['Two hats, please.', 'İki şapka, lütfen.', { hat: 2 }], ['Three T-shirts, please.', 'Üç tişört, lütfen.', { 'T-shirt': 3 }], ['Two umbrellas, please.', 'İki şemsiye, lütfen.', { umbrella: 2 }],
+    ['A hat and a scarf, please.', 'Bir şapka ve bir atkı, lütfen.', { hat: 1, scarf: 1 }], ['A T-shirt and a hat, please.', 'Bir tişört ve bir şapka, lütfen.', { 'T-shirt': 1, hat: 1 }], ['An umbrella and a coat, please.', 'Bir şemsiye ve bir mont, lütfen.', { umbrella: 1, coat: 1 }]] },
+  { goods: ['robot', 'kite', 'train', 'teddy bear', 'puzzle', 'cake', 'balloon', 'gift'], orders: [
+    ['A robot, please.', 'Bir robot, lütfen.', { robot: 1 }], ['A kite, please.', 'Bir uçurtma, lütfen.', { kite: 1 }], ['A train, please.', 'Bir tren, lütfen.', { train: 1 }], ['A teddy bear, please.', 'Bir oyuncak ayı, lütfen.', { 'teddy bear': 1 }], ['A puzzle, please.', 'Bir yapboz, lütfen.', { puzzle: 1 }], ['A cake, please.', 'Bir pasta, lütfen.', { cake: 1 }],
+    ['Three balloons, please.', 'Üç balon, lütfen.', { balloon: 3 }], ['Two robots, please.', 'İki robot, lütfen.', { robot: 2 }], ['Five balloons, please.', 'Beş balon, lütfen.', { balloon: 5 }], ['Two kites, please.', 'İki uçurtma, lütfen.', { kite: 2 }], ['Four gifts, please.', 'Dört hediye, lütfen.', { gift: 4 }],
+    ['A train and a robot, please.', 'Bir tren ve bir robot, lütfen.', { train: 1, robot: 1 }], ['A cake and a balloon, please.', 'Bir pasta ve bir balon, lütfen.', { cake: 1, balloon: 1 }], ['A kite and two balloons, please.', 'Bir uçurtma ve iki balon, lütfen.', { kite: 1, balloon: 2 }]] },
+  { goods: ['apple', 'banana', 'pear', 'strawberry', 'carrot', 'tomato', 'cucumber', 'egg', 'bread', 'milk', 'water', 'grapes', 'watermelon', 'potato', 'ayran'], orders: [
+    ['An apple, please.', 'Bir elma, lütfen.', { apple: 1 }], ['A banana, please.', 'Bir muz, lütfen.', { banana: 1 }], ['An egg, please.', 'Bir yumurta, lütfen.', { egg: 1 }], ['Water, please.', 'Su, lütfen.', { water: 1 }], ['Bread, please.', 'Ekmek, lütfen.', { bread: 1 }], ['Grapes, please.', 'Üzüm, lütfen.', { grapes: 1 }],
+    ['Three apples, please.', 'Üç elma, lütfen.', { apple: 3 }], ['Two bananas, please.', 'İki muz, lütfen.', { banana: 2 }], ['Four tomatoes, please.', 'Dört domates, lütfen.', { tomato: 4 }], ['Five strawberries, please.', 'Beş çilek, lütfen.', { strawberry: 5 }], ['Two pears, please.', 'İki armut, lütfen.', { pear: 2 }], ['Three carrots, please.', 'Üç havuç, lütfen.', { carrot: 3 }], ['Two eggs, please.', 'İki yumurta, lütfen.', { egg: 2 }],
+    ['Milk and bread, please.', 'Süt ve ekmek, lütfen.', { milk: 1, bread: 1 }], ['Two eggs and milk, please.', 'İki yumurta ve süt, lütfen.', { egg: 2, milk: 1 }], ['An apple and a banana, please.', 'Bir elma ve bir muz, lütfen.', { apple: 1, banana: 1 }], ['Three carrots and a cucumber, please.', 'Üç havuç ve bir salatalık, lütfen.', { carrot: 3, cucumber: 1 }]] },
+];
+const NUM = ['', 'one', 'two', 'three', 'four', 'five'];
+const PLAY = { shop: 'Panda Market’e hoş geldin! Müşteriyi dinle, istediklerini sepete koy.', catch: 'Dinle ve doğru balona dokun!', again: 'Biraz farklı. Bir daha dinleyelim.', badge: 'Yeni bir rozet kazandın!' };
+
 /* Oyuncu kadrosu */
 const CAST = {
   panda: { name: 'Panda' }, fox: { name: 'Tarçın' }, rabbit: { name: 'Pamuk' }, turtle: { name: 'Tosbi' }, cat: { name: 'Boncuk Öğretmen' },
@@ -318,6 +341,7 @@ function allClips() {
     });
     u.story.lines.forEach(([c, en, , bad]) => { if (c === 'q') return; add(u.id, c === '?' ? 'panda' : c, 'en', en); if (c === '?') add(u.id, 'panda', 'en', bad); });
   });
+  Object.values(PLAY).forEach(x => add('play', 'panda', 'tr', x)); FRIENDS.forEach(f => add('play', f, 'en', 'Thank you!')); SHOPS.forEach(s => s.orders.forEach(([en]) => add('play', speakerOf(en), 'en', en)));
   return out;
 }
 const clipKey = (who, lang, text, slow) => `${who}|${lang}|${text}${slow ? '|s' : ''}`;
