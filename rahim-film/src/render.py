@@ -2,7 +2,7 @@
 import sys,os,time
 import shots; from rf import *; from film import *
 D,Wd,STEP,SH=f'{OUT}/{sys.argv[1]}',int(sys.argv[2]),int(sys.argv[3]),sys.argv[4].split(',')
-SPP=dict(s1=4,s2=4,s3=4,s4=4,s5=6,s6=6,s7=4,vol=24,bg=48)
+SPP=dict(s1=4,s2=4,s3=4,s4=4,s5=6,s6=10,s7=4,vol=24,bg=48)
 for a in sys.argv[5:]: SPP.update({k:int(v) for k,v in(q.split('=') for q in a.split(','))})
 os.makedirs(D,exist_ok=True); res=(Wd,Wd*9//16)
 def frames(sh):

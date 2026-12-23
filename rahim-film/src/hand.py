@@ -166,7 +166,7 @@ def bake(kind,size=4096):
         tx=n('TexImage'); tx.image=im; n.n.active=tx; tx.select=True
         o=rf.mesh('b',h.V,h.Q,m,h.attrs,uvl=h.uv); bpy.context.view_layer.objects.active=o; o.select_set(True)
         bpy.ops.object.bake(type='EMIT'); im.filepath_raw=f'{ASSETS}/ten_{kind}_{w}.exr'; im.file_format='OPEN_EXR'; im.save(); o.select_set(False); bpy.data.objects.remove(o)
-def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',sscale=None,name='',radius=(1.,.30,.15)):
+def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',sscale=None,name='',radius=(1.,.30,.15),nail=(1.,.66,.60)):
     from rf import material; from paths import ASSETS
     m,n=material('ten_'+kind+name); im=[]
     for w in('col','dat'):
@@ -175,7 +175,7 @@ def skin(kind='baby',wet=0.,sss=1.,tone=(1,1,1),bump=1.,method='RANDOM_WALK',ssc
     if tuple(tone)!=(1,1,1): c=n.mix(1.,c,(*tone,1),'MULTIPLY')
     sp=n('SeparateColor'); n.set(sp.inputs[0],im[1].outputs[0])
     b=n('Bump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=1.; n.set(b.inputs['Height'],sp.outputs[0])
-    c=n.mix(sp.outputs[2],c,n.mix(1.,c,(1.,.66,.60,1),'MULTIPLY'))  # tırnak yatağı: pembe
+    c=n.mix(sp.outputs[2],c,n.mix(1.,c,(*nail,1),'MULTIPLY'))  # tırnak yatağı: pembe
     p=n('BsdfPrincipled'); n.set(p.inputs['Base Color'],c); n.set(p.inputs['Normal'],b.outputs[0]); n.set(p.inputs['Roughness'],sp.outputs[1])
     p.subsurface_method=method; p.inputs['Subsurface Weight'].default_value=sss; p.inputs['Subsurface Radius'].default_value=radius; p.inputs['Subsurface Scale'].default_value=sscale or (.42 if kind=='baby' else .45)
     p.inputs['Specular IOR Level'].default_value=.42
