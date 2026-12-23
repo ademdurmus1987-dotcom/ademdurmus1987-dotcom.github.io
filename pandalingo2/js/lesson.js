@@ -97,7 +97,7 @@ const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resm
 class Lesson {
   constructor({ steps, title, unit, onEnd, reward = 15, noSpeak = false }) {
     Object.assign(this, { title, unit, onEnd, reward }); this.canSpeak = Store.d.set.speak && !noSpeak && !!(Mic.SR || Mic.canRecord);
-    this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = 0; this.t0 = Date.now(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set();
+    this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = 0; this.t0 = Store.clock(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set();
     this.el = h(`<section class="lesson"><header><button class="ghost" data-x aria-label="Dersten çık">${ICON.x}</button><div class="barwrap"><b class="streak"></b><div class="bar" role="progressbar" aria-label="Ders ilerlemesi" aria-valuemin="0" aria-valuemax="100"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${Store.d.bamboo}</b></div></header><main></main><footer><div class="panel"><svg class="crest" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><g>${[14, 58, 104, 148, 196, 240, 290, 334, 380].map((x, i) => `<path style="--i:${i}" d="M${x} 44 Q${x - 26} ${16 - (i % 3) * 7} ${x + (i % 2 ? 14 : -10)} ${2 + (i % 3) * 5} Q${x + 28} 20 ${x} 44Z"/>`).join('')}</g></svg><div class="msg" aria-live="polite"></div></div><button class="btn go" data-go disabled>KONTROL ET</button></footer></section>`);
     $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
     $('[data-x]', this.el).onclick = () => this.quit(); this.go.onclick = () => this.onGo && this.onGo();
@@ -127,6 +127,7 @@ class Lesson {
   async result(r) {
     if (this.locked) return; if (!r.ok && r.coach && this.tries < 3) return this.coach(r); this.locked = true; Sound.stop(); const s = this.s, key = s.w || (s.type === 'speak' && WORDS[s.en] ? s.en : null), kindOf = SKILL(s), helped = this.tries > 0; $$('button', this.main).forEach(b => b.disabled = true); this.go.disabled = true;
     const T = Store.today(); if (key) { this.words.add(key); if (s.type !== 'intro' && !r.soft && !helped) Store.word(key, r.ok, kindOf); } if (s.ws) s.ws.forEach(w => { this.words.add(w); Store.word(w, !r.missed || !r.missed.has(w), kindOf); }); if (s.ans && !helped) usedWords(s.en).forEach(w => Store.skill(w, 'use', r.ok));
+    if (r.miss && WORDS[s.en]) Store.skill(s.en, 'say', false); if (isLine(s) && !helped && (!r.soft || r.miss)) Store.line(s.en, r.ok, r.miss ? 'say' : lineWhy(s)); // veli paneli için
     if (r.ok && s.ans && !helped) Store.d.met[partKey(s.en)] = (Store.d.met[partKey(s.en)] || 0) + 1; Tip.hide(); let head, kind; await wait(r.ok ? 60 : 0);
     if (r.soft) { kind = 'soft'; head = r.head || 'Olsun!'; this.done++; sfx('back'); }
     else if (r.ok && helped) { kind = 'ok'; head = TEACH.won; if (s.again) this.done++; else this.queue.push(Make.again(s)); sfx('correct', 1, .8); Haptic('ok'); r.say = null; r.won = 1; }
@@ -144,7 +145,7 @@ class Lesson {
   /** Öğretmen Panda: yanlışın nedenini gösterir, aynı soruda basamak basamak yardım eder (1 ipucu · 2 göster · 3 birlikte) */
   coach(r) {
     this.locked = true; Sound.stop(); Tip.hide(); const s = this.s, key = s.w, k = SKILL(s), n = ++this.tries, T = Store.today(), c = r.coach(n);
-    if (n === 1) { this.wrong++; T.no++; this.combo = 0; if (key) { this.words.add(key); Store.word(key, false, k); } if (s.ans) usedWords(s.en).forEach(w => Store.skill(w, 'use', false)); }
+    if (n === 1) { this.wrong++; T.no++; this.combo = 0; if (key) { this.words.add(key); Store.word(key, false, k); } if (s.ans) usedWords(s.en).forEach(w => Store.skill(w, 'use', false)); if (isLine(s)) Store.line(s.en, false, lineWhy(s, c.k)); }
     (key ? [key] : s.en ? usedWords(s.en) : []).forEach(Store.help); this.bar(); Store.save(); $$('button', this.main).forEach(b => b.disabled = true); sfx('wrong', 1, .6); Haptic('bad');
     this.main.lastElementChild.animate([0, -7, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300 }); this.rig && this.rig.play('think', 1.6);
     const m = $('.msg', this.panel); m.innerHTML = `<div class="coach"><div class="tp"></div><div>${c.html}</div></div>`; const R = new Rig($('.tp', m), 'panda', Store.d.wear); R.play('point', 1.4);
@@ -161,7 +162,7 @@ class Lesson {
   close(res) { this.dead = true; Sound.stop(); Mic.stop(); removeEventListener('keydown', this.key); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
   async finish() {
     this.dead = true; this.go.hidden = true; const perfect = !this.wrong, tot = this.right + this.wrong, acc = tot ? Math.round(this.right / tot * 100) : 100, gain = this.reward + (perfect ? 5 : 0) + Math.min(10, Math.floor(this.best / 5) * 2), T = Store.today(), D = Store.d;
-    const first = !T.l; T.l++; T.xp += gain; if (perfect) T.perfect++; D.xp += gain; D.bamboo += gain; D.secs += Math.min(1800, (Date.now() - this.t0) / 1000); if (first) { D.streak = D.lastDay === Store.day(-1) ? D.streak + 1 : 1; D.lastDay = Store.day(); } Store.save();
+    const first = !T.l; T.l++; T.xp += gain; if (perfect) T.perfect++; D.xp += gain; D.bamboo += gain; Store.spend(this.t0); if (first) { D.streak = D.lastDay === Store.day(-1) ? D.streak + 1 : 1; D.lastDay = Store.day(); } Store.save();
     this.el.classList.add('ending'); this.main.replaceChildren(h(`<div class="end"><div class="rig-xl"></div><h1>${perfect ? 'Mükemmel ders!' : acc >= 80 ? 'Harika iş!' : 'Ders tamam!'}</h1><p>${perfect ? 'Hiç hata yapmadın.' : `${this.words.size} kelime çalıştın, aferin!`}</p><div class="stats"><div class="stat s1"><small>BAMBU</small><b>${ICON.bamboo}<span>0</span></b></div><div class="stat s2"><small>DOĞRULUK</small><b>${ICON.target}<span>%0</span></b></div><div class="stat s3"><small>${this.said ? 'KONUŞMA' : 'EN UZUN SERİ'}</small><b>${this.said ? ICON.mic : ICON.star}<span>0</span></b></div></div></div>`));
     const r = new Rig($('.rig-xl', this.main), 'panda', D.wear); r.play('cheer', 4.6, 'clap'); sfx('fanfare'); Haptic('win'); FX.rain(); const st = $$('.stat', this.main); st.forEach(x => x.style.opacity = 0); await wait(1000);
     for (const [k, n, o] of [[0, gain, {}], [1, acc, { pre: '%' }], [2, this.said || this.best, {}]]) { st[k].style.opacity = 1; st[k].animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: spring }); sfx('pop', 1 + k * .12); await countUp($('span', st[k]), n, { ms: 520, ...o }); sfx('stat', 1 + k * .122); Haptic('drop'); FX.burst(...center(st[k]), 9, { k: ['star'], v: 170, c: ['#ffc93d', '#fff'] }); await wait(130); }
@@ -181,6 +182,8 @@ const onlyAudio = `<button class="spk xl" aria-label="Dinle">${ICON.say}</button
 const SKILL = s => ({ pick: s.audio ? 'hear' : 'see', yesno: 'see', first: 'spell', spell: 'spell', speak: 'say', blank: 'use', pairs: s.mode === 'audio' ? 'hear' : 'tr' }[s.type] || 'use');
 /** Cümlede geçen, çocuğun tanıştığı kelimeler */
 const usedWords = en => { const k = ` ${partKey(en)} `; return Object.keys(Store.d.w).filter(w => WORDS[w] && (k.includes(` ${w.toLowerCase()} `) || k.includes(` ${w.toLowerCase()}s `))); };
+/** Bütün bir cümlenin sorulduğu adım mı, yanlışın nedeni ne? */
+const isLine = s => !!s.en && !WORDS[s.en] && ['build', 'dictate', 'blank', 'speak'].includes(s.type), lineWhy = (s, k) => s.type === 'blank' ? 'blank' : s.dir === 'tr' ? 'tr' : k || 'order';
 /** İkinci yanlışta: doğru söz okunur, parlayan seçenek gösterilir */
 const shown = w => [['en', w], ['tr', TEACH.glow]];
 /** Tek doğru seçim. why(v): seçilen yanlışın açıklaması → [yazı, seslendirme]; üç ve daha çok seçenekte Panda yardım eder: 1 neden yanlış · 2 doğrusunu gösterir, parlatır */
@@ -235,7 +238,7 @@ const Step = {
     const idle = t => { mic.classList.remove('on', 'live', 'wait'); hint.textContent = t; busy = false; again.hidden = !Mic.last; L.rig && L.rig.play('idle'); }, gone = () => L.s !== s || L.locked || L.dead; Mic.last = null;
     const bars = $$('.bars i', mic), level = v => bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`);
     const stage = x => { mic.classList.toggle('wait', x !== 'listen'); mic.classList.toggle('live', x === 'listen'); hint.textContent = { prepare: 'Kulaklarımı hazırlıyorum, birazcık bekle…', listen: 'Seni dinliyorum…', think: 'Hmm, bir bakayım…' }[x]; if (x === 'think') { sfx('micoff'); L.rig.play('think'); } if (x === 'prepare') L.rig.play('think'); };
-    const soft = (head, off) => { if (off) L.canSpeak = false; L.result({ soft: true, head, tr: s.tr }); };
+    const soft = (head, off, miss) => { if (off) L.canSpeak = false; L.result({ soft: true, head, tr: s.tr, miss }); };
     mic.onclick = async () => {
       if (L.locked) return; if (busy) return Mic.stop(); busy = true; again.hidden = true; Sound.stop(); await wait(30); mic.classList.add('on'); hint.textContent = 'Seni dinliyorum…'; L.rig.play('listen'); await wait(170);
       const paint = all => { const ok = heardWords(all, s.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.hear(s.en, { onLevel: level, onPartial: paint, onStage: stage }); if (gone()) return;
@@ -244,7 +247,7 @@ const Step = {
       if (r.error === 'none') return soft('Bu cihazda seni duyamıyorum. Sen yine de yüksek sesle söyle!', true);
       if (r.ok || isMatch(r.heard, s.en)) { sc.classList.remove('mask'); words.forEach(w => { w.classList.add('heard'); w.classList.remove('miss'); }); mic.classList.remove('on', 'live', 'wait'); hint.textContent = ''; $('.bubble', sc).classList.add('good'); return L.result({ ok: true, head: tries ? 'İşte bu! Şimdi oldu!' : 'Çok güzel söyledin!', tr: s.tr }); }
       if (!r.heard.length && !Mic.last) { if (r.stopped) return idle('Dokun ve söyle'); if (++tries >= 4) return soft('Olsun, sonra yine deneriz.'); return idle('Duyamadım. Biraz daha yüksek söyle'); }
-      paint(r.heard); if (++tries >= 3) return soft('İyi denemeydi! Sonra yine deneriz.');
+      paint(r.heard); if (++tries >= 3) return soft('İyi denemeydi! Sonra yine deneriz.', false, true);
       sc.classList.remove('mask'); L.voice = talk; Haptic('drop'); idle(words.some(w => w.classList.contains('heard')) && words.length > 1 ? 'Az kaldı! Solgun kelimeye dikkat et' : 'Bir daha dinle ve söyle'); words.forEach(w => w.classList.toggle('miss', !w.classList.contains('heard'))); await wait(200); if (!L.locked && !busy) talkBtn(L, sc, who, s.en, true)();
     };
   },
@@ -294,7 +297,7 @@ function tileStep(L, s, box, hear) {
 /** Dizilen cümledeki yanlışın nedeni (küçük harfli A: cevap, B: doğrusu) */
 function whyWrong(A, B, s, toEn) {
   const green = A[0] === B[0];
-  const say = (k, b, p = '') => ({ html: `<b>${b}</b>${p ? `<p>${p}</p>` : ''}`, voice: [['tr', TEACH[k]]] }), left = [...B], more = A.filter(x => { const i = left.indexOf(x); if (i < 0) return true; left.splice(i, 1); return false; });
+  const say = (k, b, p = '') => ({ k, html: `<b>${b}</b>${p ? `<p>${p}</p>` : ''}`, voice: [['tr', TEACH[k]]] }), left = [...B], more = A.filter(x => { const i = left.indexOf(x); if (i < 0) return true; left.splice(i, 1); return false; });
   if (more.length) { const w = Object.keys(WORDS).find(k => (toEn ? k : WORDS[k].tr).toLocaleLowerCase('tr') === more[0]); return say('extra', `“${esc(more[0])}” bu cümlede yok.`, w ? `${esc(w)} = ${esc(WORDS[w].tr)}. Hepsini kullanmak zorunda değilsin.` : 'Hepsini kullanmak zorunda değilsin.'); }
   if (left.length) return say('missing', 'Bir parça eksik kaldı.', green ? 'Yeşil olanlar yerinde. Gerisini tamamla.' : 'Baştan başla, bütün parçaları kullan.');
   const line = ` ${A.join(' ')} `, cut = toEn && (PARTS[partKey(s.en)] || []).find(p => p[0].includes(' ') && !/^(is|are) /i.test(p[0]) && !line.includes(` ${p[0].toLocaleLowerCase('tr')} `));

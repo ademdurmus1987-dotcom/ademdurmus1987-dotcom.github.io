@@ -23,6 +23,8 @@ const Sound = (() => {
     if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
+  /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
+  async function voiceOf(en) { try { for (const c of [speakerOf(en), ...FRIENDS, 'panda']) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
   async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
     cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
   function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
@@ -41,7 +43,7 @@ const Sound = (() => {
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
-  return { boot, sfx, say, stop, preload, get ctx() { return ctx; }, get talking() { return !!voice; } };
+  return { boot, sfx, say, stop, preload, voiceOf, get ctx() { return ctx; }, get talking() { return !!voice; } };
 })();
 const sfx = Sound.sfx;
 
