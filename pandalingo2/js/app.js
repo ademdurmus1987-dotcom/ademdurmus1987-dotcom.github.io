@@ -1,6 +1,6 @@
 /* Ana uygulama: yol haritası, sekmeler, dolap, albüm, görevler */
 const D = Store.d; let tab = 'path', rigs = [];
-const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
+const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } }; // manzaranın gündüzü ve gecesi ayrı çizilir
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 /* Dokunuş hissi: her düğme aynı sesi verir, titreşir; basınca küçülür, bırakınca yaylanarak büyür */
@@ -38,7 +38,7 @@ function header() { $('#top').innerHTML = `<button class="stat-b" data-t="sun" a
 const TABS = [['path', 'Yol', ICON.tabPath], ['again', 'Tekrar', ICON.tabRepeat], ['quest', 'Görev', ICON.tabQuest], ['album', 'Albüm', ICON.tabAlbum], ['wear', 'Dolap', ICON.tabWear]];
 function tabs() { const due = Store.due().length > 5, q = quests().some(x => x.n >= x.of && !x.got); $('#tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${i}<span>${t}</span>${(k === 'quest' && q) || (k === 'again' && due && !Store.today().l) ? '<em></em>' : ''}</button>`).join(''); $$('#tabs button').forEach(b => b.onclick = () => { go(b.dataset.k); }); }
 function go(k) { const ch = k !== tab; tab = k; render(); if (ch) { const v = $('#view'); v.scrollTop = 0; v.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: out }); if (k === 'path') focusNow(); } }
-function render() { rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); }
+function render() { rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); if (tab === 'path') Scene.mount($('.path'), UNITS); }
 
 function pathView(pop) {
   const cur = currentNode(), root = h('<div class="path"></div>'); let gi = 0;
@@ -50,7 +50,7 @@ function pathView(pop) {
       const e = h(`<div class="nwrap" style="--x:${x}"><button class="node ${n.k} ${st} ${now ? 'now' : ''}" data-id="${n.id}" aria-label="${esc(n.k === 'lesson' ? n.l.tr : { story: 'Hikâye: ' + u.story.tr, chest: 'Hediye sandığı', exam: 'Bölüm sonu' }[n.k])}${st === 'lock' ? ', kilitli' : st === 'done' ? ', bitti' : ''}">${now ? '<i class="ring"></i>' : ''}<span class="face">${inner}</span>${st === 'done' && n.k !== 'chest' ? `<i class="tick">${ICON.ok}</i>` : st === 'lock' ? `<i class="tick lk">${ICON.lock}</i>` : ''}</button>${now ? `<div class="start">${n.k === 'chest' ? 'AÇ!' : 'BAŞLA'}</div>` : ''}</div>`);
       $('button', e).onclick = ev => openNode(n, ev.currentTarget); tr.append(e);
       if (Math.abs(x) === .8 || (i === ns.length - 1 && ns.length < 9)) { const who = x > 0 ? u.host : pick(['panda', ...FRIENDS.filter(f => f !== u.host)]); const d = h(`<button class="deco" style="--s:${x > 0 ? -1 : 1}" aria-label="${CAST[who].name}"></button>`); e.append(d); lazyRig(d, who); d.onclick = () => { d.rig && d.rig.play(pick(['happy', 'wave', 'dance', 'clap']), 2); }; }
-    }); root.append(sec);
+    }); Scene.build(sec, u, UNITS[ui - 1]); root.append(sec);
   });
   root.append(h(`<p class="fin">6 temanın sonu. Yeni macera için Tekrar sekmesine bak!</p>`)); return root;
 }
@@ -124,11 +124,22 @@ function albumView() {
   v.addEventListener('click', e => { const b = e.target.closest('.stk[data-w]'); if (!b) return; const w = WORDS[b.dataset.w]; b.animate([{ transform: 'scale(.85) rotate(-4deg)' }, { transform: 'scale(1.1) rotate(3deg)' }, { transform: 'none' }], { duration: 420, easing: spring }); Sound.say(speakerOf(w.en), 'en', w.en); toast(`${w.en} = ${w.tr}`); }); return v;
 }
 /* ---------- Dolap ---------- */
-const SHOP = { hat: [['none', 'Şapkasız', 0], ['party', 'Parti şapkası', 30], ['flower', 'Çiçek', 40], ['cap', 'Yıldızlı kep', 60], ['beanie', 'Kışlık bere', 80], ['pirate', 'Korsan', 120], ['grad', 'Mezun kepi', 160], ['crown', 'Taç', 250]], specs: [['none', 'Gözlüksüz', 0], ['round', 'Yuvarlak', 40], ['cool', 'Havalı', 70], ['star', 'Yıldız', 100]], scarf: [['#16b8a6', 'Deniz', 0], ['#ff5d73', 'Mercan', 20], ['#6a5af0', 'Gece', 20], ['#ffb52e', 'Güneş', 20], ['#ff7ac0', 'Şeker', 30], ['#2f80ff', 'Gökyüzü', 30]] };
+const SHOP = {
+  hat: [['none', 'Şapkasız', 0], ['party', 'Parti şapkası', 30], ['flower', 'Çiçek', 40], ['straw', 'Hasır şapka', 50], ['cap', 'Yıldızlı kep', 60], ['beret', 'Ressam beresi', 60], ['beanie', 'Kışlık bere', 80], ['chef', 'Aşçı şapkası', 90], ['phones', 'Kulaklık', 110], ['pirate', 'Korsan', 120], ['frog', 'Kurbağa bere', 130], ['kavuk', 'Hoca kavuğu', 150], ['grad', 'Mezun kepi', 160], ['crown', 'Taç', 250], ['astro', 'Uzay başlığı', 300]],
+  specs: [['none', 'Gözlüksüz', 0], ['round', 'Yuvarlak', 40], ['cool', 'Havalı', 70], ['heart', 'Kalpli', 80], ['star', 'Yıldız', 100], ['hero', 'Kahraman', 120]],
+  scarf: [['#16b8a6', 'Deniz', 0], ['#ff5d73', 'Mercan', 20], ['#6a5af0', 'Gece', 20], ['#ffb52e', 'Güneş', 20], ['#ff7ac0', 'Şeker', 30], ['#2f80ff', 'Gökyüzü', 30], ['stripe', 'Çizgili', 40], ['dots', 'Puantiyeli', 40], ['rainbow', 'Gökkuşağı', 60]],
+  back: [['none', 'Boş', 0], ['bag', 'Okul çantası', 90], ['shell', 'Kabuk', 120], ['cape', 'Pelerin', 140], ['wings', 'Kelebek', 180], ['rocket', 'Roket', 320]],
+};
+/** Raftaki küçük resim */
+const shopPic = (sh, k) => {
+  if (sh === 'scarf') { const p = Rig.SCARFS[k]; return `<svg viewBox="-60 -20 120 80">${p ? `<defs>${Rig.weave(p, 'sc' + k)}</defs>` : ''}<path d="M-40 -5 Q0 21 40 -5 Q47 5 40 15 Q0 39 -40 15 Q-47 5 -40 -5Z M-33 18 L-15 20 L-18 56 L-27 51 L-37 55Z" fill="${p ? `url(#sc${k})` : k}"/></svg>`; }
+  if (k === 'none') return ICON.x; const box = { astro: '-104 -106 212 206', phones: '-88 -92 176 130' }[k] || { hat: '-88 -116 176 130', specs: '-66 -40 132 80', back: '-112 100 224 156' }[sh];
+  return Clay.paint(`<svg viewBox="${box}">${sh === 'back' ? Rig.BACKS[k][0] + (k === 'rocket' ? Rig.BACKS[k][1] : '') : (sh === 'hat' ? Rig.HATS : Rig.SPECS)[k]}</svg>`, 'sh' + sh + k);
+};
 let shelf = 'hat';
 function wearView() {
-  const v = h(`<div class="page wear"><h1>Panda’nın dolabı</h1><div class="podium"><button class="who" aria-label="Panda"></button></div><div class="seg" role="tablist">${[['hat', 'Şapka'], ['specs', 'Gözlük'], ['scarf', 'Atkı']].map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === shelf}">${t}</button>`).join('')}</div><div class="shop"></div></div>`), r = new Rig($('.who', v), 'panda', D.wear); rigs.push(r); $('.who', v).onclick = () => r.play(pick(['dance', 'happy', 'wave']), 2.5);
-  const draw = () => { $$('[data-k]', v).forEach(b => b.ariaSelected = b.dataset.k === shelf); $('.shop', v).innerHTML = SHOP[shelf].map(([k, t, c]) => { const own = D.own.includes(shelf[0] + ':' + k) || (shelf === 'scarf' && D.own.includes('c:' + k)) || !c, on = D.wear[shelf] === k; const pic = shelf === 'scarf' ? `<svg viewBox="-60 -20 120 80"><path d="M-40 -5 Q0 21 40 -5 Q47 5 40 15 Q0 39 -40 15 Q-47 5 -40 -5Z M-33 18 L-15 20 L-18 56 L-27 51 L-37 55Z" fill="${k}"/></svg>` : k === 'none' ? ICON.x : `<svg viewBox="${shelf === 'hat' ? '-88 -112 176 130' : '-60 -40 120 80'}">${(shelf === 'hat' ? Rig.HATS : Rig.SPECS)[k]}</svg>`; return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'buy'}" data-v="${k}" aria-label="${t}${own ? '' : `, ${c} bambu`}">${pic}<b>${t}</b><small>${on ? 'Giyili' : own ? 'Giy' : ICON.bamboo + c}</small></button>`; }).join('');
+  const v = h(`<div class="page wear"><h1>Panda’nın dolabı</h1><div class="podium"><button class="who" aria-label="Panda"></button></div><div class="seg" role="tablist">${[['hat', 'Şapka'], ['specs', 'Gözlük'], ['scarf', 'Atkı'], ['back', 'Sırt']].map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === shelf}">${t}</button>`).join('')}</div><div class="shop"></div></div>`), r = new Rig($('.who', v), 'panda', D.wear); rigs.push(r); $('.who', v).onclick = () => r.play(pick(['dance', 'happy', 'wave']), 2.5);
+  const draw = () => { $$('[data-k]', v).forEach(b => b.ariaSelected = b.dataset.k === shelf); $('.shop', v).innerHTML = SHOP[shelf].map(([k, t, c]) => { const own = D.own.includes(shelf[0] + ':' + k) || (shelf === 'scarf' && D.own.includes('c:' + k)) || !c, on = (D.wear[shelf] || 'none') === k; const pic = shopPic(shelf, k); return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'buy'}" data-v="${k}" aria-label="${t}${own ? '' : `, ${c} bambu`}">${pic}<b>${t}</b><small>${on ? 'Giyili' : own ? 'Giy' : ICON.bamboo + c}</small></button>`; }).join('');
     $$('.item', v).forEach(b => b.onclick = () => { const k = b.dataset.v, it = SHOP[shelf].find(x => x[0] === k), id = (shelf === 'scarf' ? 'c' : shelf[0]) + ':' + k; if (it[2] && !D.own.includes(id)) { if (D.bamboo < it[2]) { r.play('oops', 1.4); return toast(`${it[2] - D.bamboo} bambu daha toplamalısın.`); } D.bamboo -= it[2]; D.own.push(id); sfx('coin'); sfx('star', 1, 1, .12); FX.burst(...center($('.who', v)), 30, { k: ['star', 'conf'] }); Haptic('match'); header(); Sound.say('panda', 'tr', SAY.dress, { rig: r }); } D.wear[shelf] = k; Store.save(); r.dress(D.wear); r.play('happy', 1.8); draw(); }); };
   $$('[data-k]', v).forEach(b => b.onclick = () => { shelf = b.dataset.k; draw(); }); draw(); return v;
 }

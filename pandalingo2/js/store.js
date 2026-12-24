@@ -1,6 +1,6 @@
 /* Kayıt: cihazda saklanır (hesap yok, sunucuya bilgi gitmez) */
 const Store = (() => {
-  const KEY = 'pandalingo2', FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
+  const KEY = 'pandalingo2', FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
   let d = FRESH(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { d = { ...d, ...s, set: { ...d.set, ...s.set }, wear: { ...d.wear, ...s.wear } }; } } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {} };
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };

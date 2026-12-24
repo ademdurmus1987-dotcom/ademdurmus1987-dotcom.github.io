@@ -201,3 +201,13 @@ section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukar
 .cue{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.45rem}.cue span{border:2px solid var(--c);border-radius:.8rem;padding:.25rem .6rem .3rem;background:var(--card);color:var(--ink);text-align:center;transition:scale .2s}.cue b{font-size:1.1rem}.cue small{font:700 .92rem Nunito;color:var(--mut)}.cue .on{scale:1.08;box-shadow:0 0 0 .18rem var(--c)}
 .gone{opacity:.28!important;pointer-events:none}
 .glow{border-color:var(--sun)!important;animation:glow .75s ease-in-out infinite alternate}@keyframes glow{from{box-shadow:0 .22rem 0 var(--edge),0 0 0 0 var(--sun)}to{box-shadow:0 .22rem 0 var(--edge),0 0 0 .3rem var(--sun)}}
+/* Tema manzaraları */
+.scn{position:relative;padding:.2rem 0 3.4rem}.scn .ubar{margin-top:0}.scn .trail,.unit.scn:first-child .trail{position:relative;padding-top:14.3rem}.scn .nwrap+.nwrap::before{display:none}
+.place{position:absolute;inset:0 0 auto;height:16.5rem;overflow:hidden;pointer-events:none}.place svg{position:absolute;left:50%;top:0;height:100%;aspect-ratio:600/260;transform:translateX(-50%);overflow:visible}
+.road{position:absolute;inset:0;pointer-events:none}.road svg{overflow:visible}
+.prop{--pw:6.2rem;position:absolute;width:var(--pw);height:var(--pw);top:var(--dy);left:calc(50% - var(--pw)/2 - var(--x)*6.4rem + var(--s)*8.85rem);pointer-events:none}@media(max-width:380px) and (min-height:641px){.prop{--pw:5.3rem;margin-left:calc(var(--s)*-.3rem)}}
+.place,.road,.prop{content-visibility:auto}.prop svg{width:100%;height:100%;overflow:visible}
+.scn .node.lock .face::before{opacity:.75}.scn .node.chest.lock .face>svg{opacity:1;filter:grayscale(1) contrast(.38) brightness(1.55)}:root[data-theme=dark] .scn .node.chest.lock .face>svg{filter:grayscale(1) contrast(.6) brightness(.62)}
+/* Dolap: beyaz ürünler beyaz kartta kaybolmasın */
+.item[data-v]>svg{filter:drop-shadow(0 .06rem .09rem #36205a80)}.item[data-v=none]>svg{filter:none!important}
+.cheer{gap:2rem}
