@@ -59,8 +59,13 @@ const MISHEARD = {
   bus:['boss','bass','buss'], car:['cars','kar','card'], zoo:['soo','sue','zu'], hat:['hot','hut','hats'],
   coat:['code','cot','goat','coats'], tree:['three','tea','tri'], rain:['ray','rein','ran'], fish:['fist','fresh','fishes'],
 };
+// Öğretilen kelimeler birbirinin yerine geçmez: "mother" beklenirken "father", "yellow" beklenirken "blue" yakın sayılmaz.
+// Kulak yalnızca verilen listeden söz duyar; listedeki başka bir ders kelimesini duyduysa çocuk onu söylemiştir. Tekil/çoğul farkı hoş görülür.
+const TAUGHT = new Set(Object.keys(WORDS).map(soundWords).filter(w => w.length === 1).map(w => w[0]));
+const otherWord = (want, said) => want !== said && TAUGHT.has(said) && want + 's' !== said && said + 's' !== want;
 function closeWord(want,said){
   if(want===said)return true;
+  if(otherWord(want,said))return false;
   if(MISHEARD[want]?.includes(said))return true;
   const plain=w=>w.replace(/'/g,'');
   if(plain(want)===plain(said))return true;
@@ -105,6 +110,8 @@ function fitScore(expected,got){
   if(expected.some((w,i)=>!hit[i]&&STRICT_WORDS.has(w.replace(/'/g,''))))return 0;
   const allowed=expected.length>=4?Math.floor(expected.length/4):0;
   if(missed>allowed||inside>missed||odd>missed)return 0;
+  // Uzun cümlede bir sözcük kaçabilir; ama yerine başka bir ders kelimesi söylendiyse anlam değişmiştir ("My FATHER is in the kitchen")
+  if(missed&&got.some(g=>!expected.includes(g)&&expected.some((w,i)=>!hit[i]&&TAUGHT.has(w)&&otherWord(w,g))))return 0;
   return 1+exact/expected.length-extraWords*.01;
 }
 /** Söylenenlerden biri hedefe uyuyor mu? */

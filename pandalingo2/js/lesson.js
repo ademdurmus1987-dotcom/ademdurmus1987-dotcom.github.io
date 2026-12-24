@@ -96,7 +96,7 @@ const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resm
 
 class Lesson {
   constructor({ steps, title, unit, onEnd, reward = 15, noSpeak = false }) {
-    Object.assign(this, { title, unit, onEnd, reward }); this.canSpeak = Store.d.set.speak && !noSpeak && !!(Mic.SR || Mic.canRecord);
+    Object.assign(this, { title, unit, onEnd, reward }); this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
     this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = 0; this.t0 = Store.clock(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set();
     this.el = h(`<section class="lesson"><header><button class="ghost" data-x aria-label="Dersten çık">${ICON.x}</button><div class="barwrap"><b class="streak"></b><div class="bar" role="progressbar" aria-label="Ders ilerlemesi" aria-valuemin="0" aria-valuemax="100"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${Store.d.bamboo}</b></div></header><main></main><footer><div class="panel"><svg class="crest" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><g>${[14, 58, 104, 148, 196, 240, 290, 334, 380].map((x, i) => `<path style="--i:${i}" d="M${x} 44 Q${x - 26} ${16 - (i % 3) * 7} ${x + (i % 2 ? 14 : -10)} ${2 + (i % 3) * 5} Q${x + 28} 20 ${x} 44Z"/>`).join('')}</g></svg><div class="msg" aria-live="polite"></div></div><button class="btn go" data-go disabled>KONTROL ET</button></footer></section>`);
     $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
@@ -241,9 +241,10 @@ const Step = {
     const soft = (head, off, miss) => { if (off) L.canSpeak = false; L.result({ soft: true, head, tr: s.tr, miss }); };
     mic.onclick = async () => {
       if (L.locked) return; if (busy) return Mic.stop(); busy = true; again.hidden = true; Sound.stop(); await wait(30); mic.classList.add('on'); hint.textContent = 'Seni dinliyorum…'; L.rig.play('listen'); await wait(170);
-      const paint = all => { const ok = heardWords(all, s.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.hear(s.en, { onLevel: level, onPartial: paint, onStage: stage }); if (gone()) return;
+      const paint = all => { const ok = heardWords(all, s.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.hear(s.en, { onLevel: level, onStage: stage }); if (gone()) return;
       if (r.again) return idle('Kulaklarım hazır! Dokun ve söyle');
       if (r.error === 'not-allowed') return soft('Mikrofon kapalı. İzin verince konuşabiliriz.', true);
+      if (r.error === 'wait') return soft('Kulaklarım daha hazır değil. Şimdilik geçelim, sonra yine konuşuruz.', true);
       if (r.error === 'none') return soft('Bu cihazda seni duyamıyorum. Sen yine de yüksek sesle söyle!', true);
       if (r.ok || isMatch(r.heard, s.en)) { sc.classList.remove('mask'); words.forEach(w => { w.classList.add('heard'); w.classList.remove('miss'); }); mic.classList.remove('on', 'live', 'wait'); hint.textContent = ''; $('.bubble', sc).classList.add('good'); return L.result({ ok: true, head: tries ? 'İşte bu! Şimdi oldu!' : 'Çok güzel söyledin!', tr: s.tr }); }
       if (!r.heard.length && !Mic.last) { if (r.stopped) return idle('Dokun ve söyle'); if (++tries >= 4) return soft('Olsun, sonra yine deneriz.'); return idle('Duyamadım. Biraz daha yüksek söyle'); }

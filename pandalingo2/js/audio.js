@@ -68,7 +68,7 @@ const Ears = {
     if (this.job) return this.job; this.state = 'loading';
     return this.job = (async () => {
       if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; return true;
+      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; if (Store.d.ears !== this.FILE) { Store.d.ears = this.FILE; Store.save(); } return true;
     })().catch(() => { this.state = 'fail'; this.job = null; return false; });
   },
   plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
@@ -91,31 +91,19 @@ const Ears = {
   },
 };
 
-/* Mikrofon: önce Panda'nın kulağı; o hazır değilse tarayıcının tanıma hizmeti. Duyup duymadığımızı asla uydurmayız. */
+/* Mikrofon: yalnızca Panda'nın kulağı dinler. Tarayıcının tanıma hizmeti KULLANILMAZ, çünkü çocuğun sesini internete gönderebilir.
+   Kulak hazır değilse beklenir; hazırlanamazsa soru geçilir. Duyup duymadığımızı asla uydurmayız. */
 const Mic = {
-  SR: window.SpeechRecognition || window.webkitSpeechRecognition, srBad: false, cur: null, last: null, why: '',
+  cur: null, last: null,
   get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly); },
-  /** Ders açılınca çağrılır: kulakları arka planda hazırla (mobil veride yalnızca başka yol yoksa) */
-  warm() { const c = navigator.connection; if (this.canRecord && (this.srBad || !this.SR || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
+  /** Ders açılınca çağrılır: kulakları arka planda hazırla. Mobil veride ilk indirme ancak çocuk mikrofona dokununca başlar; daha önce indiyse telefondan açılır */
+  warm() { const c = navigator.connection; if (this.canRecord && (Store.d.ears === Ears.FILE || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
   session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
-  /** → { ok, heard } | { error } | { again:true } (yol değişti, bir daha dokunulmalı) */
-  async hear(text, { onLevel, onPartial, onStage }) {
-    if (Ears.state !== 'ready' && this.SR && !this.srBad) {
-      const r = await this.listen(text, onPartial); if (!r.error && !r.heard.length && !r.stopped && this.canRecord) { this.srBad = true; this.why = 'sessiz'; Ears.load(); } if (!r.error || r.error === 'no-speech' || r.error === 'aborted' || r.error === 'not-allowed') return r;
-      this.srBad = true; this.why = r.error; if (!this.canRecord) return { error: 'none' };
-    }
+  /** → { ok, heard } | { error: 'none' | 'not-allowed' | 'wait' } | { again:true } (kulak yeni hazırlandı, bir daha dokunulmalı) */
+  async hear(text, { onLevel, onStage }) {
     if (!this.canRecord) return { error: 'none' };
-    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 45000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'none' }; }
+    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
     const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen')); if (c.error) return c; if (!c.spoke) return { heard: [], stopped: c.stopped }; this.last = c; onStage('think'); return Ears.check(c.pcm, c.rate, text);
-  },
-  listen(text, onPartial) {
-    return new Promise(ok => {
-      this.session('play-and-record'); const r = new this.SR(); let all = [], done = false, tm; const fin = x => { if (done) return; done = true; clearTimeout(tm); this.cur = null; r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (_) {} this.session('playback'); if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume(); ok(x); };
-      r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false; this.cur = { stop: () => fin({ heard: all, stopped: true }) };
-      r.onresult = e => { for (const res of e.results) for (const a of res) if (a.transcript.trim() && !all.includes(a.transcript)) all.push(a.transcript); onPartial && onPartial(all); if (isMatch(all, text)) return fin({ heard: all, ok: true }); if (e.results[e.results.length - 1].isFinal) fin({ heard: all }); };
-      r.onerror = e => fin({ heard: all, error: e.error === 'service-not-allowed' ? 'service' : e.error }); r.onend = () => setTimeout(() => fin({ heard: all }), 120); tm = setTimeout(() => fin({ heard: all }), 9000);
-      try { r.start(); } catch (e) { fin({ heard: [], error: 'start' }); }
-    });
   },
   /** Mikrofonu dinler; çocuk susunca kendiliğinden biter */
   async capture(onLevel, ms, onOpen) {
