@@ -37,7 +37,7 @@ const lineTr = en => LINES.get(en)?.[0][1] || UNITS.flatMap(u => u.lessons).flat
 /* ---------- Kayıttan özet ---------- */
 const Report = {
   /** k: 0 bu hafta, -1 geçen hafta. Hafta pazartesi başlar. */
-  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok'), no: sum('no'), secs: sum('secs'), part: days.some(x => x.l && x.secs == null) }; },
+  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok') - sum('rok'), no: sum('no') - sum('rno'), /* rok/rno: ders sonunda yeniden sorulanlar, ilk deneme sayılmaz */ secs: sum('secs'), part: days.some(x => x.l && x.secs == null) }; },
   /** 'good' iyi biliyor, 'mid' pekişiyor, 'hard' zorlanıyor: yakın zamanda yanıldı ve henüz toparlamadı ya da söylerken anlaşılamadı */
   level(x) { const s = x.s?.say || [0, 0]; return (x.no && x.b < 3) || (s[1] > 1 && s[1] > s[0]) ? 'hard' : x.b > 3 ? 'good' : 'mid'; },
   words() { const r = { good: [], mid: [], hard: [] }; Object.keys(D.w).filter(w => WORDS[w]).forEach(w => r[this.level(D.w[w])].push(w)); const p = w => { const x = D.w[w]; return x.no * 2 + (x.s?.say?.[1] || 0) + (x.h || 0) * .3 - x.ok * .4; }; r.hard.sort((a, b) => p(b) - p(a) || D.w[b].t - D.w[a].t); return r; },
@@ -94,7 +94,7 @@ const VIEW = {
     return `<h3>Günde kaç yeni ders?</h3><div class="seg" role="group" aria-label="Günde kaç yeni ders">${[[2, '2'], [3, '3'], [5, '5'], [0, 'Sınırsız']].map(([k, t]) => `<button data-day="${k}" aria-pressed="${D.set.daily === k}" aria-selected="${D.set.daily === k}">${t}</button>`).join('')}</div><p class="sub kck">Sınır dolunca Panda tekrar oynamayı önerir. Bitirilen dersler her zaman açıktır.</p>
       <h3>Oyun</h3><div class="setrow">${setSound()}${setRow('speak', 'Konuşma alıştırmaları', 'Mikrofon gerekir')}${setRow('unlock', 'Bütün dersleri aç', 'Okulda işlenen konuya atlamak için')}</div><h3>Görünüm</h3>${setTheme()}
       <h3>MEB 2. sınıf temaları</h3>${UNITS.map(u => { const n = NODES.get(u), y = Math.floor(n.filter(isDone).length / n.length * 100); return `<div class="tema hue-${u.hue}"><span>${esc(u.tr)}</span><div class="bar"><i style="width:${y}%"></i></div><em>%${y}</em></div>`; }).join('')}
-      <p class="fine">Bilgiler yalnızca bu cihazda durur, hiçbir yere gönderilmez. Telefon ve tablet ayrı ayrı sayar. Konuşmayı Panda’nın kulağı cihazın içinde dinler; bunun için bir kez 32 MB indirilir. İndirme bitene kadar tarayıcının konuşma tanıma hizmeti kullanılabilir.</p><button class="link coral-t" data-reset>İlerlemeyi sıfırla</button>`;
+      <p class="fine">Bilgiler yalnızca bu cihazda durur, hiçbir yere gönderilmez. Telefon ve tablet ayrı ayrı sayar. Konuşmayı Panda’nın kulağı cihazın içinde dinler, çocuğunuzun sesi hiçbir yere gönderilmez. Bunun için bir kez 32 MB indirilir. İndirme bitene kadar konuşma soruları bekler ya da geçilir.</p><button class="link coral-t" data-reset>İlerlemeyi sıfırla</button>`;
   },
 };
 /** Zorlandığı kelime ve cümlelerle kısa tekrar; dörtten az kelime varsa sırası gelenlerle tamamlanır */

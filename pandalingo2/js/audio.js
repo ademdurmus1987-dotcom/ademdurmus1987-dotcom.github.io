@@ -68,15 +68,24 @@ const Ears = {
     if (this.job) return this.job; this.state = 'loading';
     return this.job = (async () => {
       if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; return true;
+      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; if (Store.d.ears !== this.FILE) { Store.d.ears = this.FILE; Store.save(); } return true;
     })().catch(() => { this.state = 'fail'; this.job = null; return false; });
   },
   plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
   ALIAS: {},
-  RIVAL: { hot: 'cold', cold: 'hot' }, // karışırsa anlam tersine döner: rakibi hep dinlenir
+  /** beklenen → rakipleri. Sesi yakın olduğu için "uzak" listesine girmeyen ama ayırt edilmesi gereken ders kelimeleri; bunlar da dinlenir ki "father" denince "mother" sanılmasın.
+      Elle ekleme: her çift kayıtlarla ve Türkçe aksanlı sesle ölçüldü, doğru söyleneni reddettirenler (three/tree gibi) bilerek dışarıda. Değişince tools/test/rakip.cjs çalıştırılır. */
+  RIVAL: Object.fromEntries(`arm:gym ear car park|baby:boy bag paw|bag:boy book ear leg hat sad baby bed cat dog paw beak egg car bus bike|beak:bag book desk ear head big bed pear tea bread meat bike|bed:boy red ten leg head body big pet beak potato tea bread bus|bedroom:bathroom|big:boy hi book six leg bed dog bird egg bus bike|bike:fine bag book blue five nine big kite cake bird beak|bird:girl board tired big bed bread bike|blue:glue bus bike|board:bird bread|body:boy book baby bed pet potato|book:boy look door foot body big beak bike zoo|boy:bag book body hot baby big bed dog paw bus zoo|bread:board bed beak|brother:mother|bus:boy blue big sun|cake:name face cat car bike|car:bag chair ear arm hair hat coat scarf sad cake cat paw pear cherry park|cat:bag coat sad hot kite cake pet meat car|chair:hair cherry car|cherry:car|close:nose glasses|cloud:close cold|coat:foot hat hot cold kite cat meat car|cold:hot coat cloud|crayon:green|desk:dress beak|dog:boy bag door leg touch hot big egg zoo|door:look three four foot zoo tree|ear:bag eye arm head hair hat sad cat paw beak pear tea egg meat car park|egg:bag eye ear leg big dog|eleven:seven|eye:gym one ear egg|face:name fine five cake|father:mother water|fifteen:sixteen|fine:pink one five nine face kite fish bike|fish:fine five|five:nine face kite fish bike|foot:book look door four coat hot robot zoo|four:door foot|garden:green|gift:girl|girl:gift bird|glasses:close|grandfather:grandmother|grandmother:grandfather|green:garden crayon tree|gym:eye arm|hair:hi chair hand hat car|hand:head hair hat sad|hat:hi bag ear hand coat sad cat meat car|head:red ear hand hat sad bed beak pear tea bread meat|hello:yellow|hi:six hair hat hot big|hot:cold boy hi foot coat short cat dog pet zoo|house:nose|hungry:angry|kite:fine five nine coat cat bike|lamp:name|leg:bag red look ten big bed dog pet tea egg|lion:look|listen:sister|look:door foot leg lion zoo|meat:ear mouth head hat coat cat pet beak pear tea|milk:pink|monday:sunday monkey|monkey:monday|mother:father brother|mouth:touch meat|name:nine nose face cake lamp|nine:name fine pink one five nose kite bike|nose:name close one nine house|one:fine open eye nose|open:one ten pet|park:pink ear arm paw pear car|paw:boy bag ear hat sad baby cat pet pear car park|pear:ear head pet beak tea meat car park|pet:red open ten leg body hat hot bed cat paw potato tea meat|pink:fine nine milk park|potato:body bed pet tomato|purple:puzzle turtle|rabbit:robot|red:ten leg head sad tired bed pet tea bread tree|robot:foot rabbit|sad:bag red six ear hand hat bed cat paw car sun|scarf:car|seven:eleven|shoes:short zoo|short:shoes hot|sister:listen|six:hi sun|small:tall|socks:six|sun:six ten sad bus|sunday:monday|table:tablet tall tail|tablet:table|tail:hair tall train table|tall:small table tail|tea:red ten ear leg head bed pet beak pear meat tree|ten:red open two leg bed pet tea sun tree|three:door tired|thursday:thirsty|tired:red three bird tree|tomato:potato|touch:mouth|train:tail|tree:red green door ten tired|tuesday:thursday|turtle:purple|two:ten tea zoo|water:father|yellow:hello|zoo:boy book look door two foot shoes hot dog`.split('|').map(x => x.split(':')).map(([k, v]) => [k, v.split(' ')])),
+  /** Çeldirici de yapılmayanlar: Türkçe ağızda doğru söylenen "mouth" ("maut") "mother" diye duyuluyor */
+  KARISIR: { mouth: ['mother'], tree: ['meat'] },
+  /** Aynı kalıptaki öteki cümlelerin o yere gelen kelimeleri: "This is my bag" beklenirken "nose", "desk", "hand" de dinlenir. Yoksa kulak duymadığı kelimeyi beklenene benzetir */
+  slot(p) {
+    const T = p.split(' '); this.lines ||= [...new Set(UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(s => this.plain(s[0])))))].map(x => x.split(' ')); if (T.length < 2) return [];
+    return [...new Set(this.lines.filter(x => x.length === T.length).flatMap(x => { const d = x.filter((w, i) => w !== T[i]); return d.length === 1 ? d : []; }))];
+  },
   grammar(text) {
-    const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
-    return [...(this.ALIAS[p] || [p]), ...(one.length > 1 ? new Set(one) : []), ...one.map(w => this.RIVAL[w]).filter(w => w && !far.includes(w)), ...far, '[unk]'];
+    const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => this.KARISIR[o]?.includes(x)) && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
+    return [...(this.ALIAS[p] || [p]), ...(one.length > 1 ? new Set(one) : []), ...[...new Set([...this.slot(p), ...one.flatMap(w => this.RIVAL[w] || this.RIVAL[w.replace(/s$/, '')] || [])])].filter(w => !far.includes(w) && !one.includes(w)), ...far, '[unk]'];
   },
   run(pcm, grammar) { // tek geçiş
     return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
@@ -91,46 +100,37 @@ const Ears = {
   },
 };
 
-/* Mikrofon: önce Panda'nın kulağı; o hazır değilse tarayıcının tanıma hizmeti. Duyup duymadığımızı asla uydurmayız. */
+/* Mikrofon: yalnızca Panda'nın kulağı dinler. Tarayıcının tanıma hizmeti KULLANILMAZ, çünkü çocuğun sesini internete gönderebilir.
+   Kulak hazır değilse beklenir; hazırlanamazsa soru geçilir. Duyup duymadığımızı asla uydurmayız. */
 const Mic = {
-  SR: window.SpeechRecognition || window.webkitSpeechRecognition, srBad: false, cur: null, last: null, why: '',
+  cur: null, last: null, n: 0, // n: her durdurmada artar; mikrofon açılırken durdurulduysa açılır açılmaz kapanır
   get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly); },
-  /** Ders açılınca çağrılır: kulakları arka planda hazırla (mobil veride yalnızca başka yol yoksa) */
-  warm() { const c = navigator.connection; if (this.canRecord && (this.srBad || !this.SR || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
+  /** Ders açılınca çağrılır: kulakları arka planda hazırla. Mobil veride ilk indirme ancak çocuk mikrofona dokununca başlar; daha önce indiyse telefondan açılır */
+  warm() { const c = navigator.connection; if (this.canRecord && (Store.d.ears === Ears.FILE || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
   session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
-  /** → { ok, heard } | { error } | { again:true } (yol değişti, bir daha dokunulmalı) */
-  async hear(text, { onLevel, onPartial, onStage }) {
-    if (Ears.state !== 'ready' && this.SR && !this.srBad) {
-      const r = await this.listen(text, onPartial); if (!r.error && !r.heard.length && !r.stopped && this.canRecord) { this.srBad = true; this.why = 'sessiz'; Ears.load(); } if (!r.error || r.error === 'no-speech' || r.error === 'aborted' || r.error === 'not-allowed') return r;
-      this.srBad = true; this.why = r.error; if (!this.canRecord) return { error: 'none' };
-    }
+  /** → { ok, heard } | { error: 'none' | 'not-allowed' | 'wait' } | { again:true } (kulak yeni hazırlandı, bir daha dokunulmalı) */
+  async hear(text, { onLevel, onStage }) {
     if (!this.canRecord) return { error: 'none' };
-    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 45000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'none' }; }
+    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
     const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen')); if (c.error) return c; if (!c.spoke) return { heard: [], stopped: c.stopped }; this.last = c; onStage('think'); return Ears.check(c.pcm, c.rate, text);
-  },
-  listen(text, onPartial) {
-    return new Promise(ok => {
-      this.session('play-and-record'); const r = new this.SR(); let all = [], done = false, tm; const fin = x => { if (done) return; done = true; clearTimeout(tm); this.cur = null; r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (_) {} this.session('playback'); if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume(); ok(x); };
-      r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false; this.cur = { stop: () => fin({ heard: all, stopped: true }) };
-      r.onresult = e => { for (const res of e.results) for (const a of res) if (a.transcript.trim() && !all.includes(a.transcript)) all.push(a.transcript); onPartial && onPartial(all); if (isMatch(all, text)) return fin({ heard: all, ok: true }); if (e.results[e.results.length - 1].isFinal) fin({ heard: all }); };
-      r.onerror = e => fin({ heard: all, error: e.error === 'service-not-allowed' ? 'service' : e.error }); r.onend = () => setTimeout(() => fin({ heard: all }), 120); tm = setTimeout(() => fin({ heard: all }), 9000);
-      try { r.start(); } catch (e) { fin({ heard: [], error: 'start' }); }
-    });
   },
   /** Mikrofonu dinler; çocuk susunca kendiliğinden biter */
   async capture(onLevel, ms, onOpen) {
-    this.session('play-and-record'); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, // yankı giderme Android'i arama moduna geçirip bütün sesleri kısar
+    const no = this.n; this.session('play-and-record'); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, // yankı giderme Android'i arama moduna geçirip bütün sesleri kısar
       autoGainControl: true, channelCount: 1 } }); } catch (e) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; }
-    const ctx = Sound.ctx; if (ctx.state !== 'running') await ctx.resume().catch(() => {}); onOpen && onOpen();
+    // İzin penceresi açıkken çocuk dersten çıkmış ya da uygulama arkaya atılmış olabilir
+    const late = () => { if (this.n === no) return false; st.getTracks().forEach(t => t.stop()); this.session('playback'); return true; }; if (late()) return { stopped: true };
+    const ctx = Sound.ctx; if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(1500)]); if (late()) return { stopped: true }; onOpen && onOpen();
     return new Promise(ok => {
       const src = ctx.createMediaStreamSource(st), sp = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; const parts = []; let n = 0, spoke = 0, quiet = 0, floor = .012, done = false; const rate = ctx.sampleRate;
-      const end = stopped => { if (done) return; done = true; clearTimeout(tm); this.cur = null; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); st.getTracks().forEach(t => t.stop()); this.session('playback'); const pcm = new Float32Array(n); let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; } ok({ pcm, rate, spoke: spoke > 160, stopped }); };
+      const end = (stopped, drop) => { if (done) return; done = true; clearTimeout(tm); this.cur = null; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); st.getTracks().forEach(t => t.stop()); this.session('playback'); const pcm = new Float32Array(n); let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; } ok({ pcm, rate, spoke: !drop && spoke > 160, stopped }); };
       sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); parts.push(d); n += d.length; let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); const dt = d.length / rate * 1000; onLevel && onLevel(Math.min(1, r * 8)); if (n / rate < .25) { floor = Math.min(.03, Math.max(.004, r)); return; }
         if (r > Math.max(.011, floor * 2.4)) { spoke += dt; quiet = 0; } else { quiet += dt; floor = floor * .96 + r * .04; } if (spoke > 160 && quiet > 850) end(); };
-      src.connect(sp); sp.connect(z); z.connect(ctx.destination); this.cur = { stop: () => end(true) }; const tm = setTimeout(end, ms + 1500);
+      src.connect(sp); sp.connect(z); z.connect(ctx.destination); this.cur = { stop: drop => end(true, drop) }; const tm = setTimeout(end, ms + 1500);
     });
   },
   /** Çocuk son söylediğini dinler */
   replay() { const c = this.last; if (!c) return Promise.resolve(); Sound.stop(); const b = Sound.ctx.createBuffer(1, c.pcm.length, c.rate), s = Sound.ctx.createBufferSource(), g = Sound.ctx.createGain(); let m = 0; for (const v of c.pcm) m = Math.max(m, Math.abs(v)); g.gain.value = m ? Math.min(8, .7 / m) : 1; b.copyToChannel(c.pcm, 0); s.buffer = b; s.connect(g); g.connect(Sound.ctx.destination); return new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, b.duration * 1000 + 300); }); },
-  stop() { this.cur && this.cur.stop(); },
+  /** drop: dersten çıkıldı ya da uygulama arkaya atıldı; yarım kalan söz sınanmaz, deneme sayılmaz */
+  stop(drop) { this.n++; this.cur && this.cur.stop(drop); },
 };
