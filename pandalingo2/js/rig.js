@@ -58,13 +58,13 @@ const Rig = (() => {
   };
   /* --- SVG kurulumu ------------------------------------------------------- */
   function build(kind, o) {
-    const k = SKIN[kind], id = 'r' + ++uid, foot = k.foot || k.limb, top = k.shirt || k.torso;
+    const back = Rig.BACKS?.[o.back] || ['', ''], pat = Rig.SCARFS?.[o.scarf], k = SKIN[kind], id = 'r' + ++uid, foot = k.foot || k.limb, top = k.shirt || k.torso;
     const tube = (c, w, at) => `<path ${at} stroke="${Clay.lo(c)}" stroke-width="${w}" fill="none" stroke-linecap="round"/><path ${at} transform="translate(${-w * .07} ${-w * .06})" stroke="${c}" stroke-width="${w * .8}" fill="none" stroke-linecap="round"/><path ${at} transform="translate(${-w * .17} ${-w * .12})" stroke="${Clay.hi(c)}" stroke-width="${w * .3}" opacity=".55" fill="none" stroke-linecap="round"/>`;
     const eye = s => `<g data-eye="${s}" transform="translate(${s * k.eyeX} ${k.eyeY})"><g data-open><clipPath id="${id}e${s}"><ellipse rx="${k.er}" ry="${k.er * 1.14}"/></clipPath><g clip-path="url(#${id}e${s})"><ellipse rx="${k.er}" ry="${k.er * 1.14}" fill="#fff"/><g data-pupil><circle r="${k.er * .66}" fill="${INK}"/><circle r="${k.er * .23}" cx="${k.er * .24}" cy="${-k.er * .26}" fill="#fff"/><circle r="${k.er * .1}" cx="${-k.er * .22}" cy="${k.er * .24}" fill="#fff" opacity=".8"/></g><rect data-lid x="-20" y="-46" width="40" height="32" fill="${k.lid}"/><rect data-low x="-20" y="14" width="40" height="30" rx="14" fill="${k.lid}"/></g></g><path data-arc fill="none" stroke="${k.arc}" stroke-width="4.6" stroke-linecap="round"/></g>`;
     const brow = s => `<path data-brow="${s}" d="M-8 0 Q0 -5 8 0" stroke="${kind === 'panda' ? '#8d8199' : INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
     const arm = s => `<g data-arm="${s}">${tube(k.shirt || k.limb, 22, 'data-limb')}<g data-hand><circle r="12.5" fill="${k.hand || k.limb}"/><path data-thumb d="M-4 -6 Q-6 -24 2 -25 Q9 -24 7 -6Z" fill="${k.hand || k.limb}" stroke="#000" stroke-opacity=".12" stroke-width="1.5"/>${kind === 'panda' ? `<g data-pad fill="#ff9db0" opacity=".9"><ellipse cy="2" rx="5.4" ry="4.4"/><circle cx="-5.5" cy="-4.5" r="2.1"/><circle cy="-6.8" r="2.1"/><circle cx="5.5" cy="-4.5" r="2.1"/></g>` : ''}</g></g>`;
     return Clay.paint(`<svg viewBox="-110 -14 220 276" class="rig rig-${kind}" aria-hidden="true"><ellipse data-shadow cx="0" cy="251" rx="58" ry="9" fill="#000" opacity=".2"/>
-<g data-root><g data-tailg transform="translate(26 222)">${k.tail || ''}</g>
+<g data-root><g data-back>${back[0]}</g><g data-tailg transform="translate(26 222)">${k.tail || ''}</g>
 <g data-leg="-1">${tube(k.limb, 27, 'd="M-22 205 V238"')}<ellipse cx="-26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g><g data-leg="1">${tube(k.limb, 27, 'd="M22 205 V238"')}<ellipse cx="26" cy="243" rx="21" ry="10.5" fill="${foot}"/></g>
 <g data-torso>${k.shell ? `<g transform="translate(0 226)">${k.shell}</g>` : ''}
 <clipPath id="${id}t"><path data-tp d="M0 130 C36 130 46 156 50 184 C54 214 36 228 0 228 C-36 228 -54 214 -50 184 C-46 156 -36 130 0 130Z"/></clipPath>
@@ -77,7 +77,7 @@ ${k.glasses && !o.specs ? `<g fill="#fff" fill-opacity=".12" stroke="${k.glasses
 ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${k.noseW * .8} 19 0 20 Q${-k.noseW * .8} 19 ${-k.noseW} 11Z" fill="${k.nose}"/><ellipse cx="-2" cy="12" rx="2.6" ry="1.4" fill="#fff" opacity=".6"/>` : ''}
 <g data-mouth transform="translate(0 25)"><path data-mline fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><clipPath id="${id}m"><path data-mclip/></clipPath><path data-mfill fill="#7a1f3d"/><g clip-path="url(#${id}m)"><ellipse data-tongue rx="11" ry="9" fill="#ff7088"/><rect data-teeth x="${k.teeth ? -6 : -15}" y="-4" width="${k.teeth ? 12 : 30}" height="${k.teeth ? 9 : 7}" rx="2" fill="#fff"/></g></g>
 <g data-specs>${SPECS[o.specs] || ''}</g></g><g data-top>${o.hat ? HATS[o.hat] || '' : k.top}</g></g>
-<g transform="translate(0 134)">${k.wear()}</g>${arm(-1)}${arm(1)}</g></g></svg>`, id);
+<g>${back[1]}</g><g transform="translate(0 134)">${k.wear()}</g>${arm(-1)}${arm(1)}</g></g></svg>`, id).replace('<defs>', `<defs>${pat ? Rig.weave(pat, id + 's') : ''}`).replace(/var\(--scarf,#16b8a6\)/g, pat ? `url(#${id}s)` : 'var(--scarf,#16b8a6)');
   }
   /* --- Hareket tarifleri: t saniye → hedef değerler ------------------------ */
   // aL/aR omuz, eL/eR dirsek (derece; 0 = aşağı, + = dışa/yukarı)
@@ -108,9 +108,9 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
       this.dress(o); live.add(this); if (live.size === 1) requestAnimationFrame(loop);
     }
     dress(o = {}) {
-      this.el.innerHTML = build(this.kind, { hat: o.hat && o.hat !== 'none' ? o.hat : '', specs: o.specs && o.specs !== 'none' ? o.specs : '' }); if (o.scarf) this.el.style.setProperty('--scarf', o.scarf);
+      this.el.innerHTML = build(this.kind, { hat: o.hat && o.hat !== 'none' ? o.hat : '', specs: o.specs && o.specs !== 'none' ? o.specs : '', back: o.back, scarf: o.scarf }); if (o.scarf && o.scarf[0] === '#') this.el.style.setProperty('--scarf', o.scarf);
       const q = s => this.el.querySelector(s), k = this.n = {};
-      for (const x of ['root', 'torso', 'head', 'face', 'shadow', 'mline', 'mfill', 'mclip', 'tongue', 'teeth', 'tailg', 'cheeks', 'tail2', 'mouth']) k[x] = q(`[data-${x}]`);
+      for (const x of ['root', 'torso', 'back', 'head', 'face', 'shadow', 'mline', 'mfill', 'mclip', 'tongue', 'teeth', 'tailg', 'cheeks', 'tail2', 'mouth']) k[x] = q(`[data-${x}]`);
       for (const s of [-1, 1]) { const e = q(`[data-eye="${s}"]`), a = q(`[data-arm="${s}"]`); k[s] = { open: e.querySelector('[data-open]'), pupil: e.querySelector('[data-pupil]'), lid: e.querySelector('[data-lid]'), low: e.querySelector('[data-low]'), arc: e.querySelector('[data-arc]'), brow: q(`[data-brow="${s}"]`), limb: a.querySelectorAll('[data-limb]'), hand: a.querySelector('[data-hand]'), thumb: a.querySelector('[data-thumb]'), pad: a.querySelector('[data-pad]'), ears: q(`[data-ears="${s}"]`), leg: q(`[data-leg="${s}"]`) }; }
       this.draw();
     }
@@ -136,7 +136,7 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
       const p = this.p, n = this.n, k = this.k, f = x => x.toFixed(2);
       n.root.setAttribute('transform', `translate(0 ${f(250 - p.hop)}) scale(${f(2 - p.sq)} ${f(p.sq)}) translate(0 -250)`);
       n.shadow.setAttribute('rx', f(58 - p.hop * .7)); n.shadow.setAttribute('opacity', f(Math.max(.05, .2 - p.hop * .003)));
-      n.torso.setAttribute('transform', `rotate(${f(p.lean)} 0 236)`); n.tailg.setAttribute('transform', `translate(26 222) rotate(${f(p.tail)})`);
+      n.torso.setAttribute('transform', `rotate(${f(p.lean)} 0 236)`); n.back.setAttribute('transform', `rotate(${f(p.lean)} 0 236)`); n.tailg.setAttribute('transform', `translate(26 222) rotate(${f(p.tail)})`);
       n.head.setAttribute('transform', `translate(${f(p.hx)} ${f(86 + p.hy)}) rotate(${f(p.hr)} 0 44)`);
       n.face.setAttribute('transform', `translate(${f(p.lx * 3)} ${f(p.ly * 2)})`); n.cheeks.setAttribute('opacity', f(Math.max(0, Math.min(1, p.cheek))));
       if (n.tail2) n.tail2.setAttribute('transform', `translate(-24 18) rotate(${f(-p.tail * .9 + p.lean - p.hop * .5)})`);
