@@ -37,7 +37,7 @@ const lineTr = en => LINES.get(en)?.[0][1] || UNITS.flatMap(u => u.lessons).flat
 /* ---------- Kayıttan özet ---------- */
 const Report = {
   /** k: 0 bu hafta, -1 geçen hafta. Hafta pazartesi başlar. */
-  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok'), no: sum('no'), secs: sum('secs'), part: days.some(x => x.l && x.secs == null) }; },
+  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok') - sum('rok'), no: sum('no') - sum('rno'), /* rok/rno: ders sonunda yeniden sorulanlar, ilk deneme sayılmaz */ secs: sum('secs'), part: days.some(x => x.l && x.secs == null) }; },
   /** 'good' iyi biliyor, 'mid' pekişiyor, 'hard' zorlanıyor: yakın zamanda yanıldı ve henüz toparlamadı ya da söylerken anlaşılamadı */
   level(x) { const s = x.s?.say || [0, 0]; return (x.no && x.b < 3) || (s[1] > 1 && s[1] > s[0]) ? 'hard' : x.b > 3 ? 'good' : 'mid'; },
   words() { const r = { good: [], mid: [], hard: [] }; Object.keys(D.w).filter(w => WORDS[w]).forEach(w => r[this.level(D.w[w])].push(w)); const p = w => { const x = D.w[w]; return x.no * 2 + (x.s?.say?.[1] || 0) + (x.h || 0) * .3 - x.ok * .4; }; r.hard.sort((a, b) => p(b) - p(a) || D.w[b].t - D.w[a].t); return r; },

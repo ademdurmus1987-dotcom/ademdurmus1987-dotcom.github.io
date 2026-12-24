@@ -13,7 +13,7 @@ const Press = { b: null, a: null, t: 0,
 addEventListener('pointerdown', e => { Sound.boot(); const b = e.target.closest('button'); if (!b || b.disabled) return; sfx('lift'); Haptic('tap'); Press.down(b); }, { capture: true, passive: true });
 for (const x of ['pointerup', 'pointercancel', 'blur']) addEventListener(x, () => Press.up(), { capture: true, passive: true });
 addEventListener('keydown', () => Sound.boot(), { capture: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.stop(); Mic.stop(); } else if (Sound.ctx) Sound.ctx.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.stop(); Mic.stop(true); } else if (Sound.ctx) Sound.ctx.resume(); });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 
 /* Alttan açılan pencere */

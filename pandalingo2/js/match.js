@@ -62,7 +62,10 @@ const MISHEARD = {
 // Öğretilen kelimeler birbirinin yerine geçmez: "mother" beklenirken "father", "yellow" beklenirken "blue" yakın sayılmaz.
 // Kulak yalnızca verilen listeden söz duyar; listedeki başka bir ders kelimesini duyduysa çocuk onu söylemiştir. Tekil/çoğul farkı hoş görülür.
 const TAUGHT = new Set(Object.keys(WORDS).map(soundWords).filter(w => w.length === 1).map(w => w[0]));
-const otherWord = (want, said) => want !== said && TAUGHT.has(said) && want + 's' !== said && said + 's' !== want;
+const taught = w => TAUGHT.has(w) || (w.endsWith('s') && TAUGHT.has(w.slice(0, -1))) || (w.endsWith('es') && TAUGHT.has(w.slice(0, -2))); // "books", "eyes" da öğretilen kelimedir
+const otherWord = (want, said) => want !== said && taught(said) && want + 's' !== said && said + 's' !== want;
+// Öğretilen kalıplar ve cümleler de birbirinin yerine geçmez ("It's raining" ≠ "It's snowing", "pink" ≠ "thank you")
+const LEARNED = new Set([...Object.keys(WORDS), ...UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(x => x[0])))].map(t => soundWords(t).join(' ')));
 function closeWord(want,said){
   if(want===said)return true;
   if(otherWord(want,said))return false;
@@ -110,14 +113,14 @@ function fitScore(expected,got){
   if(expected.some((w,i)=>!hit[i]&&STRICT_WORDS.has(w.replace(/'/g,''))))return 0;
   const allowed=expected.length>=4?Math.floor(expected.length/4):0;
   if(missed>allowed||inside>missed||odd>missed)return 0;
-  // Uzun cümlede bir sözcük kaçabilir; ama yerine başka bir ders kelimesi söylendiyse anlam değişmiştir ("My FATHER is in the kitchen")
-  if(missed&&got.some(g=>!expected.includes(g)&&expected.some((w,i)=>!hit[i]&&TAUGHT.has(w)&&otherWord(w,g))))return 0;
+  // Uzun cümlede küçük bir sözcük ("my", "the") kaçabilir; öğretilen kelime kaçamaz. Yoksa "This is my nose" da "This is my bag" yerine geçer
+  if(expected.some((w,i)=>!hit[i]&&taught(w)))return 0;
   return 1+exact/expected.length-extraWords*.01;
 }
 /** Söylenenlerden biri hedefe uyuyor mu? */
 function isMatch(transcripts, text) {
   const expected = soundWords(text), target = expected.join(' ');
-  return transcripts.some(t => { const got = soundWords(t); return !!got.length && (got.join(' ') === target || bare(got).join(' ') === bare(expected).join(' ') || fitScore(expected, got) > 0); });
+  return transcripts.some(t => { const got = soundWords(t); const g = got.join(' '); if (g !== target && LEARNED.has(g) && LEARNED.has(target) && g + 's' !== target && target + 's' !== g) return false; return !!got.length && (g === target || bare(got).join(' ') === bare(expected).join(' ') || fitScore(expected, got) > 0); });
 }
 /** Balondaki sözcüklerden hangileri duyuldu? (yeşile boyamak için) */
 function heardWords(transcripts, text) {
