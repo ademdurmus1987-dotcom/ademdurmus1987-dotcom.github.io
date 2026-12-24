@@ -3,9 +3,9 @@ const D = Store.d; let tab = 'path', rigs = [];
 const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } }; // manzaranın gündüzü ve gecesi ayrı çizilir
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
-/* iPad'de ana ekrandan açılınca sayfa, durum çubuğu kadar kısa bildirilir ve altta boşluk kalır; aradaki fark kadar uzat */
-const fit = () => { const S = [screen.width, screen.height].sort((a, b) => a - b), dik = innerHeight > innerWidth, w = dik ? S[0] : S[1], y = dik ? S[1] : S[0], gap = y - innerHeight, on = Mic.apple && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && innerWidth === w && gap > 0 && gap <= 60; document.documentElement.style.setProperty('--dip', (on ? gap : 0) + 'px'); };
-fit(); addEventListener('resize', fit);
+/* iPad'de ana ekrandan açılınca sayfa durum çubuğu kadar kısa kalır ve altta zaten boşluk olur; ana ekran çizgisi için bir de pay bırakma */
+const fit = () => { const S = [screen.width, screen.height].sort((a, b) => a - b), r = $('#fx').getBoundingClientRect(), dik = r.height > r.width, gap = (dik ? S[1] : S[0]) - r.height, on = Mic.apple && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && Math.round(r.width) === (dik ? S[0] : S[1]) && gap >= 16 && gap <= 60; if (on) document.documentElement.style.setProperty('--sb', '0px'); else document.documentElement.style.removeProperty('--sb'); };
+new ResizeObserver(fit).observe($('#fx')); fit();
 /* Dokunuş hissi: her düğme aynı sesi verir, titreşir; basınca küçülür, bırakınca yaylanarak büyür */
 const Press = { b: null, a: null, t: 0,
   down(b) { this.up(); if (calm.matches) return; this.b = b; this.t = performance.now(); this.k = b.offsetWidth > 200 ? .94 : .87; this.a = b.animate([{ scale: 1 }, { scale: this.k }], { duration: 80, easing: 'ease-out', fill: 'forwards' }); },

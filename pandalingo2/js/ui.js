@@ -56,9 +56,11 @@ function flatArt(code) {
 
 /* Parçacıklar: tek tuval, düşük maliyet */
 const FX = (() => {
-  let c, g, ps = [], stalks = [], raf = 0, last = 0, R = 1;
-  const size = () => { R = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * R; c.height = innerHeight * R; };
-  const init = () => { if (c) return; c = $('#fx'); g = c.getContext('2d'); size(); addEventListener('resize', size); };
+  let c, g, ps = [], stalks = [], raf = 0, last = 0, R = 1, W = 0, H = 0;
+  // Ölçü tuvalin kendi kutusundan alınır: iPad innerHeight'ı açılışta uzun, sonra haber vermeden kısa bildiriyor; öyle olunca en alt şerit silinmeden kalıyordu
+  const size = () => { const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (r === R && w === W && h === H) return; R = r; W = w; H = h; c.width = Math.round(W * R); c.height = Math.round(H * R); };
+  const wipe = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(R, 0, 0, R, 0, 0); };
+  const init = () => { if (!c) { c = $('#fx'); g = c.getContext('2d'); } size(); };
   const COL = ['#ff6b7d', '#ffc93d', '#2fd3a0', '#2ba7f0', '#a899ff', '#ff9d2e'];
   function shape(p) {
     g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.min(1, p.life * 2.2); g.fillStyle = p.c; const s = p.s;
@@ -69,24 +71,24 @@ const FX = (() => {
     g.restore();
   }
   function stalk(s) { // seri yapınca fışkıran bambu
-    const t = s.t, up = t < .28 ? (x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * (x - 1) * (x - 1))(t / .28) : t > 1.15 ? Math.max(0, 1 - (t - 1.15) / .3) : 1, H = s.h * up, seg = s.w * 3.6, y0 = innerHeight + 8;
+    const t = s.t, up = t < .28 ? (x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * (x - 1) * (x - 1))(t / .28) : t > 1.15 ? Math.max(0, 1 - (t - 1.15) / .3) : 1, L = s.h * up, seg = s.w * 3.6, y0 = H + 8;
     g.save(); g.translate(s.x, y0); g.rotate(s.a + Math.sin(t * 9) * .012 * (1 - Math.min(1, t)));
-    for (let y = 0; y < H; y += seg) { const q = Math.min(seg - 3, H - y); if (q < 4) break; g.fillStyle = s.c[0]; g.beginPath(); g.roundRect ? g.roundRect(-s.w / 2, -y - q, s.w, q, s.w * .28) : g.rect(-s.w / 2, -y - q, s.w, q); g.fill(); g.fillStyle = '#ffffff40'; g.fillRect(-s.w * .28, -y - q + 5, s.w * .16, Math.max(0, q - 10)); const d = (y / seg | 0) % 2 ? 1 : -1; if (y + seg < H && y > seg) { g.save(); g.translate(d * s.w / 2, -y - 2); g.rotate(d < 0 ? Math.PI + .5 : -.5); g.fillStyle = s.c[1]; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s.w * 1.2, -s.w * .9, s.w * 2.5, 0); g.quadraticCurveTo(s.w * 1.2, s.w * .7, 0, 0); g.fill(); g.restore(); } }
+    for (let y = 0; y < L; y += seg) { const q = Math.min(seg - 3, L - y); if (q < 4) break; g.fillStyle = s.c[0]; g.beginPath(); g.roundRect ? g.roundRect(-s.w / 2, -y - q, s.w, q, s.w * .28) : g.rect(-s.w / 2, -y - q, s.w, q); g.fill(); g.fillStyle = '#ffffff40'; g.fillRect(-s.w * .28, -y - q + 5, s.w * .16, Math.max(0, q - 10)); const d = (y / seg | 0) % 2 ? 1 : -1; if (y + seg < L && y > seg) { g.save(); g.translate(d * s.w / 2, -y - 2); g.rotate(d < 0 ? Math.PI + .5 : -.5); g.fillStyle = s.c[1]; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s.w * 1.2, -s.w * .9, s.w * 2.5, 0); g.quadraticCurveTo(s.w * 1.2, s.w * .7, 0, 0); g.fill(); g.restore(); } }
     g.restore();
   }
   function loop(now) {
-    const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+    const dt = Math.min(.033, (now - last) / 1000 || .016); last = now; size(); wipe();
     stalks = stalks.filter(s => (s.t += dt) < 1.5); stalks.forEach(s => s.t > 0 && stalk(s));
-    ps = ps.filter(p => (p.life -= dt * p.d) > 0 && p.y < innerHeight + 40); for (const p of ps) { p.t += dt; p.vy += p.g * dt; p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; p.x += (p.vx + Math.sin(p.t * 3 + p.f) * p.sway) * dt; p.y += p.vy * dt; p.r += p.vr * dt; shape(p); }
-    if (ps.length || stalks.length) raf = requestAnimationFrame(loop); else { raf = 0; g.clearRect(0, 0, innerWidth, innerHeight); }
+    ps = ps.filter(p => (p.life -= dt * p.d) > 0 && p.y < H + 40); for (const p of ps) { p.t += dt; p.vy += p.g * dt; p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; p.x += (p.vx + Math.sin(p.t * 3 + p.f) * p.sway) * dt; p.y += p.vy * dt; p.r += p.vr * dt; shape(p); }
+    if (ps.length || stalks.length) raf = requestAnimationFrame(loop); else { raf = 0; wipe(); }
   }
   const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   const add = o => ps.push({ t: 0, f: Math.random() * 7, r: Math.random() * 7, vr: (Math.random() - .5) * 10, life: 1, d: .9, g: 900, drag: 1.2, sway: 0, s: 6, k: 'conf', c: pick(COL), ...o });
   return {
     burst(x, y, n = 18, o = {}) { if (calm.matches) return; init(); for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 140 + Math.random() * (o.v || 330); add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, k: o.k ? pick(o.k) : 'conf', c: pick(o.c || COL), s: 4 + Math.random() * (o.s || 6), d: 1.1 }); } go(); },
-    leaves(y) { if (calm.matches) return; init(); for (let i = 0; i < 12; i++) add({ x: Math.random() * innerWidth, y: y - 4, vx: (Math.random() - .5) * 260, vy: -260 - Math.random() * 330, k: 'leaf', c: pick(['#2fd3a0', '#8be36d', '#58c65b']), s: 6 + Math.random() * 7, d: .85, g: 780 }); go(); },
-    rain(n = 130) { if (calm.matches) return; init(); for (let i = 0; i < n; i++) add({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .8, vx: 0, vy: 160 + Math.random() * 160, g: 60, drag: .2, sway: 60, d: .24, s: 5 + Math.random() * 5, k: pick(['conf', 'conf', 'leaf', 'star']) }); go(); },
-    bamboo(n = 5) { if (calm.matches) return; init(); const W = innerWidth, sp = n > 5 ? 7 : 5; for (let i = 0; i < sp; i++) { const edge = i % 2, x = edge ? W - (8 + i * W * .035) : 8 + i * W * .035; stalks.push({ t: -i * .045, x, a: (edge ? -1 : 1) * (.03 + Math.random() * .07), h: innerHeight * (.45 + Math.random() * .5), w: 15 + Math.random() * 11, c: pick([['#3fb657', '#8be36d'], ['#2fa36b', '#5fdc9d'], ['#6cc24a', '#b2ee7a']]) }); } for (let i = 0; i < 26; i++) add({ x: W * Math.random(), y: innerHeight, vx: 0, vy: -500 - Math.random() * 700, k: pick(['star', 'leaf']), c: pick(['#ffc93d', '#ffe58a', '#8be36d']), s: 5 + Math.random() * 8, d: .8 }); go(); },
+    leaves(y) { if (calm.matches) return; init(); for (let i = 0; i < 12; i++) add({ x: Math.random() * W, y: y - 4, vx: (Math.random() - .5) * 260, vy: -260 - Math.random() * 330, k: 'leaf', c: pick(['#2fd3a0', '#8be36d', '#58c65b']), s: 6 + Math.random() * 7, d: .85, g: 780 }); go(); },
+    rain(n = 130) { if (calm.matches) return; init(); for (let i = 0; i < n; i++) add({ x: Math.random() * W, y: -20 - Math.random() * H * .8, vx: 0, vy: 160 + Math.random() * 160, g: 60, drag: .2, sway: 60, d: .24, s: 5 + Math.random() * 5, k: pick(['conf', 'conf', 'leaf', 'star']) }); go(); },
+    bamboo(n = 5) { if (calm.matches) return; init(); const sp = n > 5 ? 7 : 5; for (let i = 0; i < sp; i++) { const edge = i % 2, x = edge ? W - (8 + i * W * .035) : 8 + i * W * .035; stalks.push({ t: -i * .045, x, a: (edge ? -1 : 1) * (.03 + Math.random() * .07), h: H * (.45 + Math.random() * .5), w: 15 + Math.random() * 11, c: pick([['#3fb657', '#8be36d'], ['#2fa36b', '#5fdc9d'], ['#6cc24a', '#b2ee7a']]) }); } for (let i = 0; i < 26; i++) add({ x: W * Math.random(), y: H, vx: 0, vy: -500 - Math.random() * 700, k: pick(['star', 'leaf']), c: pick(['#ffc93d', '#ffe58a', '#8be36d']), s: 5 + Math.random() * 8, d: .8 }); go(); },
   };
 })();
 const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
