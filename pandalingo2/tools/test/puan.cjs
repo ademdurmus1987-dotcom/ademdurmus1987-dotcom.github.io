@@ -133,6 +133,30 @@ const OUT = process.env.OUT;
       ]), [{ ok: 1, no: 0 }, 1, 1, 0, 1, 1, 0]);
       await p.close();
     }
+    // Çocuk söyledi ama kulak anlamadı: emek boş oturum sayılmaz, hata da sayılmaz.
+    for (const heard of [0, 2]) {
+      const p = await open(true, 320, 568);
+      await p.evaluate(heard => {
+        startTest(['Hello', 'Welcome', 'Goodbye', 'Good morning'].map(en => ({ type: 'speak', en, tr: WORDS[en].tr })));
+        Mic.hear = async en => testLesson.i < heard ? { ok: true, heard: [en] } : { heard: ['banana house'] };
+      }, heard);
+      for (let i = 0; i < 4; i++) {
+        for (let k = 0; k < (i < heard ? 1 : 3); k++) {
+          await p.locator('.step:not(.leaving) .mic:not(.on)').tap();
+          await p.waitForTimeout(650);
+        }
+        await p.locator(i < heard ? '.res-ok' : '.res-soft').waitFor();
+        await go(p);
+      }
+      await finish(p);
+      check(heard + '/4 anlaşılan konuşma ders sayılır, kusursuz ve yanlış sayılmaz', await p.evaluate(() => [
+        testLesson.tried, D.spoken, Store.today().l, Store.today().perfect, Report.week().ok, Report.week().no, D.bamboo > 80,
+        [...document.querySelectorAll('.stat:not([hidden]) span')].slice(1).map(x => x.textContent), document.querySelector('.end').innerText.includes('Hiç hata yapmadın'),
+      ]), [4 - heard, heard, 1, 0, heard, 0, true, heard ? ['4', '2'] : ['4'], false]);
+      check(heard + '/4 bitiş ekranı sığar', await p.evaluate(() => [...document.querySelectorAll('.end h1,.end p,.stat:not([hidden]),[data-go]')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })), true);
+      if (OUT) await p.screenshot({ path: OUT + '/puan-konus-' + heard + '.png' });
+      await p.close();
+    }
     {
       const p = await open(false);
       await p.evaluate(async () => {
@@ -158,6 +182,13 @@ const OUT = process.env.OUT;
       });
       check('aynı gün dört doğru pekişiyor, eski kayıt korunuyor', states, ['mid', 1, 'good']);
       await p.reload();
+      check('gün sayısı olmayan eski kayıt doğru cevapla gerilemez', await p.evaluate(() => {
+        D.w.Welcome = { b: 5, ok: 9, no: 0, t: 1 };
+        const before = Report.level(D.w.Welcome);
+        Store.word('Welcome', true, 'see');
+        Store.word('Goodbye', true, 'see');
+        return [before, Report.level(D.w.Welcome), D.w.Goodbye.g];
+      }), ['good', 'good', 1]);
       check('yeniden açılışta aynı gün', await p.evaluate(() => Report.level(D.w.Hello)), 'mid');
       check('ikinci ayrı günde doğru', await p.evaluate(() => {
         D.w.Hello.qd = Store.day(-1);

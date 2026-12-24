@@ -11,7 +11,7 @@ const Store = (() => {
     streak() { return d.lastDay === day() || d.lastDay === day(-1) ? d.streak : 0; },
     /** kelime hafızası — b: çıkartma yıldızları; q: tekrar kutusu (günde en çok bir basamak); s: beceri → [kendi başına doğru, yanlış]; h: Panda'nın yardımı; g: doğru yaptığı farklı gün */
     word(en, ok, kind) {
-      const x = d.w[en] ||= { b: 0, ok: 0, no: 0, t: 0 }, D = day(); x.q ??= Math.min(x.b, 1); if (ok) { x.ok++; x.b = Math.min(5, x.b + 1); if (x.qd !== D) { x.q = Math.min(5, x.q + 1); x.g = (x.g || 0) + 1; x.qd = D; } } else { x.no++; x.b = Math.max(0, x.b - 2); x.q = Math.max(0, x.q - 1); } x.t = Date.now(); if (kind) this.skill(en, kind, ok);
+      const x = d.w[en] ||= { b: 0, ok: 0, no: 0, t: 0 }, D = day(); x.q ??= Math.min(x.b, 1); if (ok) { x.ok++; x.b = Math.min(5, x.b + 1); if (x.qd !== D) { x.q = Math.min(5, x.q + 1); x.g = (x.g ?? (x.ok > 1 ? 1 : 0)) + 1; /* eski kayıtta gün sayısı yok: önceki doğruları bir gün say */ x.qd = D; } } else { x.no++; x.b = Math.max(0, x.b - 2); x.q = Math.max(0, x.q - 1); } x.t = Date.now(); if (kind) this.skill(en, kind, ok);
     },
     skill(en, kind, ok) { const x = d.w[en]; if (!x) return; const k = (x.s ||= {})[kind] ||= [0, 0]; k[ok ? 0 : 1]++; },
     /** cümle hafızası — ok/no: ilk denemede doğru/yanlış; b: son yanlıştan beri doğru; k: yanlışın nedeni → sayı */

@@ -97,7 +97,7 @@ const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resm
 class Lesson {
   /** need: geçmek için ilk seferde doğru yüzdesi (bölüm sonu) */
   constructor({ steps, title, unit, onEnd, reward = 15, noSpeak = false, need = 0 }) {
-    Object.assign(this, { title, unit, onEnd, reward, need }); this.one = { ok: 0, no: 0 }; this.weak = new Set(); this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
+    Object.assign(this, { title, unit, onEnd, reward, need }); this.one = { ok: 0, no: 0 }; this.tried = 0; this.weak = new Set(); this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
     // Konuşma sahnesindeki cümle tanıtımları tek başına alıştırma sayılmaz.
     this.speechOnly = steps.some(s => s.type === 'speak') && steps.every(s => s.type === 'speak' || s.type === 'meet');
     this.speechCount = this.speechOnly ? steps.filter(s => s.type === 'speak').length : 0;
@@ -135,6 +135,7 @@ class Lesson {
     // "Hepsini eşledin" tamamlamayı kutlar. İlk denemede karışan çiftler doğru sayılmaz.
     const clean = r.ok && !r.missed?.size;
     if (!helped && !r.soft) this.tally(clean, r.missed);
+    if (r.miss) this.tried++; // söyledi ama anlaşılamadı: yanlış sayılmaz, emek boşa da gitmez
     if (r.miss && WORDS[s.en]) Store.skill(s.en, 'say', false); if (isLine(s) && !helped && (!r.soft || r.miss)) Store.line(s.en, r.ok, r.miss ? 'say' : lineWhy(s)); // veli paneli için
     if (r.ok && s.ans && !helped) Store.d.met[partKey(s.en)] = (Store.d.met[partKey(s.en)] || 0) + 1; Tip.hide(); let head, kind; await wait(r.ok ? 60 : 0);
     if (r.soft) { kind = 'soft'; head = r.head || 'Olsun!'; this.done++; sfx('back'); }
@@ -195,8 +196,8 @@ class Lesson {
   async finish() {
     if (this.dead) return;
     this.dead = true; this.go.hidden = true;
-    const one = this.one.ok + this.one.no;
-    if (!one) {
+    const one = this.one.ok + this.one.no, tried = this.speechOnly ? this.tried : 0;
+    if (!one && !tried) {
       // Ölçülecek cevap yok. Gerçek bir bitiş gibi ilerleme, seri ya da rozet üretme.
       const title = this.need ? 'Kupa seni bekliyor!' : 'Sonra yine deneyelim!';
       const note = this.speechOnly && !Store.d.set.speak
@@ -209,14 +210,14 @@ class Lesson {
       this.onGo = () => { this.onGo = null; this.close(); };
       return;
     }
-    const acc = Math.round(this.one.ok / one * 100), min = Math.ceil(one * this.need / 100);
-    const fail = this.one.ok < min, partial = this.speechOnly && one < this.speechCount;
-    const perfect = !this.one.no && !fail && !partial;
+    const acc = one ? Math.round(this.one.ok / one * 100) : 0, min = Math.ceil(one * this.need / 100);
+    const fail = this.one.ok < min, partial = this.speechOnly && one + tried < this.speechCount;
+    const perfect = !this.one.no && !fail && !partial && !tried;
     const gain = fail ? 5 : this.reward + (perfect ? 5 : 0) + Math.min(10, Math.floor(this.best / 5) * 2), T = Store.today(), D = Store.d;
     const first = !T.l; T.l++; T.xp += gain; if (perfect) T.perfect++; D.xp += gain; D.bamboo += gain; Store.spend(this.t0); if (first) { D.streak = D.lastDay === Store.day(-1) ? D.streak + 1 : 1; D.lastDay = Store.day(); } Store.save();
-    this.el.classList.add('ending'); this.main.replaceChildren(h(`<div class="end"><div class="rig-xl"></div><h1>${fail ? 'Kupa seni bekliyor!' : perfect ? 'Mükemmel ders!' : acc >= 80 ? 'Harika iş!' : 'Ders tamam!'}</h1><p>${fail ? 'Takıldığın kelimelere bakalım, sonra yine deneyelim.' : partial ? `${this.speechCount} sorudan ${one} tanesini yanıtladın.` : perfect ? 'Hiç hata yapmadın.' : `${one} sorudan ${this.one.ok} tanesini ilk seferde bildin.`}</p><div class="stats"><div class="stat s1"><small>BAMBU</small><b>${ICON.bamboo}<span>0</span></b></div><div class="stat s2"><small>İLK DENEME</small><b>${ICON.target}<span>%0</span></b></div><div class="stat s3"><small>${this.said ? 'KONUŞMA' : 'EN UZUN SERİ'}</small><b>${this.said ? ICON.mic : ICON.star}<span>0</span></b></div></div></div>`));
+    this.el.classList.add('ending'); this.main.replaceChildren(h(`<div class="end"><div class="rig-xl"></div><h1>${fail ? 'Kupa seni bekliyor!' : perfect ? 'Mükemmel ders!' : tried ? 'İyi denemeydi!' : acc >= 80 ? 'Harika iş!' : 'Ders tamam!'}</h1><p>${fail ? 'Takıldığın kelimelere bakalım, sonra yine deneyelim.' : tried ? (this.said ? `${one + tried} sözden ${this.said} tanesini anladım.` : 'Sesini duydum. Söyledikçe daha kolay olacak.') : partial ? `${this.speechCount} sorudan ${one} tanesini yanıtladın.` : perfect ? 'Hiç hata yapmadın.' : `${one} sorudan ${this.one.ok} tanesini ilk seferde bildin.`}</p><div class="stats"><div class="stat s1"><small>BAMBU</small><b>${ICON.bamboo}<span>0</span></b></div><div class="stat s2"><small>${tried ? 'DENEDİĞİN' : 'İLK DENEME'}</small><b>${tried ? ICON.star : ICON.target}<span>${tried ? 0 : '%0'}</span></b></div><div class="stat s3"${tried && !this.said ? ' hidden' : ''}><small>${this.said ? 'KONUŞMA' : 'EN UZUN SERİ'}</small><b>${this.said ? ICON.mic : ICON.star}<span>0</span></b></div></div></div>`));
     const r = new Rig($('.rig-xl', this.main), 'panda', D.wear); if (fail) { r.play('wave', 2.4); sfx('star'); } else { r.play('cheer', 4.6, 'clap'); sfx('fanfare'); Haptic('win'); FX.rain(); } const st = $$('.stat', this.main); st.forEach(x => x.style.opacity = 0); await wait(1000);
-    for (const [k, n, o] of [[0, gain, {}], [1, acc, { pre: '%' }], [2, this.said || this.best, {}]]) { st[k].style.opacity = 1; st[k].animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: spring }); sfx('pop', 1 + k * .12); await countUp($('span', st[k]), n, { ms: 520, ...o }); sfx('stat', 1 + k * .122); Haptic('drop'); FX.burst(...center(st[k]), 9, { k: ['star'], v: 170, c: ['#ffc93d', '#fff'] }); await wait(130); }
+    for (const [k, n, o] of [[0, gain, {}], tried ? [1, one + tried, {}] : [1, acc, { pre: '%' }], ...(tried && !this.said ? [] : [[2, this.said || this.best, {}]])]) { st[k].style.opacity = 1; st[k].animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: spring }); sfx('pop', 1 + k * .12); await countUp($('span', st[k]), n, { ms: 520, ...o }); sfx('stat', 1 + k * .122); Haptic('drop'); FX.burst(...center(st[k]), 9, { k: ['star'], v: 170, c: ['#ffc93d', '#fff'] }); await wait(130); }
     Sound.say('panda', 'tr', fail ? SAY.retry : perfect ? SAY.perfect : SAY.done, { rig: r }); this.setGo('BAMBULARI AL', true); this.onGo = async () => { this.onGo = null; this.go.disabled = true; await flyBamboo($('.s1', this.main), $('.purse', this.el), gain); await wait(250); if (first) await this.sunScreen(); this.close({ gain, acc, perfect, fail, ok: this.one.ok, of: one, min, weak: [...this.weak] }); };
   }
   sunScreen() { return new Promise(ok => { const n = Store.d.streak, now = (new Date().getDay() + 6) % 7; this.main.replaceChildren(h(`<div class="end sunny"><div class="bigsun">${ICON.sun}</div><h1><span>${n}</span> gün üst üste!</h1><p>Her gün bir ders yap, güneşin hep parlasın.</p><div class="week">${['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d, i) => `<div class="${now - i >= 0 && now - i < n ? 'on' : ''} ${i === now ? 'now' : ''}"><small>${d}</small><i>${ICON.sun}</i></div>`).join('')}</div></div>`)); sfx('chest'); Haptic('chest'); FX.burst(innerWidth / 2, innerHeight * .32, 30, { k: ['star', 'dot'], c: ['#ffc93d', '#ff9d2e', '#ffe58a'] }); this.setGo('DEVAM ET', true, 'sun'); this.onGo = () => { this.onGo = null; ok(); }; }); }
