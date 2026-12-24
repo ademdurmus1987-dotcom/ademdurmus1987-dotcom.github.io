@@ -24,8 +24,6 @@ Today is~Bugün|Thursday~perşembe
 What day is it~günlerden ne|today~Bugün
 Today is~Bugün|Friday~cuma
 Goodbye~Hoşça kal|See you~görüşürüz|on Monday~Pazartesi
-Happy~kutlu olsun|Children's Day~23 Nisan Çocuk Bayramı
-Happy~kutlu olsun|Republic Day~Cumhuriyet Bayramı
 This is~Bu|a pencil~bir kurşun kalem
 This is~Bu|my bag~benim çantam
 What is~nedir|this~Bu
@@ -194,6 +192,6 @@ const TEACH = {
   limit: 'Bugün çok güzel çalıştın! Yeni kelimeler yarını beklesin. İstersen öğrendiklerimizle oynayalım.',
 };
 /** Parçanın anlamı: cümle başı büyük harfi düzeltilmiş */
-const gloss = p => /^(Panda|Cumhuriyet)/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
+const gloss = p => /^Panda/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
 const PART_TR = new Set(Object.values(PARTS).flat().filter(p => !p[1].includes('…') && p[0] !== p[1]).map(gloss));
 const partClips = () => [...Object.values(TEACH).map(t => ['teach', 'panda', 'tr', t, 0]), ...[...PART_TR].map(t => ['teach', 'panda', 'tr', t, 0]), ...Object.values(GUIDE).map(t => ['parts', 'panda', 'tr', t, 0]), ...Object.values(PART_SAY).map(t => ['parts', 'panda', 'en', t, 0])];

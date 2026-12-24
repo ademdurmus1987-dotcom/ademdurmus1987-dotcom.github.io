@@ -40,10 +40,6 @@ const UNITS = [
     w('Friday', 'cuma', 'd:Fri'), w('Saturday', 'cumartesi', 'd:Sat'), w('Sunday', 'pazar', 'd:Sun')],
     [['Today is Friday.', 'Bugün cuma.', 'd:Fri'], ['Goodbye! See you on Monday.', 'Hoşça kal! Pazartesi görüşürüz.']],
     [['What day is it today?', 'Bugün günlerden ne?', 'Today is Friday.', 'Bugün cuma.', 'This is my school.']]),
-  L('Special Days', 'Özel günler', [
-    w("Children's Day", '23 Nisan Çocuk Bayramı', 'h:23:APR'), w('Republic Day', '29 Ekim Cumhuriyet Bayramı', 'h:29:OCT'),
-    w('Eid al-Fitr', 'Ramazan Bayramı', 'market12'), w('Eid al-Adha', 'Kurban Bayramı', 'market13')],
-    [["Happy Children's Day!", '23 Nisan Çocuk Bayramı kutlu olsun!', 'h:23:APR'], ['Happy Republic Day!', 'Cumhuriyet Bayramı kutlu olsun!', 'h:29:OCT']]),
 ], story: { en: 'The New Friend', tr: 'Yeni Arkadaş', cast: ['rabbit', 'fox'], lines: [
     ['rabbit', 'Hello! Good morning!', 'Merhaba! Günaydın!'],
     ['?', 'Good morning!', 'Günaydın!', 'Goodbye!'],
@@ -241,7 +237,7 @@ const UNITS = [
     [['The carrot is orange.', 'Havuç turuncu.', 'food6'], ["I don't like potatoes.", 'Ben patates sevmem.', 'food7']],
     [['Do you like potatoes?', 'Patates sever misin?', "No, I don't like potatoes.", 'Hayır, patates sevmem.', 'No, I am in the kitchen.']]),
   L('Drinks', 'İçecekler', [
-    w('water', 'su', 'vocab14'), w('milk', 'süt', 'vocab13'), w('tea', 'çay', 'market1'), w('ayran', 'ayran', 'market0')],
+    w('water', 'su', 'vocab14'), w('milk', 'süt', 'vocab13'), w('tea', 'çay', 'market1')],
     [['Water, please.', 'Su, lütfen.', 'vocab14'], ['I drink milk.', 'Ben süt içerim.', 'schoolkit3']],
     [['Tea or milk?', 'Çay mı süt mü?', 'Milk, please.', 'Süt, lütfen.', 'Goodbye, milk!']]),
   L('Food', 'Yiyecekler', [
@@ -311,7 +307,7 @@ const SHOPS = [
     ['A robot, please.', 'Bir robot, lütfen.', { robot: 1 }], ['A kite, please.', 'Bir uçurtma, lütfen.', { kite: 1 }], ['A train, please.', 'Bir tren, lütfen.', { train: 1 }], ['A teddy bear, please.', 'Bir oyuncak ayı, lütfen.', { 'teddy bear': 1 }], ['A puzzle, please.', 'Bir yapboz, lütfen.', { puzzle: 1 }], ['A cake, please.', 'Bir pasta, lütfen.', { cake: 1 }],
     ['Three balloons, please.', 'Üç balon, lütfen.', { balloon: 3 }], ['Two robots, please.', 'İki robot, lütfen.', { robot: 2 }], ['Five balloons, please.', 'Beş balon, lütfen.', { balloon: 5 }], ['Two kites, please.', 'İki uçurtma, lütfen.', { kite: 2 }], ['Four gifts, please.', 'Dört hediye, lütfen.', { gift: 4 }],
     ['A train and a robot, please.', 'Bir tren ve bir robot, lütfen.', { train: 1, robot: 1 }], ['A cake and a balloon, please.', 'Bir pasta ve bir balon, lütfen.', { cake: 1, balloon: 1 }], ['A kite and two balloons, please.', 'Bir uçurtma ve iki balon, lütfen.', { kite: 1, balloon: 2 }]] },
-  { goods: ['apple', 'banana', 'pear', 'strawberry', 'carrot', 'tomato', 'cucumber', 'egg', 'bread', 'milk', 'water', 'grapes', 'watermelon', 'potato', 'ayran'], orders: [
+  { goods: ['apple', 'banana', 'pear', 'strawberry', 'carrot', 'tomato', 'cucumber', 'egg', 'bread', 'milk', 'water', 'grapes', 'watermelon', 'potato'], orders: [
     ['An apple, please.', 'Bir elma, lütfen.', { apple: 1 }], ['A banana, please.', 'Bir muz, lütfen.', { banana: 1 }], ['An egg, please.', 'Bir yumurta, lütfen.', { egg: 1 }], ['Water, please.', 'Su, lütfen.', { water: 1 }], ['Bread, please.', 'Ekmek, lütfen.', { bread: 1 }], ['Grapes, please.', 'Üzüm, lütfen.', { grapes: 1 }],
     ['Three apples, please.', 'Üç elma, lütfen.', { apple: 3 }], ['Two bananas, please.', 'İki muz, lütfen.', { banana: 2 }], ['Four tomatoes, please.', 'Dört domates, lütfen.', { tomato: 4 }], ['Five strawberries, please.', 'Beş çilek, lütfen.', { strawberry: 5 }], ['Two pears, please.', 'İki armut, lütfen.', { pear: 2 }], ['Three carrots, please.', 'Üç havuç, lütfen.', { carrot: 3 }], ['Two eggs, please.', 'İki yumurta, lütfen.', { egg: 2 }],
     ['Milk and bread, please.', 'Süt ve ekmek, lütfen.', { milk: 1, bread: 1 }], ['Two eggs and milk, please.', 'İki yumurta ve süt, lütfen.', { egg: 2, milk: 1 }], ['An apple and a banana, please.', 'Bir elma ve bir muz, lütfen.', { apple: 1, banana: 1 }], ['Three carrots and a cucumber, please.', 'Üç havuç ve bir salatalık, lütfen.', { carrot: 3, cucumber: 1 }]] },

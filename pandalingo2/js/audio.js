@@ -72,7 +72,7 @@ const Ears = {
     })().catch(() => { this.state = 'fail'; this.job = null; return false; });
   },
   plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
-  ALIAS: { ayran: ['i run', 'iron', 'iran'] },
+  ALIAS: {},
   RIVAL: { hot: 'cold', cold: 'hot' }, // karışırsa anlam tersine döner: rakibi hep dinlenir
   grammar(text) {
     const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }

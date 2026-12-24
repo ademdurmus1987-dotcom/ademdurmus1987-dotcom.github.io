@@ -2,11 +2,11 @@
 const { chromium } = require('playwright'), U = (process.env.URL || 'http://localhost:8765') + '/pandalingo2/'; let bad = 0; const ok = (t, v, x = '') => { if (!v) bad++; console.log(v ? 'TAMAM' : 'SORUN', t, x); };
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext({ viewport: { width: 392, height: 760 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
-  // 1) Yeni dersler yokken bütün oyunu bitirmiş çocuk
+  // 1) Yeni dersler yokken bütün oyunu bitirmiş çocuk (kaldırılan u1l9 dersini de bitirmiş; kaydında durur, haritada yoktur)
   await p.addInitScript(() => { if (localStorage.pandalingo2) return; const done = {}, n = { u1: 9, u2: 12, u3: 9, u4: 6, u5: 7, u6: 9 }; for (const u in n) { for (let i = 1; i <= n[u]; i++) { done[u + 'l' + i] = { n: 1, best: 90, t: 1 }; if ((i - 1) % 3 === 2 && i < n[u]) done[u + 'c' + (i - 1)] = { n: 1, t: 1 }; } done[u + 's'] = done[u + 'x'] = { n: 1, best: 90, t: 1 }; } localStorage.pandalingo2 = JSON.stringify({ v: 1, bamboo: 777, done, w: { cat: { b: 3, ok: 5, no: 1, t: 1 } }, tips: { hi: 1 } }); });
   await p.goto(U); await p.waitForTimeout(700);
   const st = () => p.evaluate(() => ({ b: D.bamboo, n: Object.keys(D.done).length, cur: currentNode() && currentNode().id, open: ALL.filter(unlocked).length, yeni: ALL.filter(x => !isDone(x)).map(x => x.id) })), s0 = await st();
-  ok('bambu duruyor', s0.b === 777, s0.b); ok('bitenler duruyor', s0.n === 76, s0.n); ok('eksik kalanlar yalnızca yeni duraklar', s0.yeni.join() === 'u3c8,u3l10,u3l11,u6c8,u6l10', s0.yeni.join()); ok('biten dersler yine açık', s0.open === 77, s0.open);
+  ok('bambu duruyor', s0.b === 777, s0.b); ok('bitenler duruyor', s0.n === 76, s0.n); ok('eksik kalanlar yalnızca yeni duraklar', s0.yeni.join() === 'u3c8,u3l10,u3l11,u6c8,u6l10', s0.yeni.join()); ok('biten dersler yine açık', s0.open === 76, s0.open);
   await p.evaluate(async () => { for (const i of ['u3c8', 'u3l10', 'u3l11']) { D.done[i] = { n: 1, t: 1 }; } Store.save(); }); await p.reload(); await p.waitForTimeout(500); ok('sonra 6. temaya geçiyor', (await st()).cur === 'u6c8');
   // 2) Eski model temizliği: başka oyunun ve yeni sürümün dosyası kalmalı
   const kalan = await p.evaluate(async () => {
