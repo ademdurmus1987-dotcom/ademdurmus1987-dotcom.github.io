@@ -92,11 +92,21 @@ const VIEW = {
   },
   set() {
     return `<h3>Günde kaç yeni ders?</h3><div class="seg" role="group" aria-label="Günde kaç yeni ders">${[[2, '2'], [3, '3'], [5, '5'], [0, 'Sınırsız']].map(([k, t]) => `<button data-day="${k}" aria-pressed="${D.set.daily === k}" aria-selected="${D.set.daily === k}">${t}</button>`).join('')}</div><p class="sub kck">Sınır dolunca Panda tekrar oynamayı önerir. Bitirilen dersler her zaman açıktır.</p>
-      <h3>Oyun</h3><div class="setrow">${setSound()}${setRow('speak', 'Konuşma alıştırmaları', 'Mikrofon gerekir')}${setRow('unlock', 'Bütün dersleri aç', 'Okulda işlenen konuya atlamak için')}</div><h3>Görünüm</h3>${setTheme()}
+      <h3>Oyun</h3><div class="setrow">${setSound()}${setRow('speak', 'Konuşma alıştırmaları', 'Mikrofon gerekir')}${setRow('unlock', 'Bütün dersleri aç', 'Okulda işlenen konuya atlamak için')}</div><div class="mikdene"><button class="btn" data-mik>${ICON.mic} MİKROFONU DENE</button><p class="sub kck" aria-live="polite">Dokun, “Hello” de. Duyup duymadığını burada gör.</p></div><h3>Görünüm</h3>${setTheme()}
       <h3>MEB 2. sınıf temaları</h3>${UNITS.map(u => { const n = NODES.get(u), y = Math.floor(n.filter(isDone).length / n.length * 100); return `<div class="tema hue-${u.hue}"><span>${esc(u.tr)}</span><div class="bar"><i style="width:${y}%"></i></div><em>%${y}</em></div>`; }).join('')}
       <p class="fine">Bilgiler yalnızca bu cihazda durur, hiçbir yere gönderilmez. Telefon ve tablet ayrı ayrı sayar. Konuşmayı Panda’nın kulağı cihazın içinde dinler, çocuğunuzun sesi hiçbir yere gönderilmez. Bunun için bir kez 32 MB indirilir. İndirme bitene kadar konuşma soruları bekler ya da geçilir.</p><button class="link coral-t" data-reset>İlerlemeyi sıfırla</button>`;
   },
 };
+addEventListener('click', e => { const b = e.target.closest('[data-mik]'); if (b) tryMic(b); });
+/** Veli mikrofonu dener; sorun olursa alttaki küçük satır nedenini gösterir (cihazdan dışarı çıkmaz) */
+async function tryMic(b) {
+  const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;
+  try { if (Ears.state !== 'ready') { say('Panda’nın kulağı hazırlanıyor…'); if (!await Ears.load()) return say('Panda’nın kulağı inemedi. İnternete bağlanıp yeniden dene.'); }
+    await wait(200); let r = await Mic.hear('Hello', { onLevel() {}, onStage: x => say(x === 'listen' ? 'Dinliyorum, “Hello” de…' : 'Bir bakayım…') }); const i = Mic.info, y = v => (v * 100).toFixed(2).replace('.', ',');
+    const inf = i ? `v14 · yol ${i.way} · ${Math.round(i.rate / 1000)} kHz · ${i.state} · en yüksek ${y(i.top)} · sessizlik ${y(i.floor)} · söz ${i.spoke} ms / ${i.secs.toFixed(1)} sn${r.heard && r.heard.length ? ' · duyulan: ' + r.heard.at(-1) : ''}` : 'v14 · ' + (r.error || 'durduruldu');
+    say(r.error === 'not-allowed' ? 'Mikrofon izni kapalı. Cihazın ayarlarından PandaLingo için mikrofona izin ver.' : r.error ? 'Mikrofon açılamadı.' : r.ok ? 'Mikrofon çalışıyor, “Hello” duyuldu!' : r.silent ? 'Mikrofon açıldı ama hiç ses gelmedi.' : r.heard.length ? 'Ses geliyor ama başka bir şey duyuldu. Bir daha dene.' : i && i.spoke > 160 ? 'Ses geliyor ama kelime anlaşılmadı. Bir daha dene.' : 'Ses çok kısık geldi. Mikrofona yaklaşıp bir daha dene.', inf);
+  } catch (e) { say('Mikrofon denenemedi.', 'v14 · ' + (e.name || e)); } finally { Mic.last = T0; b.disabled = false; }
+}
 /** Zorlandığı kelime ve cümlelerle kısa tekrar; dörtten az kelime varsa sırası gelenlerle tamamlanır */
 function hardLesson() {
   const ws = Report.words().hard.slice(0, 8), ls = new Set(); for (const w of Store.due()) { if (ws.length > 5) break; if (!ws.includes(w)) ws.push(w); } ws.forEach(w => ls.add(WORDS[w].lesson));

@@ -21,10 +21,12 @@ body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:700 
 button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:disabled{cursor:default}
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.15;text-wrap:balance}h1{font-size:1.75rem}h2{font-size:1.4rem}h3{font-size:1.1rem;margin:1.4rem 0 .6rem}
 :focus-visible{outline:3px solid var(--selb);outline-offset:3px}.sbox:focus{outline:0}svg{display:block}
-#app{position:fixed;inset:0;margin:auto;max-width:34rem;display:flex;flex-direction:column;background:var(--bg)}
+#app{position:fixed;inset:0;bottom:calc(var(--dip,0px)*-1);margin:auto;max-width:34rem;display:flex;flex-direction:column;background:var(--bg)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 .rig{width:100%;overflow:visible}
 @media(min-width:760px){body{background:var(--bg2)}#app{box-shadow:0 0 0 1px var(--line)}}
+/* Dik tablet: kenar şeridi yok, oyun ekranı doldurur */
+@media(min-width:700px) and (max-width:1100px) and (orientation:portrait){body{background:var(--bg)}#app{max-width:none;box-shadow:none}}
 
 /* Düğme: kalın alt kenar, basınca tam oturur, bırakınca yaylanır */
 .btn{display:flex;align-items:center;justify-content:center;gap:.35em;width:100%;min-height:3.1rem;padding:.5rem 1.2rem;border-radius:1.05rem;font:600 1.06rem/1.1 Fredoka,sans-serif;letter-spacing:.02em;background:var(--go);color:var(--got);box-shadow:0 .3rem 0 var(--go2);transition:transform .22s cubic-bezier(.2,2.2,.4,1),box-shadow .22s cubic-bezier(.2,2.2,.4,1),background .18s;position:relative}
@@ -211,3 +213,4 @@ section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukar
 /* Dolap: beyaz ürünler beyaz kartta kaybolmasın */
 .item[data-v]>svg{filter:drop-shadow(0 .06rem .09rem #36205a80)}.item[data-v=none]>svg{filter:none!important}
 .cheer{gap:2rem}
+.mikdene{margin-top:.8rem}.mikdene .btn svg{width:1.4rem;vertical-align:-.3rem}.mikdene small{font-size:.78rem;opacity:.85}
