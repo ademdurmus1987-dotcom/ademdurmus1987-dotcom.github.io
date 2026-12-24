@@ -1,7 +1,9 @@
 /* PandaLingo — ders içeriği.
    MEB 2. sınıf İngilizce (Türkiye Yüzyılı Maarif Modeli) 6 temasına göre düzenlenmiştir.
    Resim kodları: 'vocab5' → art/vocab.webp 5. kare · '@pets-1' → tek resim
-   'n:7' sayı · 'c:red' renk · 'd:Mon' takvim · 'z:big:touch9' büyük/küçük çifti */
+   'n:7' sayı · 'c:red' renk · 'd:Mon' takvim · 'z:big:touch9' büyük/küçük çifti
+   'x:3:schoolkit4' aynı nesneden üç tane · 'x:2:vocab5:0' çift, 0. olan aynalı (göz, kol)
+   Resim sözle çelişmemeli (sayı, renk, yer): denetim tools/test/resim.cjs */
 const WORDS = {};
 const w = (en, tr, img, extra) => { WORDS[en] = { en, tr, img, ...extra }; return en; };
 const L = (en, tr, words, sentences, dialogs = []) => ({ en, tr, words, sentences, dialogs });
@@ -76,17 +78,17 @@ const UNITS = [
     [['Open the book.', 'Kitabı aç.', 'feel10'], ['Close the door, please.', 'Kapıyı kapat, lütfen.', 'schoolkit12'], ['Open the window.', 'Pencereyi aç.', 'schoolkit13']]),
   L('Numbers 1–5', 'Sayılar 1–5', [
     w('one', 'bir', 'n:1'), w('two', 'iki', 'n:2'), w('three', 'üç', 'n:3'), w('four', 'dört', 'n:4'), w('five', 'beş', 'n:5')],
-    [['I have two books.', 'Benim iki kitabım var.', 'schoolkit6'], ['I see three pencils.', 'Üç kurşun kalem görüyorum.', 'schoolkit4']]),
+    [['I have two books.', 'Benim iki kitabım var.', 'x:2:schoolkit6'], ['I see three pencils.', 'Üç kurşun kalem görüyorum.', 'x:3:schoolkit4']]),
   L('Numbers 6–10', 'Sayılar 6–10', [
     w('six', 'altı', 'n:6'), w('seven', 'yedi', 'n:7'), w('eight', 'sekiz', 'n:8'), w('nine', 'dokuz', 'n:9'), w('ten', 'on', 'n:10')],
-    [['I am seven years old.', 'Ben yedi yaşındayım.', 'n:7'], ['I have ten pencils.', 'Benim on kurşun kalemim var.', 'n:10']],
+    [['I am seven years old.', 'Ben yedi yaşındayım.', 'n:7'], ['I have ten pencils.', 'Benim on kurşun kalemim var.', 'x:10:schoolkit4']],
     [['How old are you?', 'Kaç yaşındasın?', 'I am seven years old.', 'Ben yedi yaşındayım.', 'The book is red.']]),
   L('Numbers 11–15', 'Sayılar 11–15', [
     w('eleven', 'on bir', 'n:11'), w('twelve', 'on iki', 'n:12'), w('thirteen', 'on üç', 'n:13'), w('fourteen', 'on dört', 'n:14'), w('fifteen', 'on beş', 'n:15')],
-    [['I see twelve chairs.', 'On iki sandalye görüyorum.', 'n:12'], ['The number is fifteen.', 'Sayı on beş.', 'n:15']]),
+    [['I see twelve chairs.', 'On iki sandalye görüyorum.', 'x:12:schoolkit7'], ['The number is fifteen.', 'Sayı on beş.', 'n:15']]),
   L('Numbers 16–20', 'Sayılar 16–20', [
     w('sixteen', 'on altı', 'n:16'), w('seventeen', 'on yedi', 'n:17'), w('eighteen', 'on sekiz', 'n:18'), w('nineteen', 'on dokuz', 'n:19'), w('twenty', 'yirmi', 'n:20')],
-    [['I have twenty crayons.', 'Benim yirmi pastel boyam var.', 'n:20'], ['The number is sixteen.', 'Sayı on altı.', 'n:16']]),
+    [['I have twenty crayons.', 'Benim yirmi pastel boyam var.', 'x:20:supplies8'], ['The number is sixteen.', 'Sayı on altı.', 'n:16']]),
   L('My Pencil Case', 'Kalem kutum', [
     w('notebook', 'defter', 'supplies7'), w('crayon', 'pastel boya', 'supplies8'), w('pencil case', 'kalem kutusu', 'supplies9'), w('sharpener', 'kalemtıraş', 'supplies10')],
     [['This is my notebook.', 'Bu benim defterim.', 'supplies7'], ['The pencil case is blue.', 'Kalem kutusu mavi.', 'supplies9']]),
@@ -108,10 +110,10 @@ const UNITS = [
 { id: 'u3', en: 'Personal Life', tr: 'Kişisel Yaşam', hue: 'berry', deco: 'heart', host: 'rabbit', lessons: [
   L('My Face', 'Yüzüm', [
     w('eye', 'göz', 'vocab5'), w('nose', 'burun', 'vocab6'), w('ear', 'kulak', 'vocab7'), w('mouth', 'ağız', 'vocab8')],
-    [['I have two eyes.', 'Benim iki gözüm var.', 'vocab5'], ['This is my nose.', 'Bu benim burnum.', 'touch1']]),
+    [['I have two eyes.', 'Benim iki gözüm var.', 'x:2:vocab5:0'], ['This is my nose.', 'Bu benim burnum.', 'touch1']]),
   L('My Body', 'Vücudum', [
     w('hand', 'el', 'vocab9'), w('foot', 'ayak', 'vocab10'), w('arm', 'kol', 'closet2'), w('leg', 'bacak', 'closet1')],
-    [['This is my hand.', 'Bu benim elim.', 'vocab9'], ['I have two arms.', 'Benim iki kolum var.', 'closet2']]),
+    [['This is my hand.', 'Bu benim elim.', 'vocab9'], ['I have two arms.', 'Benim iki kolum var.', 'x:2:closet2:1']]),
   L('Head to Toe', 'Baştan ayağa', [
     w('head', 'baş', 'closet3'), w('hair', 'saç', 'closet5'), w('face', 'yüz', 'closet4'), w('body', 'vücut', 'closet0')],
     [['Wash your face.', 'Yüzünü yıka.', 'closet4'], ['My hair is brown.', 'Saçım kahverengi.', 'closet5']]),
@@ -137,11 +139,11 @@ const UNITS = [
     [['Are you angry?', 'Kızgın mısın?', 'No, I am happy.', 'Hayır, mutluyum.', 'Yes, here you are.']]),
   // yeni dersler hep bölümün SONUNA eklenir: ders numarası ilerleme kaydının anahtarıdır
   L("I've Got…", 'Nelerim var?', ['nose', 'ear', 'eye', 'trousers'],
-    [["I've got a nose.", 'Benim bir burnum var.', 'touch1'], ["I've got two ears.", 'Benim iki kulağım var.', 'touch2'], ["I've got blue trousers.", 'Benim mavi pantolonum var.', 'closet7']],
+    [["I've got a nose.", 'Benim bir burnum var.', 'touch1'], ["I've got two ears.", 'Benim iki kulağım var.', 'x:2:vocab7:0'], ["I've got blue trousers.", 'Benim mavi pantolonum var.', 'closet7']],
     [['What have you got?', 'Neyin var?', "I've got a nose.", 'Benim bir burnum var.', 'Today is Monday.'], ['How many ears have you got?', 'Kaç kulağın var?', "I've got two ears.", 'Benim iki kulağım var.', 'I am happy.']]),
   L("How's the Weather?", 'Hava durumu', [
-    w('hot', 'sıcak', 'family12'), w('cold', 'soğuk', 'family13'), w("It's raining", 'yağmur yağıyor', 'family14'), w("It's snowing", 'kar yağıyor', 'family15')],
-    [["It's hot.", 'Hava sıcak.', 'family12'], ["It's cold. Put on your coat.", 'Hava soğuk. Montunu giy.', 'family13'], ["It's raining. Where is my umbrella?", 'Yağmur yağıyor. Şemsiyem nerede?', 'family14']],
+    w('hot', 'sıcak', 'family12'), w('cold', 'soğuk', 'family13'), w("It's raining", 'yağmur yağıyor', 'out4'), w("It's snowing", 'kar yağıyor', 'family15')],
+    [["It's hot.", 'Hava sıcak.', 'family12'], ["It's cold. Put on your coat.", 'Hava soğuk. Montunu giy.', 'family13'], ["It's raining. Where is my umbrella?", 'Yağmur yağıyor. Şemsiyem nerede?', 'out4']],
     [["How's the weather?", 'Hava nasıl?', "It's cold.", 'Hava soğuk.', 'My T-shirt is yellow.']]),
 ], story: { en: 'A Snowy Day', tr: 'Karlı Bir Gün', cast: ['rabbit', 'turtle'], lines: [
     ['turtle', 'Hello, Pamuk! How are you?', 'Merhaba Pamuk! Nasılsın?'],
@@ -164,14 +166,14 @@ const UNITS = [
     [['I love my family.', 'Ailemi seviyorum.', 'family7'], ['He is my grandfather.', 'O benim büyükbabam.', 'family6']],
     [['Who is he?', 'O kim?', 'He is my grandfather.', 'O benim büyükbabam.', 'The gloves are red.']]),
   L('Big and Small', 'Büyük, küçük', [
-    w('big', 'büyük', 'z:big:touch9'), w('small', 'küçük', 'z:small:touch9'), w('tall', 'uzun (boylu)', 'z:tall:touch10'), w('short', 'kısa (boylu)', 'z:short:touch10')],
-    [['The ball is big.', 'Top büyük.', 'z:big:touch9'], ['My father is tall.', 'Babam uzun boylu.', 'family8']]),
+    w('big', 'büyük', 'z:big:touch9'), w('small', 'küçük', 'z:small:touch9'), w('tall', 'uzun (boylu)', '@tall'), w('short', 'kısa (boylu)', '@short')],
+    [['The ball is big.', 'Top büyük.', 'z:big:touch9'], ['My father is tall.', 'Babam uzun boylu.', '@tall']]),
   L('What Do They Look Like?', 'Dış görünüş', [
     w('long hair', 'uzun saç', 'neighbors13'), w('short hair', 'kısa saç', 'neighbors12'), 'glasses', 'tall'],
     [['She has long hair.', 'Onun uzun saçı var.', 'neighbors13'], ['He has short hair.', 'Onun kısa saçı var.', 'neighbors12'], ['She has glasses.', 'Onun gözlüğü var.', 'family5']]),
   L('My Toys', 'Oyuncaklarım', [
-    w('teddy bear', 'oyuncak ayı', 'play0'), w('train', 'tren', 'play1'), w('kite', 'uçurtma', 'play2'), w('robot', 'robot', 'play3')],
-    [['I have a teddy bear.', 'Benim bir oyuncak ayım var.', 'play0'], ['The train is red.', 'Tren kırmızı.', 'play1']],
+    w('teddy bear', 'oyuncak ayı', 'play0'), w('train', 'tren', '@train'), w('kite', 'uçurtma', 'play2'), w('robot', 'robot', 'play3')],
+    [['I have a teddy bear.', 'Benim bir oyuncak ayım var.', 'play0'], ['The train is red.', 'Tren kırmızı.', '@train']],
     [['What is this?', 'Bu nedir?', 'This is my robot.', 'Bu benim robotum.', 'She is my mother.']]),
   L('Family Party', 'Aile kutlaması', [
     w('balloon', 'balon', 'play4'), w('cake', 'pasta', 'play13'), w('gift', 'hediye', 'play12'), w('puzzle', 'yapboz', 'play5')],
@@ -208,9 +210,9 @@ const UNITS = [
     w('rabbit', 'tavşan', '@pets-4'), w('turtle', 'kaplumbağa', '@pets-5'), w('goldfish', 'Japon balığı', 'neighbors6'), w('pet', 'evcil hayvan', 'neighbors5')],
     [['The rabbit is white.', 'Tavşan beyaz.', '@pets-4'], ['The turtle is green.', 'Kaplumbağa yeşil.', '@pets-5']]),
   L('Paws and Tails', 'Pati ve kuyruk', [
-    w('tail', 'kuyruk', 'neighbors7'), w('paw', 'pati', 'neighbors10'), w('beak', 'gaga', 'neighbors11'), w('whiskers', 'hayvan bıyığı', 'neighbors8')],
-    [['The cat has a long tail.', 'Kedinin uzun bir kuyruğu var.', 'neighbors7'], ['The bird has a yellow beak.', 'Kuşun sarı bir gagası var.', 'neighbors11']]),
-  L('In and On', 'İçinde, üstünde', [w('on the bed', 'yatağın üstünde', 'home9'), w('in the bowl', 'kâsenin içinde', 'home11'), w('on the tree', 'ağacın üstünde', 'home12'), w('in the bag', 'çantanın içinde', 'home14')],
+    w('tail', 'kuyruk', 'neighbors7'), w('paw', 'pati', 'neighbors10'), w('beak', 'gaga', '@beak'), w('whiskers', 'hayvan bıyığı', 'neighbors8')],
+    [['The cat has a long tail.', 'Kedinin uzun bir kuyruğu var.', 'neighbors7'], ['The bird has a yellow beak.', 'Kuşun sarı bir gagası var.', '@beak']]),
+  L('In and On', 'İçinde, üstünde', [w('on the bed', 'yatağın üstünde', 'home10'), w('in the bowl', 'kâsenin içinde', 'home11'), w('on the tree', 'ağacın üstünde', 'home12'), w('in the bag', 'çantanın içinde', 'home14')],
     [['The cat is on the bed.', 'Kedi yatağın üstünde.', 'home10'], ['The fish is in the bowl.', 'Balık kâsenin içinde.', 'home11'], ['The ball is on the table.', 'Top masanın üstünde.', 'home13'], ['The book is in the bag.', 'Kitap çantanın içinde.', 'home14']],
     [['Where is the cat?', 'Kedi nerede?', 'The cat is on the bed.', 'Kedi yatağın üstünde.', 'The sofa is purple.']]),
 ], story: { en: 'Where Is the Cat?', tr: 'Kedi Nerede?', cast: ['fox', 'rabbit'], lines: [
