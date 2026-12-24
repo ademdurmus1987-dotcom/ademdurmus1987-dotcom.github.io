@@ -31,8 +31,8 @@ const Make = {
     const kind = W.img[0] === '@' ? '' : W.img.split(':')[0].length === 1 ? W.img.split(':')[0] : '';
     const order = [...shuffle(pool || []).filter(x => x !== en), ...shuffle(u.filter(k => kind ? WORDS[k].img.startsWith(kind + ':') : WORDS[k].unit === W.unit && !/^[a-z]:/.test(WORDS[k].img))), ...shuffle(u)];
     const clash = [['student', 'boy', 'Hi', 'friend', 'girl', 'Hello', 'Goodbye', 'fine', 'thank you', 'name', 'listen', 'look', 'Welcome'], ['pet', 'dog'], ['goldfish', 'fish', 'in the bowl'], ['board', 'classroom'], ['head', 'face', 'touch', 'hair', 'boy', 'nose', 'mouth', 'ear', 'eye'], ['mother', 'sister', 'family', 'grandmother', 'long hair', 'Welcome', 'principal', 'teacher'], ['father', 'brother', 'short hair', 'boy'], ['bag', 'in the bag'], ['cat', 'on the bed', 'bed'], ['tree', 'tall', 'short', 'on the tree', 'park'], ['orange', 'oranges'], ['open', 'close', 'book', 'notebook'], ['bedroom', 'bed', 'house'], ['glasses', 'grandmother', 'grandfather'], ['big', 'small'], ['sit down', 'stand up', 'chair'], ['tail', 'cat', 'whiskers', 'paw'], ['happy', 'tired', 'hungry', 'boy', 'surprised'], ['cat', 'kitten'], ['lunch', 'breakfast', 'dinner', 'canteen'], ['bird', 'on the tree', 'beak'], ['hot', 'sun', 'tired', 'sad'], ['cold', 'hat', 'coat', 'scarf', 'gloves'], ["It's raining", 'umbrella', 'coat', 'cloud'], ["It's snowing", 'cold', 'hat', 'scarf'], ['thirsty', 'water', 'milk', 'hungry', 'yummy', 'mouth', 'boy'], ['yummy', 'oranges', 'hungry', 'happy', 'boy']];
-    const bad = new Set(clash.filter(g => g.includes(en)).flat());
-    for (const k of order) { const w = WORDS[k]; if (res.length >= n) break; if (used.has(w.img) || used.has(w.tr) || res.includes(k)) continue; if (bad.has(k) && !(pool || []).includes(k)) continue; used.add(w.img); used.add(w.tr); res.push(k); }
+    const bad = new Set(clash.filter(g => g.includes(en)).flat()), same = new Set([['Hello', 'Hi', 'Goodbye', 'Welcome'], ['fish', 'goldfish'], ['pet', 'dog']].filter(g => g.includes(en)).flat()); // same: resmi neredeyse aynı; aynı dersin kelimesi olsa bile yan yana gelmez
+    for (const k of order) { const w = WORDS[k]; if (res.length >= n) break; if (used.has(w.img) || used.has(w.tr) || res.includes(k)) continue; if (same.has(k) || (bad.has(k) && !(pool || []).includes(k))) continue; used.add(w.img); used.add(w.tr); res.push(k); }
     return res;
   },
   noise(ans, lang, n, words) { // fazladan sözcükler: YALNIZCA çocuğun öğrendiği kelimelerden
@@ -233,7 +233,7 @@ const Step = {
     });
   },
   speak(L, s, box) {
-    const who = speakerOf(s.en), sc = speaker(L, box, who, (s.recall ? `<span class="bpic">${art(s.img)}</span>` : '') + spkHTML(s.en, `<small>${esc(s.tr)}</small>`), { big: true }); $('h2 button', box).textContent = s.recall ? 'Resme bak, İngilizcesini söyle' : `${CAST[who].name} ne diyor? Tekrar et`; let tries = 0, busy = false; L.go.hidden = true;
+    const who = speakerOf(s.en), sc = speaker(L, box, who, (s.recall ? `<span class="bpic">${art(s.img)}</span>` : '') + spkHTML(s.en, `<small>${esc(s.tr)}</small>`), { big: true }); $('h2 button', box).textContent = s.recall ? 'Resme bak, İngilizcesini söyle' : `${CAST[who].name} ne diyor? Tekrar et`; let tries = 0, dead = 0, busy = false; L.go.hidden = true;
     const m = h(`<div class="micwrap"><button class="mic" aria-label="Konuşmak için dokun">${ICON.mic}<span class="bars">${'<i></i>'.repeat(9)}</span></button><p class="michint" aria-live="polite">Dokun ve söyle</p><button class="link skip">ŞİMDİ KONUŞAMAM</button></div>`); box.append(m); const mic = $('.mic', m), hint = $('.michint', m), words = $$('.txt span', sc);
     const talk = talkBtn(L, sc, who, s.en); L.voice = talk;
     if (s.recall) { const b = $('.spk', sc), hide = () => sc.classList.add('mask'); hide(); L.voice = () => sfx('pop'); b.setAttribute('aria-label', 'İpucu: dinle'); b.onclick = () => { sc.classList.remove('mask'); L.voice = talk; b.onclick = talk; talk(); }; } // ipucu: hoparlöre dokununca kelime açılır
@@ -251,6 +251,7 @@ const Step = {
       if (r.error === 'not-allowed') return soft('Mikrofon kapalı. İzin verince konuşabiliriz.', true);
       if (r.error === 'wait') return soft('Kulaklarım daha hazır değil. Şimdilik geçelim, sonra yine konuşuruz.', true);
       if (r.error === 'none') return soft('Bu cihazda seni duyamıyorum. Sen yine de yüksek sesle söyle!', true);
+      if (r.silent) return ++dead > 2 ? soft('Mikrofondan ses gelmiyor. Şimdilik geçelim.', true) : idle('Mikrofondan ses gelmedi. Bir daha dokun');
       if (r.ok || isMatch(r.heard, s.en)) { sc.classList.remove('mask'); words.forEach(w => { w.classList.add('heard'); w.classList.remove('miss'); }); mic.classList.remove('on', 'live', 'wait'); hint.textContent = ''; $('.bubble', sc).classList.add('good'); return L.result({ ok: true, head: tries ? 'İşte bu! Şimdi oldu!' : 'Çok güzel söyledin!', tr: s.tr }); }
       if (!r.heard.length && !Mic.last) { if (++tries >= 4) return soft('Olsun, sonra yine deneriz.'); return idle('Duyamadım. Biraz daha yüksek söyle'); }
       paint(r.heard); if (++tries >= 3) return soft('İyi denemeydi! Sonra yine deneriz.', false, true);
