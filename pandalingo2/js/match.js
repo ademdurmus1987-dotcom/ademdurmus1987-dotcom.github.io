@@ -101,6 +101,8 @@ function alignWords(expected,got){
   const odd=got.filter((g,j)=>!used.includes(j)&&!expected.includes(g)&&!POLITE.has(g)).length;
   return {hit,inside,odd,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
 }
+// Uzun cümlede yalnızca bu küçük sözcükler kaçabilir. Anlam taşıyan sözcük (bowl, teddy, raining…) söylenmemişse cümle yarımdır. ("their": soundWords "there" sözünü böyle yazar)
+const SMALL = new Set('my your his her our is am are i he she it this that their in on at to of have has got you we can us some'.split(' '));
 const strictIn=list=>list.filter(w=>STRICT_WORDS.has(w.replace(/'/g,''))).join(' ');
 // Söylenen ifade bu hedefe uyuyor mu? Uyuyorsa ne kadar iyi (yüksek = daha iyi)
 const bare=list=>{const r=list.filter(w=>!ARTICLES.has(w));return r.length?r:list;};
@@ -113,8 +115,8 @@ function fitScore(expected,got){
   if(expected.some((w,i)=>!hit[i]&&STRICT_WORDS.has(w.replace(/'/g,''))))return 0;
   const allowed=expected.length>=4?Math.floor(expected.length/4):0;
   if(missed>allowed||inside>missed||odd>missed)return 0;
-  // Uzun cümlede küçük bir sözcük ("my", "the") kaçabilir; öğretilen kelime kaçamaz. Yoksa "This is my nose" da "This is my bag" yerine geçer
-  if(expected.some((w,i)=>!hit[i]&&taught(w)))return 0;
+  // Öğretilen kelime de kaçamaz; yoksa "This is my nose" da "This is my bag" yerine geçer. Son sözcük hiç kaçamaz ("please" dışında): cümle bitmemiştir
+  if(expected.some((w,i)=>!hit[i]&&(i===expected.length-1?w!=='please':taught(w)||!SMALL.has(w))))return 0;
   return 1+exact/expected.length-extraWords*.01;
 }
 /** Söylenenlerden biri hedefe uyuyor mu? */
