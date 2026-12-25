@@ -163,12 +163,50 @@ Yummy~Nefis|It's delicious~Çok lezzetli
 Do you like~sever misin|bread~Ekmek
 Do you like~sever misin|chicken~Tavuk
 Yes~Evet|I do~severim
-No~Hayır|I don't~sevmem`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
+No~Hayır|I don't~sevmem
+The kids~Çocuklar|are in the lunch hall~yemekhanede
+Where are~nerede|the kids~Çocuklar
+I read~Ben … okurum|a book~kitap
+I write~Ben … yazarım|my name~adımı
+The clock~Saat|is on the wall~duvarda
+Where is~nerede|the clock~Saat
+This is~Bu|a bookcase~bir kitaplık
+Look at~bak|the smart board~Akıllı tahtaya
+Let's~Hadi|draw~çizelim
+The chalk~Tebeşir|is white~beyaz
+I have~Benim … var|coloured pencils~boya kalemlerim
+I can~Ben|run~koşabilirim
+I can~Ben|jump~zıplayabilirim
+Let's~Hadi|play~oynayalım
+Can you~misin|swim~Yüzebilir
+Yes~Evet|I can~yapabilirim
+I love~seviyorum|my dad~Babamı
+He is~O|my son~benim oğlum
+She is~O|my daughter~benim kızım
+She has~Onun … var|blond hair~sarı saçı
+She has~Onun … var|dark hair~koyu saçı
+He is~O|handsome~yakışıklı
+The coffee table~Sehpa|is in the living room~oturma odasında
+I love~seviyorum|my dollhouse~Oyuncak evimi
+The bird has~Kuşun … var|big claws~büyük pençeleri
+Let's~Hadi|dance~dans edelim
+I can~Ben|sing~şarkı söyleyebilirim
+Can you~misin|dance~Dans edebilir
+The pepper~Biber|is red~kırmızı
+I've got~var|some~Biraz|beans~fasulyem
+Coffee~Kahve|please~lütfen
+Tea or coffee~Çay mı kahve mi
+Tea~Çay|please~lütfen
+The broccoli~Brokoli|is green~yeşil
+I've got~var|some~Biraz|spinach~ıspanağım
+The cauliflower~Karnabahar|is white~beyaz
+Do you like~sever misin|broccoli~Brokoli
+Do you like~sever misin|garlic~Sarımsak`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
 // Taşa/parçaya dokununca söylenecek sözler ('a' ve 'an' tek başına yanlış okunduğu için sessiz)
 for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en, ...en.split(' ')]) if (!/^an?$/i.test(t)) PART_SAY[partKey(t)] ||= t;
 /* Cevap seçeneklerinin anlamları (şaşırtma cevaplar dahil) */
 const MEAN = {}; UNITS.forEach(u => { u.lessons.forEach(l => { l.sentences.forEach(s => MEAN[partKey(s[0])] = s[1]); l.dialogs.forEach(d => { MEAN[partKey(d[0])] ||= d[1]; MEAN[partKey(d[2])] ||= d[3]; }); }); u.story.lines.forEach(l => { if (l[0] !== 'q') MEAN[partKey(l[1])] ||= l[2]; }); });
-Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
+Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'I am fifteen': 'Ben on beş yaşındayım.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
 const mean = en => MEAN[partKey(en)] || '';
 const GUIDE = { meet: 'Yeni bir cümle! Parçalara dokun, ne demek öğren.', help: 'Bilmediğin söze dokun, sana anlamını göstereyim.' };
 Object.assign(SAY, GUIDE);

@@ -19,7 +19,7 @@ fs.mkdirSync(CACHE, { recursive: true });
 const id = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 const redo = new Set(fs.existsSync(CACHE + '/redo.json') ? JSON.parse(fs.readFileSync(CACHE + '/redo.json')) : []);
 /** Google bazen sözü son sesi bitmeden keser: son 30 ms'nin en gür âna oranı (büyükse kesik) */
-function cutTail(wav) { const n = 240, a = new Int16Array(wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + 44 + ((wav.length - 44) >> 1 << 1))), r = []; for (let i = 0; i + n <= a.length; i += n) { let e = 0; for (let j = 0; j < n; j++) e += a[i + j] ** 2; r.push(Math.sqrt(e / n)); } return Math.max(...r.slice(-3)) / Math.max(...r); }
+function cutTail(wav) { const n = 240, a = new Int16Array(wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + 44 + ((wav.length - 44) >> 1 << 1))), r = []; for (let i = 0; i + n <= a.length; i += n) { let e = 0; for (let j = 0; j < n; j++) e += a[i + j] ** 2; r.push(Math.sqrt(e / n)); } const top = Math.max(0, ...r); return top < 400 ? 8 : Math.max(...r.slice(-3)) / top; } // 8: Google bazen boş kayıt gönderiyor
 async function one([pack, who, lang, text, slow]) {
   const [en, tr, rate, pitch] = VOICE[who], key = clipKey(who, lang, text, slow), base = path.join(CACHE, id(key + VOICE[who]));
   if (redo.has(key)) for (const x of ['.wav', '.mp3']) fs.rmSync(base + x, { force: true });
@@ -29,6 +29,7 @@ async function one([pack, who, lang, text, slow]) {
     let best = null, bt = 9, got = 0;
     const hiz = body.audioConfig.speakingRate; // aynı metne hep aynı kayıt gelebiliyor: 3. denemeden sonra hız çok az oynatılır
     for (let i = 1; ; i++) {
+      if (got > 3 && bt > 7) body.input.text = text + '!'; // hep boş geliyorsa ünlemle iste
       body.audioConfig.speakingRate = +(hiz * [1, 1, 1, .97, 1.03, .985, 1.015, .96][Math.min(7, got)]).toFixed(3);
       const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY }, body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 599, text: () => e.message }));
       if (r.ok) { const w = Buffer.from((await r.json()).audioContent, 'base64'), t = cutTail(w); if (t < bt) { best = w; bt = t; } if (bt > .05 && ++got < 8) continue; if (bt > .1) console.log('sonu kesik kaldı', key, bt.toFixed(2)); fs.writeFileSync(base + '.wav', best); break; }
@@ -39,7 +40,7 @@ async function one([pack, who, lang, text, slow]) {
   if (!fs.existsSync(base + '.mp3')) await new Promise((ok, no) => {
     const trim = 'silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.03';
     const af = `${trim},areverse,${trim.replace('0.03', '0.10')},areverse,asetrate=${24000 * pitch},aresample=44100,atempo=${1 / pitch},highpass=f=70,treble=g=2:f=5000,dynaudnorm=f=200:g=5:p=0.9:m=8,alimiter=limit=0.92,afade=t=in:d=0.008`;
-    spawn('ffmpeg', ['-v', 'error', '-y', '-i', base + '.wav', '-af', af, '-ac', '1', '-ar', '44100', '-b:a', '72k', '-write_xing', '0', '-id3v2_version', '0', base + '.mp3'], { stdio: 'inherit' }).on('close', c => c ? no(new Error('ffmpeg ' + key)) : ok());
+    spawn('ffmpeg', ['-v', 'error', '-y', '-i', base + '.wav', '-af', af, '-ac', '1', '-ar', '44100', '-b:a', '72k', '-write_xing', '0', '-id3v2_version', '0', base + '.mp3'], { stdio: 'inherit' }).on('close', c => c || !fs.statSync(base + '.mp3').size ? (fs.rmSync(base + '.mp3', { force: true }), no(new Error('boş ya da bozuk ses ' + key))) : ok());
   });
   return [pack, key, base + '.mp3', base + '.wav'];
 }

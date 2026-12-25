@@ -34,16 +34,16 @@ const ICON = {
 };
 
 /* Kelime resmi */
-const HEX = { red: '#f5384c', blue: '#2f80ff', yellow: '#ffd02e', green: '#35c24f', pink: '#ff8cc6', orange: '#ff8a1f', purple: '#9450e8', brown: '#8f5a33' };
+const HEX = { red: '#f5384c', blue: '#2f80ff', yellow: '#ffd02e', green: '#35c24f', pink: '#ff8cc6', orange: '#ff8a1f', purple: '#9450e8', brown: '#8f5a33', black: '#2f2c3d', white: '#ffffff' };
 const TRDAY = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-const ART = 3; // resimler değişince artır: telefonlar eski resmi önbellekten göstermesin
+const ART = 4; // resimler değişince artır: telefonlar eski resmi önbellekten göstermesin
 let artId = 0;
 function art(code) { const a = flatArt(code); return /^[cndh]:/.test(code || '') ? Clay.paint(a, 'a' + ++artId) : a; }
 function flatArt(code) {
   if (!code) return '';
   if (code[0] === '@') return `<i class="art" style="background-image:url(art/${code.slice(1)}.webp?${ART});background-size:contain"></i>`;
   const [t, a, b] = code.split(':');
-  if (t === 'c') return `<i class="art"><svg viewBox="0 0 100 100"><path d="M50 8 C68 4 74 20 85 28 C99 38 92 52 90 64 C88 80 74 78 64 88 C52 99 40 88 28 86 C12 84 14 68 9 56 C3 42 16 36 22 25 C29 12 38 11 50 8Z" fill="${HEX[a]}"/><path d="M26 34 Q32 21 46 20" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/><circle cx="90" cy="16" r="6" fill="${HEX[a]}"/><circle cx="12" cy="88" r="5" fill="${HEX[a]}"/></svg></i>`;
+  if (t === 'c') return `<i class="art"><svg viewBox="0 0 100 100"><path d="M50 8 C68 4 74 20 85 28 C99 38 92 52 90 64 C88 80 74 78 64 88 C52 99 40 88 28 86 C12 84 14 68 9 56 C3 42 16 36 22 25 C29 12 38 11 50 8Z" fill="${HEX[a]}"${a === 'white' ? ' stroke="#cfc8de" stroke-width="2.5"' : ''}/><path d="M26 34 Q32 21 46 20" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/><circle cx="90" cy="16" r="6" fill="${HEX[a]}"${a === 'white' ? ' stroke="#cfc8de" stroke-width="2"' : ''}/><circle cx="12" cy="88" r="5" fill="${HEX[a]}"${a === 'white' ? ' stroke="#cfc8de" stroke-width="2"' : ''}/></svg></i>`;
   if (t === 'n') { // sayı + sayılabilir noktalar
     const n = +a, cs = ['#ff6b7d', '#ff9d2e', '#2fc98f', '#2ba7f0', '#9450e8'], col = cs[n % 5]; let dots = ''; for (let i = 0; i < n; i++) dots += `<circle cx="${50 + ((i % 10) - (Math.min(n - (i / 10 | 0) * 10, 10) - 1) / 2) * (n > 9 ? 7.4 : 8.6)}" cy="${n > 10 ? 76.5 + (i / 10 | 0) * 9 : 82}" r="${n > 9 ? 3 : 3.4}" fill="#fff"/>`; // noktalar köşe yuvarlağının içinde kalmalı: çocuk sayıyor
     return `<i class="art"><svg viewBox="0 0 100 100"><rect x="4" y="6" width="92" height="90" rx="24" fill="${col}"/><rect x="4" y="6" width="92" height="84" rx="24" fill="#fff" opacity=".13"/><text x="50" y="65" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="56" fill="#fff">${n}</text>${dots}</svg></i>`;

@@ -57,7 +57,7 @@ const Haptic = (() => {
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
    Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
 const Ears = {
-  model: null, state: 'off', job: null, FILE: 'ears/model.tar.gz?2', // sözcükler değişince sondaki sayıyı artır
+  model: null, state: 'off', job: null, FILE: 'ears/model.tar.gz?3', // sözcükler değişince sondaki sayıyı artır
   /** Telefonda kalan ESKİ PandaLingo 2 modelini kaldırır (yoksa ikisi birden yer kaplar); başka oyunların dosyasına dokunmaz */
   tidy(url) {
     return new Promise(ok => { const tm = setTimeout(ok, 4000), end = () => { clearTimeout(tm); ok(); }, key = u => '/vosk/' + u.replace(/[\W]/g, '_'), now = key(url), base = key(url.split('?')[0]), mine = k => typeof k === 'string' && (k === base || k.startsWith(base + '/') || k.startsWith(base + '__')) && k !== now && !k.startsWith(now + '/');
@@ -118,7 +118,9 @@ const Mic = {
     let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
     const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: text.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
     if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
-    this.last = c; onStage('think'); const r = await (job || test(c.pcm, c.rate)).p; this.info.tepki = Math.round(performance.now() - c.sustu); return r;
+    this.last = c; onStage('think'); const early = !!job; let r = await (job || test(c.pcm, c.rate)).p;
+    if (early && c.ek && !r.ok) r = await test(c.pcm, c.rate).p; // sınama başladıktan sonra çok kısa bir ses daha geldiyse sözün tamamı yeniden dinlenir
+    this.info.tepki = Math.round(performance.now() - c.sustu); return r;
   },
   /** iPhone ve iPad (iPad kendini Mac diye tanıtır) */
   apple: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1),
@@ -142,7 +144,7 @@ const Mic = {
       const take = v => { const at = k => parts.slice(0, k).reduce((x, p) => x + p.length, 0), i = v.a < 0 ? 0 : Math.max(0, at(v.a) - Math.round(C.sampleRate * .35)), j = v.a < 0 ? n : Math.min(n, at(v.b + 1) + Math.round(C.sampleRate * .4)), all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all.slice(i, j); };
       const cut = () => { if (!sp) return; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); sp = null; };
       const end = (stopped, drop) => { if (done) return; done = true; clearTimeout(tm); clearTimeout(wd); this.cur = null; const state = C.state; cut(); stopAll(st); own && own.close().catch(() => {}); this.session('playback'); if (ctx.state !== 'running') ctx.resume().catch(() => {}); 
-        const v = this.vad(fr), pcm = take(v); this.info = { way, rate: C.sampleRate, state, top: v.top, floor: v.floor, spoke: Math.round(v.spoke), secs: n / C.sampleRate }; ok({ pcm, rate: C.sampleRate, spoke: !drop && v.spoke > 160, stopped, silent: !alive, sustu: sustu || performance.now() }); };
+        const v = this.vad(fr), pcm = take(v); this.info = { way, rate: C.sampleRate, state, top: v.top, floor: v.floor, spoke: Math.round(v.spoke), secs: n / C.sampleRate }; ok({ pcm, rate: C.sampleRate, spoke: !drop && v.spoke > 160, stopped, silent: !alive, ek: tried >= 0 && v.spoke > tried, sustu: sustu || performance.now() }); };
       const wire = c => { cut(); C = c; parts = []; fr = []; n = 0; if (tried >= 0) { tried = -1; sure = false; resume && resume(); } clearTimeout(tm); tm = setTimeout(() => end(), ms + 1500); src = c.createMediaStreamSource(st); sp = c.createScriptProcessor(2048, 1, 1); z = c.createGain(); z.gain.value = 0;
         sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); if (r > 0) alive = true; parts.push(d); n += d.length; fr.push([r, d.length / c.sampleRate * 1000]); const v = this.vad(fr); onLevel && onLevel(r > v.floor * 1.5 ? Math.min(1, r / Math.max(.02, v.top) * .9) : 0); if (!v.quiet) sustu = performance.now();
           if (tried >= 0 && v.spoke - tried > 90) { tried = -1; sure = false; resume && resume(); } // çocuk konuşmayı sürdürdü

@@ -42,6 +42,10 @@ const UNITS = [
     w('Friday', 'cuma', 'd:Fri'), w('Saturday', 'cumartesi', 'd:Sat'), w('Sunday', 'pazar', 'd:Sun')],
     [['Today is Friday.', 'Bugün cuma.', 'd:Fri'], ['Goodbye! See you on Monday.', 'Hoşça kal! Pazartesi görüşürüz.']],
     [['What day is it today?', 'Bugün günlerden ne?', 'Today is Friday.', 'Bugün cuma.', 'This is my school.']]),
+  { ...L('Kids at School', 'Okulda çocuklar', [
+    w('kid', 'çocuk', 'moves9'), w('lunch hall', 'yemekhane', 'supplies1'), w('read a book', 'kitap okumak', 'moves6'), w('write', 'yazmak', 'moves7')],
+    [['The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'moves15'], ['I read a book.', 'Ben kitap okurum.', 'moves6'], ['I write my name.', 'Ben adımı yazarım.', 'moves7']],
+    [['Where are the kids?', 'Çocuklar nerede?', 'The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'I am fine, thank you.']]), no: 10 }, // 9 numara kaldırılan bir dersindi; eski kayıtlarda bitmiş görünür
 ], story: { en: 'The New Friend', tr: 'Yeni Arkadaş', cast: ['rabbit', 'fox'], lines: [
     ['rabbit', 'Hello! Good morning!', 'Merhaba! Günaydın!'],
     ['?', 'Good morning!', 'Günaydın!', 'Goodbye!'],
@@ -96,6 +100,14 @@ const UNITS = [
     w('scissors', 'makas', 'supplies13'), w('glue', 'yapıştırıcı', 'supplies12'), w('computer', 'bilgisayar', 'schoolkit14'), w('tablet', 'tablet', 'schoolkit15')],
     [['Can I have the glue, please?', 'Yapıştırıcıyı alabilir miyim, lütfen?', 'supplies12'], ['The scissors are blue.', 'Makas mavi.', 'supplies13']],
     [['Can I have the glue, please?', 'Yapıştırıcıyı alabilir miyim, lütfen?', 'Yes, here you are.', 'Evet, buyur.', 'I am seven years old.']]),
+  L('Look Around!', 'Sınıfa bakalım', [
+    w('smart board', 'akıllı tahta', 'supplies3'), w('bookcase', 'kitaplık', 'supplies4'), w('clock', 'saat', 'home15'), w('wall', 'duvar', 'supplies5')],
+    [['The clock is on the wall.', 'Saat duvarda.', 'moves14'], ['This is a bookcase.', 'Bu bir kitaplık.', 'supplies4'], ['Look at the smart board.', 'Akıllı tahtaya bak.', 'supplies3']],
+    [['Where is the clock?', 'Saat nerede?', 'The clock is on the wall.', 'Saat duvarda.', 'I am seven years old.']]),
+  L("Let's Draw!", 'Hadi resim çizelim', [
+    w('coloured pencils', 'boya kalemleri', 'supplies6'), w('chalk', 'tebeşir', 'supplies11'), w('black', 'siyah', 'c:black'), w('white', 'beyaz', 'c:white'), w('draw', 'çizmek', 'moves8')],
+    [["Let's draw!", 'Hadi çizelim!', 'moves8'], ['The chalk is white.', 'Tebeşir beyaz.', 'supplies11'], ['I have coloured pencils.', 'Benim boya kalemlerim var.', 'supplies6']],
+    [["Let's draw!", 'Hadi çizelim!', 'Great idea!', 'Harika fikir!', 'I am fifteen.']]),
 ], story: { en: 'The Lost Pencil', tr: 'Kayıp Kalem', cast: ['fox', 'cat'], lines: [
     ['cat', 'Good morning! Open the book, please.', 'Günaydın! Kitabı aç, lütfen.'],
     ['fox', 'Oh no! My pencil!', 'Olamaz! Kalemim!'],
@@ -145,6 +157,10 @@ const UNITS = [
     w('hot', 'sıcak', 'family12'), w('cold', 'soğuk', 'family13'), w("It's raining", 'yağmur yağıyor', 'out4'), w("It's snowing", 'kar yağıyor', 'family15')],
     [["It's hot.", 'Hava sıcak.', 'family12'], ["It's cold. Put on your coat.", 'Hava soğuk. Montunu giy.', 'family13'], ["It's raining. Where is my umbrella?", 'Yağmur yağıyor. Şemsiyem nerede?', 'out4']],
     [["How's the weather?", 'Hava nasıl?', "It's cold.", 'Hava soğuk.', 'My T-shirt is yellow.']]),
+  L("Let's Move!", 'Hareket zamanı', [
+    w('run', 'koşmak', 'moves0'), w('jump', 'zıplamak', 'moves1'), w('swim', 'yüzmek', 'moves2'), w('play', 'oynamak', 'moves4')],
+    [['I can run.', 'Ben koşabilirim.', 'moves0'], ['I can jump.', 'Ben zıplayabilirim.', 'moves1'], ["Let's play!", 'Hadi oynayalım!', 'moves4']],
+    [['Can you swim?', 'Yüzebilir misin?', 'Yes, I can.', 'Evet, yapabilirim.', 'Yes, I am a hat!']]),
 ], story: { en: 'A Snowy Day', tr: 'Karlı Bir Gün', cast: ['rabbit', 'turtle'], lines: [
     ['turtle', 'Hello, Pamuk! How are you?', 'Merhaba Pamuk! Nasılsın?'],
     ['rabbit', 'I am sad. Where is my hat?', 'Üzgünüm. Şapkam nerede?'],
@@ -179,6 +195,13 @@ const UNITS = [
     w('balloon', 'balon', 'play4'), w('cake', 'pasta', 'play13'), w('gift', 'hediye', 'play12'), w('puzzle', 'yapboz', 'play5')],
     [['Happy birthday!', 'Doğum günün kutlu olsun!', 'play13'], ['This gift is for you.', 'Bu hediye senin için.', 'play12']],
     [['This gift is for you.', 'Bu hediye senin için.', 'Thank you!', 'Teşekkür ederim!', 'I am tall.']]),
+  L('Dad, Son, Daughter', 'Baba, oğul, kız', [
+    w('dad', 'babacığım', 'moves10'), w('son', 'oğul', 'closet14'), w('daughter', 'kız evlat', 'closet15')],
+    [['I love my dad.', 'Babamı seviyorum.', 'moves10'], ['He is my son.', 'O benim oğlum.', 'closet14'], ['She is my daughter.', 'O benim kızım.', 'closet15']],
+    [['Who is she?', 'O kim?', 'She is my daughter.', 'O benim kızım.', 'I am sleepy.'], ['Who is he?', 'O kim?', 'He is my son.', 'O benim oğlum.', 'The gloves are red.']]),
+  L('Blond or Dark?', 'Sarı mı, koyu mu?', [
+    w('blond hair', 'sarı saç', 'moves12'), w('dark hair', 'koyu saç', 'moves13'), w('handsome', 'yakışıklı', 'moves11')],
+    [['She has blond hair.', 'Onun sarı saçı var.', 'moves12'], ['She has dark hair.', 'Onun koyu saçı var.', 'moves13'], ['He is handsome.', 'O yakışıklı.', 'moves11']]),
 ], story: { en: 'Birthday Surprise', tr: 'Doğum Günü Sürprizi', cast: ['turtle', 'rabbit'], lines: [
     ['rabbit', 'Look! Who is she?', 'Bak! O kim?'],
     ['turtle', 'She is my grandmother.', 'O benim büyükannem.'],
@@ -215,6 +238,12 @@ const UNITS = [
   L('In and On', 'İçinde, üstünde', [w('on the bed', 'yatağın üstünde', 'home10'), w('in the bowl', 'kâsenin içinde', 'home11'), w('on the tree', 'ağacın üstünde', 'home12'), w('in the bag', 'çantanın içinde', 'home14')],
     [['The cat is on the bed.', 'Kedi yatağın üstünde.', 'home10'], ['The fish is in the bowl.', 'Balık kâsenin içinde.', 'home11'], ['The ball is on the table.', 'Top masanın üstünde.', 'home13'], ['The book is in the bag.', 'Kitap çantanın içinde.', 'home14']],
     [['Where is the cat?', 'Kedi nerede?', 'The cat is on the bed.', 'Kedi yatağın üstünde.', 'The sofa is purple.']]),
+  L('At the Door', 'Kapıda ve odada', [
+    w('doorbell', 'kapı zili', 'neighbors2'), w('dollhouse', 'oyuncak ev', 'neighbors3'), w('coffee table', 'sehpa', 'neighbors4'), w('claw', 'pençe', 'neighbors9')],
+    [['The coffee table is in the living room.', 'Sehpa oturma odasında.', 'neighbors4'], ['I love my dollhouse.', 'Oyuncak evimi seviyorum.', 'neighbors3'], ['The bird has big claws.', 'Kuşun büyük pençeleri var.', 'neighbors9']]),
+  L("Let's Dance!", 'Hadi dans edelim', [w('dance', 'dans etmek', 'moves3'), w('sing', 'şarkı söylemek', 'moves5'), 'jump', 'play'],
+    [["Let's dance!", 'Hadi dans edelim!', 'moves3'], ['I can sing.', 'Ben şarkı söyleyebilirim.', 'moves5']],
+    [['Can you dance?', 'Dans edebilir misin?', 'Yes, I can.', 'Evet, yapabilirim.', 'Yes, I am a sofa.']]),
 ], story: { en: 'Where Is the Cat?', tr: 'Kedi Nerede?', cast: ['fox', 'rabbit'], lines: [
     ['fox', 'Oh no! Where is my cat?', 'Olamaz! Kedim nerede?'],
     ['rabbit', 'Is it in the kitchen?', 'Mutfakta mı?'],
@@ -263,6 +292,14 @@ const UNITS = [
   L("Yes, I Do! No, I Don't!", 'Sever misin?', [w('thirsty', 'susamış', '@thirsty'), w('yummy', 'nefis', 'food5'), 'bread', 'chicken'],
     [["I'm thirsty!", 'Susadım!', '@thirsty'], ["I've got some milk.", 'Biraz sütüm var.', 'vocab13'], ["Yummy! It's delicious!", 'Nefis! Çok lezzetli!', 'food5']],
     [['Do you like bread?', 'Ekmek sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a bus.'], ['Do you like chicken?', 'Tavuk sever misin?', "No, I don't.", 'Hayır, sevmem.', 'No, I am in the kitchen.']]),
+  L('At the Market', 'Pazarda', [
+    w('pepper', 'biber', 'market6'), w('beans', 'fasulye', 'market5'), w('lettuce', 'marul', 'market7'), w('coffee', 'kahve', 'market2')],
+    [['The pepper is red.', 'Biber kırmızı.', 'market6'], ["I've got some beans.", 'Biraz fasulyem var.', 'market5'], ['Coffee, please.', 'Kahve, lütfen.', 'market2']],
+    [['Tea or coffee?', 'Çay mı kahve mi?', 'Tea, please.', 'Çay, lütfen.', 'Goodbye, milk!']]),
+  L('More Vegetables', 'Daha çok sebze', [
+    w('spinach', 'ıspanak', 'market8'), w('broccoli', 'brokoli', 'food8'), w('garlic', 'sarımsak', 'food9'), w('cauliflower', 'karnabahar', 'market9'), w('courgette', 'kabak', 'market10')],
+    [['The broccoli is green.', 'Brokoli yeşil.', 'food8'], ["I've got some spinach.", 'Biraz ıspanağım var.', 'market8'], ['The cauliflower is white.', 'Karnabahar beyaz.', 'market9']],
+    [['Do you like broccoli?', 'Brokoli sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a lamp.'], ['Do you like garlic?', 'Sarımsak sever misin?', "No, I don't.", 'Hayır, sevmem.', 'No, I am in the kitchen.']]),
 ], story: { en: 'At the Picnic', tr: 'Piknikte', cast: ['turtle', 'fox'], lines: [
     ['turtle', "Let's go to the park!", 'Hadi parka gidelim!'],
     ['fox', 'Great idea! I am hungry.', 'Harika fikir! Karnım aç.'],
@@ -276,7 +313,7 @@ const UNITS = [
 ];
 
 // kelime → tema (tekrar ve albüm için)
-UNITS.forEach(u => u.lessons.forEach((l, i) => { l.id = u.id + 'l' + (i + 1); l.unit = u.id; l.words.forEach(x => { WORDS[x].unit ||= u.id; WORDS[x].lesson ||= l.id; }); }));
+UNITS.forEach(u => u.lessons.forEach((l, i) => { l.id = u.id + 'l' + (l.no || i + 1); l.unit = u.id; l.words.forEach(x => { WORDS[x].unit ||= u.id; WORDS[x].lesson ||= l.id; }); }));
 
 /* Panda'nın Türkçe sözleri (hepsi seslendirilir) */
 const SAY = {
@@ -309,10 +346,10 @@ const SHOPS = [
     ['A robot, please.', 'Bir robot, lütfen.', { robot: 1 }], ['A kite, please.', 'Bir uçurtma, lütfen.', { kite: 1 }], ['A train, please.', 'Bir tren, lütfen.', { train: 1 }], ['A teddy bear, please.', 'Bir oyuncak ayı, lütfen.', { 'teddy bear': 1 }], ['A puzzle, please.', 'Bir yapboz, lütfen.', { puzzle: 1 }], ['A cake, please.', 'Bir pasta, lütfen.', { cake: 1 }],
     ['Three balloons, please.', 'Üç balon, lütfen.', { balloon: 3 }], ['Two robots, please.', 'İki robot, lütfen.', { robot: 2 }], ['Five balloons, please.', 'Beş balon, lütfen.', { balloon: 5 }], ['Two kites, please.', 'İki uçurtma, lütfen.', { kite: 2 }], ['Four gifts, please.', 'Dört hediye, lütfen.', { gift: 4 }],
     ['A train and a robot, please.', 'Bir tren ve bir robot, lütfen.', { train: 1, robot: 1 }], ['A cake and a balloon, please.', 'Bir pasta ve bir balon, lütfen.', { cake: 1, balloon: 1 }], ['A kite and two balloons, please.', 'Bir uçurtma ve iki balon, lütfen.', { kite: 1, balloon: 2 }]] },
-  { goods: ['apple', 'banana', 'pear', 'strawberry', 'carrot', 'tomato', 'cucumber', 'egg', 'bread', 'milk', 'water', 'grapes', 'watermelon', 'potato'], orders: [
+  { goods: ['apple', 'banana', 'pear', 'strawberry', 'carrot', 'tomato', 'cucumber', 'egg', 'bread', 'milk', 'water', 'grapes', 'watermelon', 'potato', 'pepper', 'lettuce', 'broccoli', 'coffee'], orders: [
     ['An apple, please.', 'Bir elma, lütfen.', { apple: 1 }], ['A banana, please.', 'Bir muz, lütfen.', { banana: 1 }], ['An egg, please.', 'Bir yumurta, lütfen.', { egg: 1 }], ['Water, please.', 'Su, lütfen.', { water: 1 }], ['Bread, please.', 'Ekmek, lütfen.', { bread: 1 }], ['Grapes, please.', 'Üzüm, lütfen.', { grapes: 1 }],
-    ['Three apples, please.', 'Üç elma, lütfen.', { apple: 3 }], ['Two bananas, please.', 'İki muz, lütfen.', { banana: 2 }], ['Four tomatoes, please.', 'Dört domates, lütfen.', { tomato: 4 }], ['Five strawberries, please.', 'Beş çilek, lütfen.', { strawberry: 5 }], ['Two pears, please.', 'İki armut, lütfen.', { pear: 2 }], ['Three carrots, please.', 'Üç havuç, lütfen.', { carrot: 3 }], ['Two eggs, please.', 'İki yumurta, lütfen.', { egg: 2 }],
-    ['Milk and bread, please.', 'Süt ve ekmek, lütfen.', { milk: 1, bread: 1 }], ['Two eggs and milk, please.', 'İki yumurta ve süt, lütfen.', { egg: 2, milk: 1 }], ['An apple and a banana, please.', 'Bir elma ve bir muz, lütfen.', { apple: 1, banana: 1 }], ['Three carrots and a cucumber, please.', 'Üç havuç ve bir salatalık, lütfen.', { carrot: 3, cucumber: 1 }]] },
+    ['Three apples, please.', 'Üç elma, lütfen.', { apple: 3 }], ['Two bananas, please.', 'İki muz, lütfen.', { banana: 2 }], ['Four tomatoes, please.', 'Dört domates, lütfen.', { tomato: 4 }], ['Five strawberries, please.', 'Beş çilek, lütfen.', { strawberry: 5 }], ['Two pears, please.', 'İki armut, lütfen.', { pear: 2 }], ['Three carrots, please.', 'Üç havuç, lütfen.', { carrot: 3 }], ['Two eggs, please.', 'İki yumurta, lütfen.', { egg: 2 }], ['Lettuce, please.', 'Marul, lütfen.', { lettuce: 1 }], ['Three peppers, please.', 'Üç biber, lütfen.', { pepper: 3 }],
+    ['Milk and bread, please.', 'Süt ve ekmek, lütfen.', { milk: 1, bread: 1 }], ['Two eggs and milk, please.', 'İki yumurta ve süt, lütfen.', { egg: 2, milk: 1 }], ['An apple and a banana, please.', 'Bir elma ve bir muz, lütfen.', { apple: 1, banana: 1 }], ['Three carrots and a cucumber, please.', 'Üç havuç ve bir salatalık, lütfen.', { carrot: 3, cucumber: 1 }], ['Broccoli and lettuce, please.', 'Brokoli ve marul, lütfen.', { broccoli: 1, lettuce: 1 }], ['Coffee and bread, please.', 'Kahve ve ekmek, lütfen.', { coffee: 1, bread: 1 }]] },
 ];
 const NUM = ['', 'one', 'two', 'three', 'four', 'five'];
 const PLAY = { shop: 'Panda Market’e hoş geldin! Müşteriyi dinle, istediklerini sepete koy.', catch: 'Dinle ve doğru balona dokun!', again: 'Biraz farklı. Bir daha dinleyelim.', badge: 'Yeni bir rozet kazandın!' };

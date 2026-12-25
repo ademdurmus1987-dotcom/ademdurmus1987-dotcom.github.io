@@ -6,7 +6,7 @@ addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.al
 addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (/\/ears\/model/.test(u.pathname)) return; // model tarayıcının veritabanında saklanır
-  if (/\/(art|fonts|icons|ears)\//.test(u.pathname)) return e.respondWith(caches.match(r).then(m => m || fetch(r).then(x => { if (x.ok) { const c = x.clone(); e.waitUntil(caches.open(MEDIA).then(k => k.put(r, c))); } return x; })));
+  if (/\/(art|fonts|icons|ears)\//.test(u.pathname)) return e.respondWith(caches.match(r).then(m => m || fetch(r).then(x => { if (x.ok) { const c = x.clone(); e.waitUntil(caches.open(MEDIA).then(k => k.delete(r, { ignoreSearch: true }).then(() => k.put(r, c)))); } return x; }).catch(() => caches.match(r, { ignoreSearch: true }).then(o => o || Response.error())))); // yeni resim gelince eskisi silinir; çevrimdışıyken yenisi yoksa eskisi gösterilir
   // kod ve ses paketleri birlikte güncellensin: ağ önce, çevrimdışıysa önbellek
   e.respondWith(fetch(r, { cache: 'no-cache' }).then(x => { if (x.ok) { const c = x.clone(); e.waitUntil(caches.open(V).then(k => k.put(r, c))); } return x; }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });

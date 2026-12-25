@@ -25,7 +25,7 @@ const r=await p.evaluate(async()=>{const bad=[],say={};const ok=(k,c,m)=>{say[k]
  // 5) iki sözcük aynı resmi paylaşmasın
  const by={};W.forEach(w=>(by[w.img]||=[]).push(w.en));for(const [k,v] of Object.entries(by))ok('tek anlam',v.length===1,k+' → '+v);
  // 6) aynı anda doğru görünen iki şık yan yana gelmesin
- const T=[['big','tall'],['small','short'],['Hello','Hi'],['Hello','Goodbye'],['fish','goldfish'],['pet','dog']],L=UNITS.flatMap(u=>u.lessons);
+ const T=[['big','tall'],['small','short'],['Hello','Hi'],['Hello','Goodbye'],['fish','goldfish'],['pet','dog'],['kid','boy'],['father','dad'],['dad','son'],['dad','daughter'],['long hair','blond hair'],['long hair','dark hair'],['short hair','blond hair'],['dark hair','handsome'],['cucumber','courgette'],['lunch hall','canteen'],['coffee','coffee table']],L=UNITS.flatMap(u=>u.lessons);
  for(const [a,z] of T)for(const [q,o] of [[a,z],[z,a]]){let k=0;const pools=[undefined,...L.filter(l=>l.words.includes(q)).map(l=>l.words)];for(let i=0;i<150;i++)for(const P of pools)for(const n of [1,3,12])k+=Make.others(q,n,P).includes(o);ok('şık',!k,q+' sorusunda '+o+' '+k+' kez şık')}
  // 7) sayı noktaları kutunun içinde ve tam sayıda
  for(let n=1;n<=20;n++){const e=document.createElement('div');e.innerHTML=flatArt('n:'+n);const C=[...e.querySelectorAll('circle')].map(c=>['cx','cy','r'].map(k=>+c.getAttribute(k)));const inside=([x,y,q])=>{const dx=Math.max(28-x,x-72,0),dy=Math.max(30-y,y-72,0);return x-q>=4&&x+q<=96&&y+q<=96&&(!dx||!dy||Math.hypot(dx,dy)+q<=24)};ok('nokta',C.length===n&&C.every(inside),n+' sayısında '+C.filter(inside).length+' nokta görünüyor')}
