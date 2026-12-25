@@ -91,11 +91,13 @@ const Ears = {
     return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
       r.on('result', got); r.on('partialresult', got); r.acceptWaveformFloat(pcm, 16000); r.retrieveFinalResult(); });
   },
-  async check(pcm, rate, text) {
+  /** dead: çocuk konuşmayı sürdürdüyse yarım sözün sınaması bırakılır */
+  async check(pcm, rate, text, dead = () => false) {
     const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0);
     let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [];
-    for (const r of [1, .86, .75, .66]) { const n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); }
-      let h = await this.run(x, G); if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (isMatch(heard, text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text)) return { heard: [text, ...heard], ok: true }; }
+    const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1; // en son tutan perde önce denenir; hepsi yine denendiği için sonuç değişmez
+    for (const r of [ton, ...R.filter(x => x !== ton)]) { if (dead()) return { heard }; const n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); }
+      let h = await this.run(x, G); if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (isMatch(heard, text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text)) { Store.d.ton = r; return { heard: [text, ...heard], ok: true }; } }
     return { heard };
   },
 };
@@ -112,17 +114,21 @@ const Mic = {
   async hear(text, { onLevel, onStage }) {
     if (!this.canRecord) return { error: 'none' };
     if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
-    const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen')); if (c.error) return c; if (!c.spoke) return { heard: [], stopped: c.stopped, silent: c.silent }; this.last = c; onStage('think'); return Ears.check(c.pcm, c.rate, text);
+    // Çocuk susar susmaz söz arkada sınanır. Tutarsa hemen biter; tutmazsa dinleme sürer, çocuk devam ederse yarım sınama bırakılır.
+    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
+    const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: text.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
+    if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
+    this.last = c; onStage('think'); const r = await (job || test(c.pcm, c.rate)).p; this.info.tepki = Math.round(performance.now() - c.sustu); return r;
   },
   /** iPhone ve iPad (iPad kendini Mac diye tanıtır) */
   apple: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1),
   /** Konuşma var mı? Eşik sabit değil, o anki sessizliğe göre: kısık mikrofon da, dokunur dokunmaz başlayan söz de duyulur. fr: [ses şiddeti, süre] kareleri */
   vad(fr) {
-    const i0 = fr.findIndex(f => f[0] > 0), F = i0 < 0 ? [] : fr.slice(i0), s = F.map(f => f[0]).sort((a, b) => a - b), floor = s.length ? s[Math.floor(s.length * .25)] : 0, th = Math.max(.0011, Math.min(.03, floor) * 2.6); let spoke = 0, quiet = 0;
-    for (const [r, dt] of F) if (r > th) { spoke += dt; quiet = 0; } else quiet += dt; return { spoke, quiet, floor, top: s.at(-1) || 0 };
+    const i0 = fr.findIndex(f => f[0] > 0), F = i0 < 0 ? [] : fr.slice(i0), s = F.map(f => f[0]).sort((a, b) => a - b), floor = s.length ? s[Math.floor(s.length * .25)] : 0, th = Math.max(.0011, Math.min(.03, floor) * 2.6); let spoke = 0, quiet = 0, a = -1, b = -1;
+    F.forEach(([r, dt], i) => { if (r > th) { spoke += dt; quiet = 0; b = i0 + i; if (a < 0) a = b; } else quiet += dt; }); return { spoke, quiet, floor, top: s.at(-1) || 0, a, b }; // a, b: ilk ve son sesli kare
   },
   /** Mikrofonu dinler; çocuk susunca kendiliğinden biter. → { pcm, rate, spoke, stopped, silent } silent: mikrofon açıldı ama hiç sinyal gelmedi */
-  async capture(onLevel, ms, onOpen) {
+  async capture(onLevel, ms, onOpen, { pause, resume, least = 850 } = {}) {
     const no = this.n, get = c => navigator.mediaDevices.getUserMedia({ audio: c }), stopAll = x => x.getTracks().forEach(t => t.stop()); this.session('play-and-record'); let st;
     // Yankı giderme Android'i arama moduna geçirip bütün sesleri kısar; iPad'de ise kapatılınca mikrofonun ses yükseltmesi de kapanabiliyor, bu yüzden orada açık
     try { st = await get({ echoCancellation: this.apple, noiseSuppression: true, autoGainControl: true, channelCount: 1 }); }
@@ -131,12 +137,16 @@ const Mic = {
     const late = () => { if (this.n === no) return false; stopAll(st); this.session('playback'); return true; }, wake = c => Promise.race([c.resume().catch(() => {}), wait(1500)]); if (late()) return { stopped: true };
     const ctx = Sound.ctx; if (ctx.state !== 'running') await wake(ctx); if (late()) return { stopped: true }; onOpen && onOpen();
     return new Promise(ok => {
-      let C, own = null, src, sp, z, parts = [], fr = [], n = 0, way = 1, alive = false, done = false, tm, wd;
+      let C, own = null, src, sp, z, parts = [], fr = [], n = 0, way = 1, alive = false, done = false, tm, wd, tried = -1, sure = false, sustu = 0;
+      /** Konuşulan bölüm: baştaki ve sondaki sessizlik atılır, zayıf ilk ve son sesler için pay bırakılır */
+      const take = v => { const at = k => parts.slice(0, k).reduce((x, p) => x + p.length, 0), i = v.a < 0 ? 0 : Math.max(0, at(v.a) - Math.round(C.sampleRate * .35)), j = v.a < 0 ? n : Math.min(n, at(v.b + 1) + Math.round(C.sampleRate * .4)), all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all.slice(i, j); };
       const cut = () => { if (!sp) return; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); sp = null; };
-      const end = (stopped, drop) => { if (done) return; done = true; clearTimeout(tm); clearTimeout(wd); this.cur = null; const state = C.state; cut(); stopAll(st); own && own.close().catch(() => {}); this.session('playback'); if (ctx.state !== 'running') ctx.resume().catch(() => {}); const pcm = new Float32Array(n); let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; }
-        const v = this.vad(fr); this.info = { way, rate: C.sampleRate, state, top: v.top, floor: v.floor, spoke: Math.round(v.spoke), secs: n / C.sampleRate }; ok({ pcm, rate: C.sampleRate, spoke: !drop && v.spoke > 160, stopped, silent: !alive }); };
-      const wire = c => { cut(); C = c; parts = []; fr = []; n = 0; clearTimeout(tm); tm = setTimeout(() => end(), ms + 1500); src = c.createMediaStreamSource(st); sp = c.createScriptProcessor(2048, 1, 1); z = c.createGain(); z.gain.value = 0;
-        sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); if (r > 0) alive = true; parts.push(d); n += d.length; fr.push([r, d.length / c.sampleRate * 1000]); const v = this.vad(fr); onLevel && onLevel(r > v.floor * 1.5 ? Math.min(1, r / Math.max(.02, v.top) * .9) : 0); if (v.spoke > 160 && v.quiet > 850) end(); };
+      const end = (stopped, drop) => { if (done) return; done = true; clearTimeout(tm); clearTimeout(wd); this.cur = null; const state = C.state; cut(); stopAll(st); own && own.close().catch(() => {}); this.session('playback'); if (ctx.state !== 'running') ctx.resume().catch(() => {}); 
+        const v = this.vad(fr), pcm = take(v); this.info = { way, rate: C.sampleRate, state, top: v.top, floor: v.floor, spoke: Math.round(v.spoke), secs: n / C.sampleRate }; ok({ pcm, rate: C.sampleRate, spoke: !drop && v.spoke > 160, stopped, silent: !alive, sustu: sustu || performance.now() }); };
+      const wire = c => { cut(); C = c; parts = []; fr = []; n = 0; if (tried >= 0) { tried = -1; sure = false; resume && resume(); } clearTimeout(tm); tm = setTimeout(() => end(), ms + 1500); src = c.createMediaStreamSource(st); sp = c.createScriptProcessor(2048, 1, 1); z = c.createGain(); z.gain.value = 0;
+        sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); if (r > 0) alive = true; parts.push(d); n += d.length; fr.push([r, d.length / c.sampleRate * 1000]); const v = this.vad(fr); onLevel && onLevel(r > v.floor * 1.5 ? Math.min(1, r / Math.max(.02, v.top) * .9) : 0); if (!v.quiet) sustu = performance.now();
+          if (tried >= 0 && v.spoke - tried > 90) { tried = -1; sure = false; resume && resume(); } // çocuk konuşmayı sürdürdü
+          if (v.spoke > 160 && v.quiet > (sure ? least : 850)) end(); else if (tried < 0 && v.spoke > 160 && v.quiet > 300) { tried = v.spoke; pause && pause(take(v), c.sampleRate, () => { sure = true; if (!done && this.vad(fr).quiet > least) end(); }); } };
         src.connect(sp); sp.connect(z); z.connect(c.destination); };
       // iPad bazen mikrofonu açık gösterip hiç ses vermiyor: önce ses motorunu uyandır, olmazsa mikrofonu yeni bir motorla baştan aç
       const watch = async () => { if (done || alive || !this.apple) return; way++;
