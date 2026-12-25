@@ -132,7 +132,7 @@ const runs = Number(process.env.N || 10);
           window.lesson = new Lesson({ steps:[s], onEnd:ended });
           lesson.canSpeak = true;
         }, kind);
-        await p.locator('.step.t-' + ({recall:'speak',resimsiz:'blank',hatirla:'pick'}[kind] || kind)).waitFor();
+        await p.locator('.step.t-' + ({recall:'speak',resimsiz:'blank',hatirla:'pick'}[kind] || kind)).last().waitFor(); // kapanan ekran kısa süre sayfada kalır
         await p.waitForTimeout(80);
         const look = await p.evaluate(() => {
           const step = $$('.step').at(-1), hint = $('.tr-hint', step), h = hint?.getBoundingClientRect();

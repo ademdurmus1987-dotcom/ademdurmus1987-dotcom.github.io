@@ -110,9 +110,9 @@ async function tryMic(b) {
   const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;
   try { if (Ears.state !== 'ready') { say('Panda’nın kulağı hazırlanıyor…'); if (!await Ears.load()) return say('Panda’nın kulağı inemedi. İnternete bağlanıp yeniden dene.'); }
     await wait(200); let r = await Mic.hear('Hello', { onLevel() {}, onStage: x => say(x === 'listen' ? 'Dinliyorum, “Hello” de…' : 'Bir bakayım…') }); const i = Mic.info, y = v => (v * 100).toFixed(2).replace('.', ',');
-    const inf = i ? `v16 · yol ${i.way} · ${Math.round(i.rate / 1000)} kHz · ${i.state} · en yüksek ${y(i.top)} · sessizlik ${y(i.floor)} · söz ${i.spoke} ms / ${i.secs.toFixed(1)} sn${r.heard && r.heard.length ? ' · duyulan: ' + r.heard.at(-1) : ''}` : 'v16 · ' + (r.error || 'durduruldu');
+    const inf = i ? `v17 · yol ${i.way} · ${Math.round(i.rate / 1000)} kHz · ${i.state} · en yüksek ${y(i.top)} · sessizlik ${y(i.floor)} · söz ${i.spoke} ms / ${i.secs.toFixed(1)} sn${r.heard && r.heard.length ? ' · duyulan: ' + r.heard.at(-1) : ''}` : 'v16 · ' + (r.error || 'durduruldu');
     say(r.error === 'not-allowed' ? 'Mikrofon izni kapalı. Cihazın ayarlarından PandaLingo için mikrofona izin ver.' : r.error ? 'Mikrofon açılamadı.' : r.ok ? 'Mikrofon çalışıyor, “Hello” duyuldu!' : r.silent ? 'Mikrofon açıldı ama hiç ses gelmedi.' : r.heard.length ? 'Ses geliyor ama başka bir şey duyuldu. Bir daha dene.' : i && i.spoke > 160 ? 'Ses geliyor ama kelime anlaşılmadı. Bir daha dene.' : 'Ses çok kısık geldi. Mikrofona yaklaşıp bir daha dene.', inf);
-  } catch (e) { say('Mikrofon denenemedi.', 'v16 · ' + (e.name || e)); } finally { Mic.last = T0; b.disabled = false; }
+  } catch (e) { say('Mikrofon denenemedi.', 'v17 · ' + (e.name || e)); } finally { Mic.last = T0; b.disabled = false; }
 }
 /** Zorlandığı kelime ve cümlelerle kısa tekrar; dörtten az kelime varsa sırası gelenlerle tamamlanır */
 function hardLesson() {
