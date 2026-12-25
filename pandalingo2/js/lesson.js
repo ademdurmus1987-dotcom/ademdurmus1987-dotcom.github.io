@@ -64,7 +64,7 @@ const Make = {
   schedule(steps, l, again) {
     const outside = w => !l.words.includes(w);
     const pending = Store.pending().filter(outside).slice(0, 5);
-    const fallback = Store.due().filter(w => outside(w) && !pending.includes(w));
+    const fallback = [...new Set([...Store.later(), ...Store.due()])].filter(w => outside(w) && !pending.includes(w));
     const words = pending.concat(fallback.slice(0, Math.max(0, 2 - pending.length)));
     const limit = Math.min(27, steps.length + Math.min(2, words.length));
     // Derste yalnızca bir kez gelen türler. Sırayla çıkar; biri hep sona kalır ki
@@ -89,6 +89,7 @@ const Make = {
       const i = steps.findIndex((s, k) => optional(s) && steps[k - 1]?.type !== 'meet'); // tanıtımın hemen ardındaki soru kalır
       if (i >= 0) steps.splice(i, 1);
     }
+    if (!again) this.older(steps, l, l.words.concat(words));
     const repeat = this.review(words);
     for (let i = 0; i < repeat.length; i++) {
       // Tanıtım ve onu izleyen soru arasına tekrar sokma.
@@ -97,6 +98,32 @@ const Make = {
       steps.splice(pos, 0, repeat[i]);
     }
     return steps;
+  },
+  /** Kalan tek seferlik oyunlar eski sözlerle oynanır. Böylece ders uzamadan
+      üç gün ve daha uzun arayla tekrar gelir. Yeni söz konuşma kapalıyken
+      başka en az iki soruda geçmiyorsa oyun yeni sözde kalır. */
+  older(steps, l, busy) {
+    const W = Store.later().filter(w => !busy.includes(w)), say = Number(l.id.split('l')[1]) % 2;
+    const take = ok => { const i = W.findIndex(ok); return i < 0 ? null : W.splice(i, 1)[0]; };
+    const has = (s, w) => s.type !== 'intro' && s.type !== 'meet' && (s.ws ? s.ws.includes(w) : s.w ? s.w === w : s.en === w || (!!s.en && usedWords(s.en).includes(w)));
+    const enough = s => l.words.every(w => !has(s, w) || steps.filter(x => x !== s && x.type !== 'speak' && has(x, w)).length >= 2);
+    steps.forEach((s, i) => {
+      if (!['first', 'yesno'].includes(s.type) && !(s.type === 'pairs' && s.mode === 'audio') && !(s.recall && say)) return;
+      if (!enough(s)) return;
+      if (s.type === 'pairs') {
+        const ws = [];
+        for (const w of W) if (ws.length < 4 && !ws.some(x => WORDS[x].tr === WORDS[w].tr || WORDS[x].img === WORDS[w].img)) ws.push(w);
+        if (ws.length < 4) return;
+        ws.forEach(w => take(x => x === w));
+        steps[i] = { type: 'pairs', ws, mode: 'audio', review: true };
+        return;
+      }
+      const w = take(s.type === 'first' ? this.spellable : () => true);
+      if (!w) return;
+      steps[i] = s.type === 'first' ? { type: 'first', w, review: true }
+        : s.type === 'yesno' ? { type: 'yesno', w, yes: s.yes, show: s.yes ? w : this.others(w, 1)[0], review: true }
+        : { ...s, en: w, tr: WORDS[w].tr, img: WORDS[w].img, review: true }; // resme bakıp eski sözü söyler
+    });
   },
   lesson(l, unit, again) {
     const row = l.words.every(w => /^[dn]:/.test(WORDS[w].img)), W = row ? [...l.words] : shuffle(l.words), S = l.sentences, s = [], half = Math.ceil(W.length / 2); let sp = 0;
@@ -147,6 +174,7 @@ class Lesson {
     $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
     $('[data-x]', this.el).onclick = () => this.quit(); this.go.onclick = () => this.onGo && this.onGo();
     this.key = e => { if (e.key === 'Enter' && !this.go.disabled && !e.repeat && !$('.sheet') && document.activeElement?.tagName !== 'BUTTON') this.go.click(); }; addEventListener('keydown', this.key);
+    this.turned = () => requestAnimationFrame(() => { const b = $('.step:last-child', this.main); if (b) refit(b); }); addEventListener('resize', this.turned); // tablet döndürülünce soru yeniden sığar
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out }); this.next();
   }
   bar() { const p = Math.min(100, this.done / this.total * 100); $('.bar i', this.el).style.width = Math.max(4, p) + '%'; $('.bar', this.el).ariaValueNow = Math.round(p); this.el.classList.toggle('hot', this.combo >= 5); const s = $('.streak', this.el); s.textContent = this.combo >= 2 ? `SERİ ×${this.combo}` : ''; s.style.left = Math.max(8, Math.min(86, p)) + '%'; if (this.combo >= 2) s.animate([{ transform: 'translateX(-50%) scale(.4)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 380, easing: spring }); }
@@ -239,7 +267,7 @@ class Lesson {
     c.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: spring }); await Promise.race([Sound.say('panda', 'tr', SAY[say], { rig: r }), wait(4200)]); await wait(500);
   }
   quit() { Sound.stop(); Mic.stop(true); if (!this.i) return this.close(); sheet(`<div class="rig-l" data-rig="oops"></div><h2>Gitmek mi istiyorsun?</h2><p>Şimdi çıkarsan bu dersi baştan başlatman gerekir.</p>`, [['DERSE DEVAM', 'go', () => this.voice && !this.locked && this.voice()], ['Çık', 'link coral-t', () => this.close()]]); }
-  close(res) { this.dead = true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
+  close(res) { this.dead = true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
   async finish() {
     if (this.dead) return;
     this.dead = true; this.go.hidden = true;
@@ -293,12 +321,15 @@ function single(L, els, val, right, res, why, undo) {
     const ok = right(val(i)), help = !ok && why && els.length > 2 && free().length > 1; els[i].classList.add(ok ? 'good' : 'bad'); if (!ok && !help) els.forEach((x, k) => right(val(k)) && x.classList.add('good'));
     return { ok, ...(help ? { coach: n => { const [html, voice] = why(val(i), n); if (n > 1) els.forEach((x, k) => right(val(k)) && x.classList.add('glow')); return { html, voice, retry() { els[i].classList.remove('bad', 'sel'); els[i].classList.add('gone'); els[i].disabled = true; undo && undo(); } }; } } : res(val(i), ok)) }; }); }); });
 }
-/** Soru ekrana sığmıyorsa önce karakter, sonra resimler küçülür. Son satır ve düğmeler kesilmesin. */
 /** Son satırın ekranın altına taşan payı. Karakterin hareketi hesaba girmez. */
 const overflow = box => Math.max(...[...box.children].map(c => c.offsetTop + c.offsetHeight)) + 6 - box.clientHeight;
+/** Soru ekrana sığmıyorsa önce karakter, sonra resimler küçülür. Son satır ve düğmeler kesilmesin. */
+const FIT = [['.scene .who', 72], ['.picsay', 96], ['.ynpic .art', 64], ['.card .art', 72]];
+// still: geçişler sürerken eski boy ölçülmesin
+const refit = box => { box.classList.add('still'); FIT.forEach(([q]) => $$(q, box).forEach(e => e.style.width = '')); fitStep(box); overflow(box); box.classList.remove('still'); };
 function fitStep(box) {
   if (!/t-(pick|speak|spell|first|blank|chat|yesno)\b/.test(box.className)) return;
-  for (const [q, least] of [['.scene .who', 72], ['.picsay', 96], ['.ynpic .art', 64], ['.card .art', 72]]) {
+  for (const [q, least] of FIT) {
     const els = $$(q, box);
     for (let i = 0; els.length && i < 40; i++) {
       const over = overflow(box), w = els[0].offsetWidth;

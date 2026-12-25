@@ -91,7 +91,7 @@ function openNode(n, el) {
 }
 /** Günlük yeni ders sınırı doldu mu? (veli panelinden ayarlanır, 0 = sınırsız) */
 const full = () => D.set.daily && (Store.today().n || 0) >= D.set.daily + (Store.today().free || 0);
-const startLesson = n => { const again = isDone(n); new Lesson({ steps: Make.lesson(n.l, n.u, again), title: n.l.tr, unit: n.u, reward: again ? 10 : 15, onEnd: r => { if (r && !again) { Store.today().n = (Store.today().n || 0) + 1; Store.save(); } after(n, r); } }); };
+const startLesson = n => { const again = isDone(n), steps = Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.ws || [s.w || s.en]).map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, onEnd: r => { if (r && !again) { Store.today().n = (Store.today().n || 0) + 1; Store.save(); } after(n, r); } }); };
 /** Bölüm sonunu geçmek ve sonraki temayı açmak için ilk seferde doğru yüzdesi. Daha önce geçenlerin ilerlemesine dokunulmaz */
 const PASS = 60;
 /** Bölüm sonunda takılınan kelimelerle kısa alıştırma; dörtten azsa temanın öteki kelimeleriyle tamamlanır */

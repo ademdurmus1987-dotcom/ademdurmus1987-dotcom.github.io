@@ -43,11 +43,18 @@ const runs = Number(process.env.N || 10);
     for (const daily of [1,3]) for (const accuracy of [1,.8]) {
       const stats = await p.evaluate(({daily,accuracy,runs}) => {
         const rand = a => () => { a = (Math.imul(1664525, a) + 1013904223) >>> 0; return a / 4294967296; };
-        const keys = Object.keys(WORDS), oldRandom = Math.random;
-        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0; const kinds = {};
+        const keys = Object.keys(WORDS), oldRandom = Math.random, older = Make.older;
+        // Eski sözler yeni sözü derste iki sorunun altına düşürmesin (konuşma kapalıyken de).
+        const seen = (steps, w) => steps.filter(s => !['intro','meet','speak'].includes(s.type) && (s.ws ? s.ws.includes(w) : s.w ? s.w === w : !!s.en && usedWords(s.en).includes(w))).length;
+        if (older) Make.older = function(steps, l, busy) {
+          const before = l.words.map(w => seen(steps, w));
+          older.call(this, steps, l, busy);
+          l.words.forEach((w, i) => { const n = seen(steps, w); if (n < 2 && n < before[i]) thin++; });
+        };
+        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0, far = 0, week = 0, thin = 0; const kinds = {};
         for (let seed = 1; seed <= runs; seed++) {
           Math.random = rand(seed);
-          const answer = rand(7109 * seed), taught = new Map(), asked = new Set();
+          const answer = rand(7109 * seed), taught = new Map(), asked = new Set(), last = new Map(), gap3 = new Set(), gap7 = new Set();
           D.w = {}; D.met = {}; D.days = {};
           let n = 0, day = 0;
           function play(steps) {
@@ -59,8 +66,11 @@ const runs = Number(process.env.N || 10);
               for (const w of ws) {
                 const probe = s.type === 'pick' && !s.again;
                 if (probe && taught.get(w) < day) asked.add(w);
+                if (day - (last.get(w) ?? day) >= 3) gap3.add(w);
+                if (day - (last.get(w) ?? day) >= 7) gap7.add(w);
                 Store.word(w, ok, SKILL(s), probe);
               }
+              for (const w of ws) last.set(w, day);
             }
           }
           const unasked = () => [...taught].filter(([w, d]) => d < day && !asked.has(w));
@@ -77,7 +87,12 @@ const runs = Number(process.env.N || 10);
               }
               for (const [i, s] of steps.entries()) {
                 if (s.type === 'meet' && steps[i+1]?.en !== s.en) throw Error('Tanıtım kopuk: ' + s.en);
-                if (s.review && new Set(s.opts).size !== 4) throw Error('Çeldirici: ' + s.w);
+                if (s.review && s.type === 'pick' && new Set(s.opts).size !== 4) throw Error('Çeldirici: ' + s.w);
+                if (s.review && s.type !== 'pick') { // uzun aralık: eski söz, son üç günde sorulmamış
+                  const ws = s.ws || [s.w || s.en];
+                  if (new Set(ws).size !== (s.ws ? 4 : 1) || ws.some(w => l.words.includes(w) || day - last.get(w) < 3)) throw Error('Erken tekrar: ' + ws);
+                  if (s.type === 'yesno' && s.yes !== (s.show === s.w)) throw Error('Resim: ' + s.w);
+                }
               }
               play(steps);
               if (++n % daily === 0) late = Math.max(late, unasked().length);
@@ -90,9 +105,10 @@ const runs = Number(process.env.N || 10);
           tail = Math.max(tail, close.length);
           play(close);
           missing = Math.max(missing, keys.filter(w => !asked.has(w)).length);
+          far += gap3.size / runs; week += gap7.size / runs;
         }
-        Math.random = oldRandom;
-        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing,
+        Math.random = oldRandom; if (older) Make.older = older;
+        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), thin,
           yesno: +(kinds.yesno / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
@@ -101,6 +117,9 @@ const runs = Number(process.env.N || 10);
       assert.equal(stats.late, 0);
       assert.equal(stats.missing, 0);
       assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2
+      // Aynı ölçümle v16: 3+ gün arayla sorulan söz günde 1 dersle 111, 3 dersle 27; 7+ gün 32 ve 5. v17'de 63 ve 5'e düşmüştü.
+      assert.ok(stats.far >= (daily === 1 ? 111 : 27) && stats.week >= (daily === 1 ? 50 : 15), 'uzun aralıklı tekrar azaldı');
+      assert.equal(stats.thin, 0, 'eski söz yeni sözün yerini aldı');
       // Hatırlama soruları öteki oyunları dersten kovmasın (v16'da sesli eşleştirme derslerin %69'undaydı).
       assert.ok(stats.yesno >= .35 && stats.first >= .35 && stats.audio >= .2, 'soru çeşitliliği azaldı');
     }
@@ -120,7 +139,7 @@ const runs = Number(process.env.N || 10);
       assert.equal(await p.evaluate(() => $$('.step button').some(x => x.getBoundingClientRect().right > innerWidth+1)), false);
       if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/ipucu-'+width+'.png'});
       // Türkçesi düğmesi her soru türünde: sığmalı, başka düğmeye binmemeli, basılmadan çeviri görünmemeli.
-      for (const kind of ['speak','recall','spell','first','blank','resimsiz','hatirla']) {
+      for (const kind of ['speak','recall','spell','first','blank','resimsiz','hatirla','eskiilk','eskies','eskiayni']) {
         await p.evaluate(kind => {
           lesson.close();
           D.set.speak = true;
@@ -128,18 +147,29 @@ const runs = Number(process.env.N || 10);
           for (const w of [word,'glue','Hello']) D.w[w] = {b:2,ok:2,no:0,t:testTime,g:2,firstDay:'2027-01-01',recallDay:'2027-01-02'};
           D.met[partKey(long[0])] = 3;
           const s = { speak:{type:'speak',en:long[0],tr:long[1],img:long[2]}, recall:{type:'speak',recall:true,en:word,tr:WORDS[word].tr,img:WORDS[word].img}, spell:{type:'spell',w:word}, first:{type:'first',w:word},
-            blank:{type:'blank',en:'Can I have the glue, please?',tr:'Yapıştırıcıyı alabilir miyim, lütfen?',img:WORDS.glue.img,at:4,w:'glue',opts:['glue','tablet','scissors']}, resimsiz:{type:'blank',en:'Hello, Panda!',tr:'Merhaba, Panda!',at:0,w:'Hello',opts:['Hello','Welcome','Goodbye']}, hatirla:Make.review([word])[0] }[kind];
+            blank:{type:'blank',en:'Can I have the glue, please?',tr:'Yapıştırıcıyı alabilir miyim, lütfen?',img:WORDS.glue.img,at:4,w:'glue',opts:['glue','tablet','scissors']}, resimsiz:{type:'blank',en:'Hello, Panda!',tr:'Merhaba, Panda!',at:0,w:'Hello',opts:['Hello','Welcome','Goodbye']}, hatirla:Make.review([word])[0],
+            eskiilk:{type:'first',w:word,review:true}, eskies:{type:'pairs',ws:[word,'grandmother','What is your name?','Hello'].map(w => WORDS[w] ? w : 'grandfather'),mode:'audio',review:true}, eskiayni:{type:'yesno',w:word,show:'glue',yes:false,review:true} }[kind];
           window.lesson = new Lesson({ steps:[s], onEnd:ended });
           lesson.canSpeak = true;
         }, kind);
-        await p.locator('.step.t-' + ({recall:'speak',resimsiz:'blank',hatirla:'pick'}[kind] || kind)).last().waitFor(); // kapanan ekran kısa süre sayfada kalır
+        await p.locator('.step.t-' + ({recall:'speak',resimsiz:'blank',hatirla:'pick',eskiilk:'first',eskies:'pairs',eskiayni:'yesno'}[kind] || kind)).last().waitFor(); // kapanan ekran kısa süre sayfada kalır
         await p.waitForTimeout(80);
         const look = await p.evaluate(() => {
           const step = $$('.step').at(-1), hint = $('.tr-hint', step), h = hint?.getBoundingClientRect();
           return { hint: !!hint, tr: $$('small', step).some(x => x.offsetParent), over: Math.max(...[...step.children].map(c => c.offsetTop + c.offsetHeight)) > step.clientHeight,
             hit: !!h && $$('button', step).some(x => { const r = x.getBoundingClientRect(); return x !== hint && r.width && Math.min(r.right,h.right) - Math.max(r.left,h.left) > 1 && Math.min(r.bottom,h.bottom) - Math.max(r.top,h.top) > 1; }) };
         });
-        assert.deepEqual(look, { hint: !['resimsiz','hatirla'].includes(kind), tr: kind === 'resimsiz', over: false, hit: false }, kind + ' ' + width);
+        assert.deepEqual(look, { hint: !['resimsiz','hatirla','eskies','eskiayni'].includes(kind), tr: kind === 'resimsiz', over: false, hit: false }, kind + ' ' + width);
+        assert.equal(await p.locator('.step .badge').filter({ hasText: 'HATIRLA' }).count() > 0, /^(hatirla|eski)/.test(kind), 'etiket ' + kind);
+        // Tablet soru açıkken döndürülürse: yan çevrilince sığmalı, geri çevrilince eski boyuna dönmeli.
+        if (width > 800 && height > 600) {
+          const size = () => p.evaluate(() => { const step = $$('.step').at(-1); return { over: Math.max(...[...step.children].map(c => c.offsetTop + c.offsetHeight)) > step.clientHeight, w: $$('.scene .who,.picsay,.ynpic .art,.card .art', step).map(e => e.offsetWidth).join() }; });
+          const once = await size();
+          await p.setViewportSize({ width: height, height: width }); await p.waitForTimeout(160);
+          assert.equal((await size()).over, false, 'döndürünce taşıyor: ' + kind);
+          await p.setViewportSize({ width, height }); await p.waitForTimeout(160);
+          assert.deepEqual(await size(), once, 'geri döndürünce boy değişti: ' + kind);
+        }
       }
       await p.evaluate(() => {
         lesson.close(); D.w = {}; D.set.speak = false;

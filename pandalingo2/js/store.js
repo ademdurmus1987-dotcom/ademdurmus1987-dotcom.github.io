@@ -49,6 +49,8 @@ const Store = (() => {
       const oldest = (a, b) => (d.w[a].probeDay || firstDay(d.w[a])).localeCompare(d.w[b].probeDay || firstDay(d.w[b]));
       return fresh.sort(oldest).concat(retry.sort(oldest));
     },
+    /** Uzun aralık: ilk hatırlaması bitmiş ve en az üç gündür hiç sorulmamış sözler. En çok geciken önce. */
+    later() { const wait = new Set(this.pending()), last = day(-3); return this.due().filter(w => !wait.has(w) && d.w[w].t && dateKey(new Date(d.w[w].t)) <= last); },
     /** Tekrar sırası: önce zamanı gelenler; son iki saatte görülenler en sona */
     due() { const gap = [0, .5, 1, 3, 7, 16].map(x => x * 864e5), now = Date.now(), q = x => x.q ?? Math.min(x.b, 1); return Object.keys(d.w).filter(k => WORDS[k]).map(k => { const x = d.w[k], a = now - x.t; return [k, a < 72e5 ? a / 72e5 - 9 : a / (gap[q(x)] + 36e5) + Math.min(3, x.no) * .15]; }).sort((a, b) => b[1] - a[1]).map(x => x[0]); },
   };
