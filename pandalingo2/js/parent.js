@@ -105,7 +105,7 @@ const VIEW = {
   },
 };
 addEventListener('click', e => { const b = e.target.closest('[data-mik]'); if (b) tryMic(b); });
-const SURUM = 'v18'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
+const SURUM = 'v19'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
 /** Veli mikrofonu dener; sorun olursa alttaki küçük satır nedenini gösterir (cihazdan dışarı çıkmaz) */
 async function tryMic(b) {
   const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;
