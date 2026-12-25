@@ -17,13 +17,14 @@ def one(x):
     if len(b) < n or n < 500: return p, k, None
     a, h = pcm(b, 'anull'), pcm(b, PHONE)
     if len(a) < 1600: return p, k, None
-    f = np.sqrt((a[:len(a) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); return p, k, (len(a) / 16000, .35 * level(a) + .65 * level(h), f[-3:].max() / f.max(), f[:1].max() / f.max(), float(np.abs(a).max()))
+    f = np.sqrt((a[:len(a) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); return p, k, (len(a) / 16000, .35 * level(a) + .65 * level(h), f[-3:].max() / f.max(), f[:1].max() / f.max(), float(np.abs(a).max()), int(np.argmax(f > .015)) / 100)
 R = list(ThreadPoolExecutor(os.cpu_count()).map(one, [(p, k) for p in packs for k in ix[p]])); ok = [r for r in R if r[2]]
 for p, k, _ in (r for r in R if not r[2]): bad.append(('BOŞ', p, k))
-for p, k, (dur, lv, tail, head, pk) in ok:
+for p, k, (dur, lv, tail, head, pk, bas) in ok:
     t = text.get(k, k); say = len(t)
     if abs(lv + 19) > 2.5: bad.append((f'DÜZEY {lv:.1f}', p, k))
     if tail > .22: bad.append((f'SONU KESİK? {tail:.2f}', p, k))
+    if bas > .3: bad.append((f'GEÇ BAŞLIYOR {bas:.2f} sn', p, k))   # tools/trim-voices.py kırpar
     if dur < .16 or dur < say * .028: bad.append((f'ÇOK KISA {dur:.2f} sn', p, k))
     if dur > 1.6 + say * .16: bad.append((f'ÇOK UZUN {dur:.2f} sn', p, k))
 for p in packs:
