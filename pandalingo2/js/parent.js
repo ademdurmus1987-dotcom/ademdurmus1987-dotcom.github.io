@@ -42,8 +42,9 @@ const Report = {
   level(x) {
     const s = x.s?.say || [0, 0];
     if ((x.no && x.b < 3) || (s[1] > 1 && s[1] > s[0])) return 'hard';
-    // Farklı gün sayısını tutmayan eski kayıtların mevcut değerlendirmesini koru.
-    return x.b > 3 && (x.g == null || x.g >= 2) ? 'good' : 'mid';
+    // Yeni kayıtta ikinci gün yalnızca telafiyle kazanılan yıldızlar yeterli olmaz.
+    const old = x.legacyGood || (!x.firstDay && (x.g == null || x.g >= 2));
+    return x.b > 3 && (old || (x.g >= 2 && x.recallDay > x.firstDay)) ? 'good' : 'mid';
   },
   words() { const r = { good: [], mid: [], hard: [] }; Object.keys(D.w).filter(w => WORDS[w]).forEach(w => r[this.level(D.w[w])].push(w)); const p = w => { const x = D.w[w]; return x.no * 2 + (x.s?.say?.[1] || 0) + (x.h || 0) * .3 - x.ok * .4; }; r.hard.sort((a, b) => p(b) - p(a) || D.w[b].t - D.w[a].t); return r; },
   why(w) { // en çok yanıldığı beceri; eski kayıtlarda bu bilgi olmayabilir
@@ -91,6 +92,7 @@ const VIEW = {
   words() {
     const r = Report.words(), S = Report.lines(), n = r.good.length + r.mid.length + r.hard.length, K = [['good', 'İyi biliyor'], ['mid', 'Pekişiyor'], ['hard', 'Zorlanıyor']]; if (!n) return '<h2>Henüz kelime yok</h2><p class="sub">İlk ders bitince öğrendiği kelimeler burada görünür.</p>';
     return `<h2>${n} kelimeyle tanıştı</h2><div class="uc" aria-hidden="true">${K.map(([k]) => r[k].length ? `<i class="k-${k}" style="flex:${r[k].length}"></i>` : '').join('')}</div><div class="lej">${K.map(([k, t]) => `<span class="k-${k}">${t} <b>${r[k].length}</b></span>`).join('')}</div>
+      <p class="sub kck">Yeni kelimelerde “İyi biliyor” için en az iki farklı günde doğru cevap ve sonraki bir günde ipucusuz ilk seçim gerekir.</p>
       <h3>En çok zorlandığı kelimeler</h3>${r.hard.length ? r.hard.slice(0, 6).map(w => { const y = Report.why(w); return `<div class="zor">${art(WORDS[w].img)}<div><b lang="en">${esc(w)}</b> <em>${esc(WORDS[w].tr)}</em>${y ? `<p>${y}</p>` : ''}</div>${heard(w)}</div>`; }).join('') : '<p class="sub">Şu an zorlandığı bir kelime görünmüyor.</p>'}
       <h3>Zorlandığı cümleler</h3>${S.length ? S.slice(0, 4).map(en => `<div class="zor c"><div><b lang="en">${esc(en)}</b><br><em>${esc(lineTr(en))}</em><p>${Report.whyLine(en)}</p></div>${heard(en)}</div>`).join('') : `<p class="sub">${Object.keys(D.sen).length ? 'Şu an zorlandığı bir cümle görünmüyor.' : 'Cümleler yeni sayılmaya başladı, birkaç ders sonra burada görünür.'}</p>`}
       ${n > 3 && (r.hard.length || S.length) ? '<button class="btn go" data-work>BUNLARLA 5 DAKİKA ÇALIŞ</button>' : ''}`;

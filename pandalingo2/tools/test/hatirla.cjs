@@ -1,0 +1,158 @@
+// Yerel sunucu, depo kökü: python3 -m http.server 8765
+// node pandalingo2/tools/test/hatirla.cjs   (N=40, URL=... ve OUT=... isteğe bağlı)
+// Takvim testi ders üreticisini ve kelime kaydını kullanır. Çocuk başarısı ölçmez.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const url = process.env.URL || 'http://localhost:8765/pandalingo2/';
+const runs = Number(process.env.N || 10);
+(async () => {
+  const b = await chromium.launch(), errors = [];
+  try {
+    const p = await b.newPage({ serviceWorkers: 'block', hasTouch: true, reducedMotion: 'reduce' });
+    p.on('pageerror', e => errors.push(e.message));
+    p.setDefaultTimeout(7000);
+    await p.addInitScript(() => {
+      if (!localStorage.pandalingo2) localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: { hi: 1, hear: 2, chat: 2, pick: 2 }, set: { speak: false } });
+      const Real = Date;
+      window.testTime = +new Real(2027, 0, 4, 10);
+      window.Date = class extends Real {
+        constructor(...args) { super(...(args.length ? args : [testTime])); }
+        static now() { return testTime; }
+      };
+    });
+    await p.goto(url);
+    const timeline = await p.evaluate(() => {
+      const out = [], status = () => out.push([Report.level(D.w.Hello), Store.pending().length, D.w.Hello.g]);
+      for (let i = 0; i < 5; i++) Store.word('Hello', true, 'see', true);
+      status();
+      testTime += 86400000;
+      Store.word('Hello', true, 'tr'); // eşleştirme
+      status();
+      Store.word('Hello', false, 'hear', true);
+      Store.word('Hello', true, 'hear'); // telafi
+      Store.word('Hello', true, 'hear', true); // aynı gün
+      status();
+      testTime += 3 * 86400000;
+      status();
+      Store.word('Hello', true, 'hear', true);
+      status();
+      return out;
+    });
+    assert.deepEqual(timeline, [['mid',0,1],['mid',1,2],['mid',0,2],['mid',1,2],['good',0,3]]);
+    console.log('TAMAM aynı gün, eşleştirme, telafi, ara verilen günler ve ipucusuz seçim');
+    for (const daily of [1,3]) for (const accuracy of [1,.8]) {
+      const stats = await p.evaluate(({daily,accuracy,runs}) => {
+        const rand = a => () => { a = (Math.imul(1664525, a) + 1013904223) >>> 0; return a / 4294967296; };
+        const keys = Object.keys(WORDS), oldRandom = Math.random;
+        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0;
+        for (let seed = 1; seed <= runs; seed++) {
+          Math.random = rand(seed);
+          const answer = rand(7109 * seed), taught = new Map(), asked = new Set();
+          D.w = {}; D.met = {}; D.days = {};
+          let n = 0, day = 0;
+          function play(steps) {
+            for (const s of steps) {
+              if (s.type === 'intro') continue;
+              if (s.type === 'meet' || s.ans) { D.met[partKey(s.en)] = 1; continue; }
+              const ok = answer() < accuracy;
+              const ws = s.ws || [s.w || (s.type === 'speak' && s.en)].filter(w => WORDS[w]);
+              for (const w of ws) {
+                const probe = s.type === 'pick' && !s.again;
+                if (probe && taught.get(w) < day) asked.add(w);
+                Store.word(w, ok, SKILL(s), probe);
+              }
+            }
+          }
+          const unasked = () => [...taught].filter(([w, d]) => d < day && !asked.has(w));
+          for (const u of UNITS) {
+            for (const l of u.lessons) {
+              day = Math.floor(n / daily);
+              testTime = +new Date(2027, 0, 4 + day, 10, (n % daily) * 10);
+              const steps = Make.lesson(l, u, false);
+              max = Math.max(max, steps.length); length += steps.length; count++;
+              for (const w of l.words) {
+                if (!taught.has(w)) taught.set(w, day);
+                if (!steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w);
+              }
+              for (const [i, s] of steps.entries()) {
+                if (s.type === 'meet' && steps[i+1]?.en !== s.en) throw Error('Tanıtım kopuk: ' + s.en);
+                if (s.review && new Set(s.opts).size !== 4) throw Error('Çeldirici: ' + s.w);
+              }
+              play(steps);
+              if (++n % daily === 0) late = Math.max(late, unasked().length);
+            }
+            const ws = [...new Set(u.lessons.flatMap(l => l.words))], ss = u.lessons.flatMap(l => l.sentences.map(x => [x,u]));
+            play(Make.mixed(ws, ss, 16, ['pick','build','pairs','dictate','yesno','speak','spell','listen']));
+          }
+          day++; testTime += 86400000;
+          const close = Make.review(Store.pending().slice(0, 15));
+          tail = Math.max(tail, close.length);
+          play(close);
+          missing = Math.max(missing, keys.filter(w => !asked.has(w)).length);
+        }
+        Math.random = oldRandom;
+        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing };
+      }, { daily, accuracy, runs });
+      console.log(stats);
+      assert.equal(stats.words, 202);
+      assert.equal(stats.count, 54 * runs);
+      assert.equal(stats.late, 0);
+      assert.equal(stats.missing, 0);
+      assert.ok(stats.max <= 26);
+    }
+    for (const [width, height] of [[320,568],[844,390],[820,1180],[1180,820]]) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate(() => {
+        D.w = {}; D.done = {}; D.dialogs = {}; D.met = {};
+        testTime = +new Date(2027, 0, 4, 10);
+        const d = UNITS[0].lessons[0].dialogs[0];
+        D.dialogs[partKey(d[0])] = true;
+        window.lesson = new Lesson({ steps: [{ type:'chat', d, who:UNITS[0].host }], onEnd: ended });
+      });
+      await p.locator('.chat .opt').first().tap();
+      assert.equal(await p.locator('.step small:visible').count(), 0);
+      await p.locator('.tr-hint').tap();
+      assert.equal(await p.locator('.step small:visible').count(), 3);
+      assert.equal(await p.evaluate(() => $$('.step button').some(x => x.getBoundingClientRect().right > innerWidth+1)), false);
+      if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/ipucu-'+width+'.png'});
+      await p.evaluate(() => {
+        lesson.close();
+        for (const n of ALL) D.done[n.id] = {n:1,best:96};
+        for (const w of ['Hello','Welcome','Goodbye','book']) Store.word(w, true, 'see', true);
+        D.bamboo = 93; Store.save();
+      });
+      await p.reload();
+      assert.equal(await p.locator('.return-review').count(), 0);
+      await p.evaluate(() => {
+        testTime += 86400000;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const next = Lesson.prototype.next;
+        Lesson.prototype.next = function() { window.lesson = this; return next.call(this); };
+      });
+      await p.locator('.return-review').waitFor();
+      if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/donus-'+width+'.png'});
+      await p.locator('.return-review').tap();
+      await p.locator('.card').nth(await p.evaluate(() => lesson.s.opts.indexOf(lesson.s.w))).tap();
+      await p.locator('[data-go]').tap();
+      await p.locator('.res-ok').waitFor();
+      const state = await p.evaluate(() => [D.bamboo, Store.pending().length, D.done.u1l1.best, D.w[lesson.s.w].recallDay === Store.day()]);
+      assert.deepEqual(state, [93,3,96,true]);
+      await p.reload();
+      await p.evaluate(() => { testTime += 86400000; document.dispatchEvent(new Event('visibilitychange')); });
+      assert.equal(await p.locator('.return-review').innerText(), '3 kelimeyi hatırla');
+      console.log('TAMAM ipucu, dönüş, yarıda bırakma ve eski ilerleme', width, height);
+    }
+    await p.evaluate(() => {
+      delete D.done[ALL.at(-1).id];
+      render();
+      focusNow();
+    });
+    await p.waitForFunction(() => {
+      const box = $('.node.now').getBoundingClientRect();
+      return box.top > 0 && box.bottom < innerHeight;
+    });
+    console.log('TAMAM son sınav beklerken yol odağı korunuyor.');
+    assert.deepEqual(errors, []);
+    console.log('TAMAM tarayıcı hatası yok.');
+  } finally { await b.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

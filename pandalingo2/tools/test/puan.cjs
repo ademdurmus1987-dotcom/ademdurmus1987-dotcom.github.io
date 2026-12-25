@@ -191,10 +191,27 @@ const OUT = process.env.OUT;
       }), ['good', 'good', 1]);
       check('yeniden açılışta aynı gün', await p.evaluate(() => Report.level(D.w.Hello)), 'mid');
       check('ikinci ayrı günde doğru', await p.evaluate(() => {
-        D.w.Hello.qd = Store.day(-1);
-        Store.word('Hello', true, 'hear');
+        D.w.Hello.firstDay = D.w.Hello.qd = Store.day(-1);
+        Store.word('Hello', true, 'hear', true);
         return [D.w.Hello.g, Report.level(D.w.Hello)];
       }), [2, 'good']);
+      await p.close();
+    }
+    {
+      const p = await open(true, 320, 568);
+      const result = await p.evaluate(async () => {
+        D.w.Hello = { b: 3, ok: 3, no: 0, t: Date.now() };
+        startTest([{ type: 'pick', w: 'Hello', audio: true, opts: ['Hello', 'name', 'boy', 'friend'] },
+          { type: 'speak', en: 'Hello, Panda!', tr: 'Merhaba, Panda!' }]);
+        await testLesson.result({ ok: true });
+        await testLesson.next();
+        await testLesson.result({ soft: true, miss: true });
+        await testLesson.next();
+        return [Store.today().perfect, D.bamboo, Report.week().ok, Report.week().no,
+          document.querySelector('.end').innerText.includes('1 sözü anlayamadım'), D.w.Hello.g, Report.level(D.w.Hello)];
+      });
+      check('karma derste anlaşılmayan söz kusursuz ödülü vermez, eski kayıtta aynı gün iki sayılmaz',
+        result, [0, 95, 1, 0, true, 1, 'mid']);
       await p.close();
     }
     check('tarayıcı hatası yok', errors, []);
