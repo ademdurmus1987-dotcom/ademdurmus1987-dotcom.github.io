@@ -1,9 +1,25 @@
 // Karışan kelimeler: doğru söylenen kabul, rakibi söylenen ret ediliyor mu? Oyunun kendi kulağı kayıtları dinler.
-// node rakip.cjs dogru|yanlis|cumle|cumleyanlis [parça toplam]   (dogru: kelimeler, normal ve ince sesle · yanlis: her rakip çift · cumle: sesli sorulan bütün cümleler · cumleyanlis: aynı kalıpta tek kelimesi farklı cümleler)
+// node rakip.cjs dogru|yanlis|cumle|cumleyanlis|eksik [parça toplam]   (dogru: kelimeler, normal ve ince sesle · yanlis: her rakip çift · cumle: sesli sorulan bütün cümleler · cumleyanlis: aynı kalıpta tek kelimesi farklı cümleler · eksik: anlamlı bir sözcüğü kayıttan kesilip çıkarılmış cümleler; en çok %10'u kabul edilebilir)
 const { chromium } = require('playwright'), [, , mode = 'dogru', i = 0, n = 1] = process.argv;
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage(); await p.addInitScript(() => { localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: { hi: 1 } }); }); await p.goto((process.env.URL || 'http://localhost:8765') + '/pandalingo2/'); await p.waitForTimeout(400);
   if (!await p.evaluate(() => { Sound.boot(); return Ears.load(); })) { console.log('SORUN kulak açılmadı'); process.exit(1); }
+  if (mode === 'eksik') {
+    const r = await p.evaluate(async ([i, n]) => {
+      let seed = 91 + i; const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296; const ix = await fetch('audio/index.json').then(r => r.json()), C = Sound.ctx, R = C.sampleRate, bins = {}, bad = []; let top = 0;
+      const S = [...new Set(UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(s => s[0]))))].filter(s => bare(soundWords(s)).length > 3).filter((_, k) => k % n === i);
+      const pad = x => { const a = Math.round(.35 * R), y = new Float32Array(a * 2 + x.length); for (let k = 0; k < y.length; k++) y[k] = (rnd() * 2 - 1) * .0017; x.forEach((v, k) => y[a + k] += v); return y; };
+      // sözcüklerin kayıttaki yeri: aynı kulak, yalnızca bu cümleyi bekleyerek
+      const yer = async (x, en) => { const len = Math.floor(x.length * 16000 / R), oc = new OfflineAudioContext(1, len + 9600, 16000), bf = oc.createBuffer(1, x.length, R); bf.copyToChannel(x, 0); const s = oc.createBufferSource(); s.buffer = bf; s.connect(oc.destination); s.start(.2); const pcm = (await oc.startRendering()).getChannelData(0);
+        return new Promise(ok => { const k = new Ears.model.KaldiRecognizer(16000, JSON.stringify([Ears.plain(en), '[unk]'])), W = []; let c = 0; k.setWords(true); const got = m => { if (m.result && m.result.result) W.push(...m.result.result); if (++c === 2) { k.remove(); ok(W.map(w => [w.start - .2, w.end - .2])); } }; k.on('result', got); k.on('partialresult', got); k.acceptWaveformFloat(pcm, 16000); k.retrieveFinalResult(); }); };
+      for (const en of S) {
+        let q, key; for (q in ix) if (key = Object.keys(ix[q]).find(k => k.split('|')[1] === 'en' && k.split('|')[2] === en && !k.endsWith('|s'))) break; if (!key) continue;
+        const B = await (bins[q] ||= fetch(`audio/${q}.bin`).then(r => r.arrayBuffer())), [o, l] = ix[q][key], x = (await C.decodeAudioData(B.slice(o, o + l))).getChannelData(0), W = await yer(x, en), T = Ears.plain(en).split(' '); if (W.length !== T.length) continue;
+        for (let j = 0; j < T.length; j++) { const son = j === T.length - 1; if (son ? T[j] === 'please' : SMALL.has(T[j]) || ARTICLES.has(T[j]) || T[j] === 'there' || T[j].length < 3) continue;
+          const a = Math.round((j ? Math.max(W[j][0], W[j - 1][1]) : 0) * R), z = son ? x.length : Math.round(W[j][1] * R), y = new Float32Array(x.length - z + a); y.set(x.subarray(0, a)); y.set(x.subarray(z), a); top++; const c = await Ears.check(pad(y), R, en); if (c.ok) bad.push(`${en} (${T[j]} yok) → ${c.heard.join(' / ')}`); }
+      } return { top, bad };
+    }, [+i, +n]); console.log(`eksik ${i}/${n}:`, `${r.top - r.bad.length}/${r.top}`, 'eksik cümle reddedildi', r.bad.length <= r.top * .1 ? 'TAMAM' : 'SORUN'); r.bad.forEach(x => console.log('  ', x)); await b.close(); return;
+  }
   const J = await p.evaluate(async mode => {
     window.ix = await fetch('audio/index.json').then(r => r.json()); window.bins = {}; const all = Object.entries(ix).flatMap(([q, o]) => Object.keys(o).map(k => [q, k])).filter(([, k]) => k.split('|')[1] === 'en'), by = {}; all.forEach(x => (by[Ears.plain(x[1].split('|')[2])] ||= []).push(x));
     const SOR = new Set([...Object.keys(WORDS), ...UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(x => x[0])))]); // yalnızca sesli sorulanlar (market siparişleri yalnızca dinletilir)

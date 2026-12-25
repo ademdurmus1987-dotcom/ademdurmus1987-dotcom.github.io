@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>PandaLingo çocuk denemesi</title>
+<style>
+@font-face{font-family:F;src:url(../fonts/nunito-latin-wght-normal.woff2) format('woff2');font-weight:200 1000}
+@font-face{font-family:F;src:url(../fonts/nunito-latin-ext-wght-normal.woff2) format('woff2');font-weight:200 1000;unicode-range:U+0100-02BA,U+1E00-1E9F}
+*{box-sizing:border-box}body{margin:0;background:#fff8ea;color:#33264f;font:600 17px/1.45 F,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:28px 0 8px}p{margin:6px 0}
+ul{margin:6px 0;padding-left:22px}li{margin:4px 0}.kutu{background:#fff;border:2px solid #ecdfc6;border-radius:16px;padding:14px;margin:12px 0}
+.satir{display:flex;gap:8px;flex-wrap:wrap}button,.link{font:inherit;font-weight:800;color:inherit;border:2px solid #d9caa9;background:#fff;border-radius:14px;min-height:48px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.on,.link{background:#5b45d6;border-color:#5b45d6;color:#fff}button:focus-visible,.link:focus-visible{outline:3px solid #f5a524;outline-offset:2px}
+.say{display:grid;grid-template-columns:1fr 48px 52px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0e6d2}.say:last-child{border:0}
+.say b{font-size:20px;text-align:center}.say button{justify-content:center;padding:0;font-size:22px}.say .art{grid-column:3}.say .ad{background:#fff8ea;text-align:left;justify-content:flex-start;padding:6px 12px;font-size:17px;font-weight:600;min-height:48px}
+.kel{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0e6d2}.kel small{display:block;color:#6a5b85}
+.soluk{color:#6a5b85}pre{white-space:pre-wrap;background:#f6efdf;border-radius:12px;padding:12px;font:600 15px/1.45 F,sans-serif;margin:8px 0}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Çocuk denemesi</h1>
+<p class="soluk">Sayılar yalnızca bu telefonda durur, hiçbir yere gönderilmez. Ad yazma, ses ve görüntü alma. Velisi izin vermeli ve yanında olmalı. Çocuk bırakmak isterse hemen bitir.</p>
+<div class="satir" id="is"></div>
+<p style="margin-top:14px">Kaçıncı çocuk?</p><div class="satir" id="kim"></div>
+
+<section id="B">
+<h2>Kısa gözlem</h2>
+<div class="kutu"><p>15–20 dakika, en az 3 çocuk. Yardım etme, sadece izle. Çocuk sana sorarsa “Sence ne yapmalı?” de; 10 saniye geçerse yardım et ve say.</p><p><a class="link" id="oyunB" target="_blank" rel="noopener">Oyunu baştan aç</a></p><p class="soluk">Oyunu iPad'de oynatıp telefonda sayacaksan bu sayfayı iPad'de de aç ve düğmeye oradan bas. Asıl oyun kaydına dokunmaz.</p></div>
+<h2>Ne oldukça dokun</h2><div class="kutu" id="say"></div>
+<h2>Bitince</h2><div class="kutu"><p>“Bir ders daha yapmak ister misin?” diye sor.</p><div class="satir" id="devamB"></div></div>
+</section>
+
+<section id="D" hidden>
+<h2>Eski ve yeni akış</h2>
+<div class="kutu"><p>Tek fark: yeni akış, ertesi gün dünkü sözlerin hepsini yeniden soruyor. Bu yüzden sonuç <b>üçüncü gün</b> ölçülür. Birinci gün iki akış aynıdır.</p><p>Çocuğa hangisinin yeni olduğunu söyleme. Sıra her çocukta kendiliğinden değişir.</p></div>
+<h2>1. gün</h2><div class="kutu"><p>Önce aşağıdaki sözlerin Türkçesini sor. İngilizcesini zaten söylüyorsa “Biliyor”a dokun; o söz hesaba girmez.</p><p>Sonra dersleri yaptır. Arada 5 dakika mola ver.</p><div id="g1"></div></div>
+<h2>2. gün</h2><div class="kutu" id="g2"></div>
+<h2>3. gün</h2><div class="kutu"><p>Oyunu açma. Türkçesini söyle, İngilizcesini çocuk söylesin. İpucu verme. Doğruysa “Hatırladı”ya dokun.</p><p>Sonra sor: “Hangisiyle devam etmek istersin, önce oynadığınla mı, sonra oynadığınla mı?”</p><div class="satir" id="devamD"></div></div>
+<h2>Sözler</h2><div class="kutu" id="kel"></div>
+</section>
+
+<h2>Sonuç</h2><pre id="son"></pre><div class="satir"><button id="kop">Sonucu kopyala</button><button id="sil">Bu çocuğu sıfırla</button></div>
+<p class="soluk">3–5 çocuk kanıt değil, yön gösterir.</p>
+</main>
+<script src="../js/data.js"></script>
+<script>
+const $ = s => document.querySelector(s), KEY = 'pandalingo2-gozlem', esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+let S = { is: 'B', kim: 1, B: {}, D: {} }; try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) {}
+const TAKIL = ['Ne yapacağını anlamadı', 'Okumadan ya da dinlemeden geçti', 'Resmi başka bir şey sandı', 'Doğru söyledi, oyun kabul etmedi', 'Yanlış söyledi, oyun kabul etti', 'Mikrofonu beklerken sıkıldı', 'Düğmeye basmayı beceremedi', 'Sıkıldı, başka yere baktı', 'Güldü, sevindi', 'Kendiliğinden İngilizce söyledi'];
+/* Yakın zorlukta iki takım, ortak söz yok; her çocukta hem sıra hem takım değişir. */
+const TAKIM = { A: { ders: ['u6l11', 'u5l3', 'u3l2'], iki: 'u6l1' }, B: { ders: ['u5l6', 'u3l6', 'u3l1'], iki: 'u6l2' } };
+const DUZEN = [['y', 'A', 'e', 'B'], ['e', 'A', 'y', 'B'], ['y', 'B', 'e', 'A'], ['e', 'B', 'y', 'A']];
+const ders = id => { const i = UNITS.findIndex(u => id.startsWith(u.id + 'l')), l = UNITS[i].lessons.find(x => x.id === id); return { ...l, tema: i + 1 }; };
+const duzen = () => { const [a, b, c, d] = DUZEN[(S.kim - 1) % 4]; return [[a, b], [c, d]]; };
+const cocuk = () => (S[S.is][S.kim] ||= S.is === 'B' ? { n: {}, devam: '' } : { bil: {}, hat: {}, devam: '' });
+const sozler = t => TAKIM[t].ders.flatMap(id => ders(id).words);
+const adres = f => new URL('../?deneme=' + S.kim + f, location.href).href;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
+const sec = (box, list, val, set) => { box.innerHTML = list.map(([k, t]) => `<button data-k="${k}" class="${k === String(val) ? 'on' : ''}" aria-pressed="${k === String(val)}">${t}</button>`).join(''); box.onclick = e => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); save(); draw(); } }; };
+function sonuc() {
+  const c = cocuk();
+  if (S.is === 'B') return `Gözlem, ${S.kim}. çocuk\n` + (TAKIL.filter((_, i) => c.n[i]).map(t => `${t}: ${c.n[TAKIL.indexOf(t)]}`).join('\n') || 'Henüz sayılan yok') + `\nDevam etmek istedi: ${c.devam || 'sorulmadı'}`;
+  const r = duzen().map(([f, t]) => { const W = sozler(t).filter(w => !c.bil[w]); return `${f === 'y' ? 'Yeni' : 'Eski'} akış: ${W.length} sözden ${W.filter(w => c.hat[w]).length} hatırladı`; });
+  return `Karşılaştırma, ${S.kim}. çocuk\n${r.join('\n')}\nDevam için seçtiği: ${c.devam ? (duzen()[c.devam - 1]?.[0] === 'y' ? 'yeni akış' : duzen()[c.devam - 1] ? 'eski akış' : 'fark etmez') : 'sorulmadı'}`;
+}
+function draw() {
+  const c = cocuk(); $('#B').hidden = S.is !== 'B'; $('#D').hidden = S.is !== 'D';
+  sec($('#is'), [['B', 'Kısa gözlem'], ['D', 'Eski ve yeni']], S.is, k => S.is = k);
+  sec($('#kim'), [1, 2, 3, 4, 5].map(n => [String(n), String(n)]), S.kim, k => S.kim = +k);
+  if (S.is === 'B') {
+    $('#oyunB').href = adres('g');
+    $('#say').innerHTML = TAKIL.map((t, i) => `<div class="say"><button class="ad" data-i="${i}" data-d="1" tabindex="-1">${t}</button><b>${c.n[i] || 0}</b><button data-i="${i}" data-d="-1" aria-label="${t}: bir azalt">−</button></div>`).join('');
+    $('#say').onclick = e => { const b = e.target.closest('button'); if (!b) return; c.n[b.dataset.i] = Math.max(0, (c.n[b.dataset.i] || 0) + +b.dataset.d); save(); draw(); };
+    sec($('#devamB'), [['evet', 'Evet'], ['hayır', 'Hayır']], c.devam, k => c.devam = k);
+  } else {
+    const ad = ['Önce', 'Sonra'], satir = id => { const l = ders(id); return `<li>${l.tema}. tema: ${esc(l.en)} (${esc(l.tr)})</li>`; };
+    $('#g1').innerHTML = duzen().map(([f, t], i) => `<p><b>${ad[i]}:</b></p><ul>${TAKIM[t].ders.map(satir).join('')}</ul><p><a class="link" target="_blank" rel="noopener" href="${adres(f)}">${ad[i]} oynanacak oyun</a></p>`).join('');
+    $('#g2').innerHTML = '<p>Aynı sırayla birer ders:</p>' + duzen().map(([f, t], i) => `<p><b>${ad[i]}:</b></p><ul>${satir(TAKIM[t].iki)}</ul><p><a class="link" target="_blank" rel="noopener" href="${adres(f)}">${ad[i]} oynanacak oyun</a></p>`).join('') + '<p>Ders bitince “… kelimeyi hatırla” düğmesi çıkarsa ona da bassın.</p>';
+    /* iki takım karışık sorulur ki sıra hangi akış olduğunu belli etmesin */
+    const A = sozler('A'), B = sozler('B'), hepsi = A.flatMap((w, i) => S.kim % 2 ? [w, B[i]] : [B[i], w]);
+    $('#kel').innerHTML = hepsi.map(w => `<div class="kel"><span>${esc(WORDS[w].tr)}<small>${esc(w)}</small></span><button data-w="${esc(w)}" data-t="bil" class="${c.bil[w] ? 'on' : ''}" aria-pressed="${!!c.bil[w]}">Biliyor</button><button data-w="${esc(w)}" data-t="hat" class="${c.hat[w] ? 'on' : ''}" aria-pressed="${!!c.hat[w]}">Hatırladı</button></div>`).join('');
+    $('#kel').onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = c[b.dataset.t]; o[b.dataset.w] = !o[b.dataset.w]; save(); draw(); };
+    sec($('#devamD'), [['1', 'Önce oynadığı'], ['2', 'Sonra oynadığı'], ['3', 'Fark etmez']], c.devam, k => c.devam = k);
+  }
+  $('#son').textContent = sonuc();
+}
+$('#kop').onclick = async () => { try { await navigator.clipboard.writeText(sonuc()); $('#kop').textContent = 'Kopyalandı'; } catch (_) { getSelection().selectAllChildren($('#son')); $('#kop').textContent = 'Seçildi, kopyala'; } setTimeout(() => $('#kop').textContent = 'Sonucu kopyala', 2000); };
+let sor; $('#sil').onclick = e => { const b = e.target; if (!sor) { b.textContent = 'Emin misin? Bir daha dokun'; sor = setTimeout(() => { sor = 0; b.textContent = 'Bu çocuğu sıfırla'; }, 3000); return; } clearTimeout(sor); sor = 0; b.textContent = 'Bu çocuğu sıfırla';
+  /* yalnızca bu çocuğun sayıları ve bu telefondaki deneme kaydı; asıl oyun kaydına dokunulmaz */
+  for (const f of S.is === 'B' ? ['g'] : ['y', 'e']) try { localStorage.removeItem('pandalingo2-deneme-' + S.kim + f); } catch (_) {}
+  delete S[S.is][S.kim]; save(); draw(); };
+draw();
+</script></body></html>

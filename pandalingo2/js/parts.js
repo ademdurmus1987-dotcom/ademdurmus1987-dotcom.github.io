@@ -200,8 +200,7 @@ Tea~Çay|please~lütfen
 The broccoli~Brokoli|is green~yeşil
 I've got~var|some~Biraz|spinach~ıspanağım
 The cauliflower~Karnabahar|is white~beyaz
-Do you like~sever misin|broccoli~Brokoli
-Do you like~sever misin|garlic~Sarımsak`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
+Do you like~sever misin|broccoli~Brokoli`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
 // Taşa/parçaya dokununca söylenecek sözler ('a' ve 'an' tek başına yanlış okunduğu için sessiz)
 for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en, ...en.split(' ')]) if (!/^an?$/i.test(t)) PART_SAY[partKey(t)] ||= t;
 /* Cevap seçeneklerinin anlamları (şaşırtma cevaplar dahil) */

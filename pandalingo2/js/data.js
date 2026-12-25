@@ -299,7 +299,7 @@ const UNITS = [
   L('More Vegetables', 'Daha çok sebze', [
     w('spinach', 'ıspanak', 'market8'), w('broccoli', 'brokoli', 'food8'), w('garlic', 'sarımsak', 'food9'), w('cauliflower', 'karnabahar', 'market9'), w('courgette', 'kabak', 'market10')],
     [['The broccoli is green.', 'Brokoli yeşil.', 'food8'], ["I've got some spinach.", 'Biraz ıspanağım var.', 'market8'], ['The cauliflower is white.', 'Karnabahar beyaz.', 'market9']],
-    [['Do you like broccoli?', 'Brokoli sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a lamp.'], ['Do you like garlic?', 'Sarımsak sever misin?', "No, I don't.", 'Hayır, sevmem.', 'No, I am in the kitchen.']]),
+    [['Do you like broccoli?', 'Brokoli sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a lamp.']]),
 ], story: { en: 'At the Picnic', tr: 'Piknikte', cast: ['turtle', 'fox'], lines: [
     ['turtle', "Let's go to the park!", 'Hadi parka gidelim!'],
     ['fox', 'Great idea! I am hungry.', 'Harika fikir! Karnım aç.'],

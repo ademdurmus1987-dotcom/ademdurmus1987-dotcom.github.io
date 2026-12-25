@@ -1,7 +1,12 @@
 /* Kayıt: cihazda saklanır (hesap yok, sunucuya bilgi gitmez) */
 const Store = (() => {
-  const KEY = 'pandalingo2', FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
+  /* Çocuk denemesi (deneme/index.html): adresin sonunda ?deneme=1g, 1y ya da 1e yazar. Sayı çocuğun sırasıdır, ad yazılmaz.
+     g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
+     ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
+  const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
   let d = FRESH(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { d = { ...d, ...s, set: { ...d.set, ...s.set }, wear: { ...d.wear, ...s.wear } }; } } catch (_) {}
+  if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {} };
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
@@ -39,6 +44,7 @@ const Store = (() => {
     help(en) { const x = d.w[en]; if (x) x.h = (x.h || 0) + 1; },
     /** İlk fırsatı bekleyenler önce. Daha önce zorlanılanlar sonraki günlerde döner. */
     pending() {
+      if (FLOW === 'e') return [];
       const D = day(), fresh = [], retry = [];
       for (const w of Object.keys(d.w)) {
         const x = d.w[w];
@@ -50,7 +56,7 @@ const Store = (() => {
       return fresh.sort(oldest).concat(retry.sort(oldest));
     },
     /** Uzun aralık: ilk hatırlaması bitmiş ve en az üç gündür hiç sorulmamış sözler. En çok geciken önce. */
-    later() { const wait = new Set(this.pending()), last = day(-3); return this.due().filter(w => !wait.has(w) && d.w[w].t && dateKey(new Date(d.w[w].t)) <= last); },
+    later() { if (FLOW === 'e') return []; const wait = new Set(this.pending()), last = day(-3); return this.due().filter(w => !wait.has(w) && d.w[w].t && dateKey(new Date(d.w[w].t)) <= last); },
     /** Tekrar sırası: önce zamanı gelenler; son iki saatte görülenler en sona */
     due() { const gap = [0, .5, 1, 3, 7, 16].map(x => x * 864e5), now = Date.now(), q = x => x.q ?? Math.min(x.b, 1); return Object.keys(d.w).filter(k => WORDS[k]).map(k => { const x = d.w[k], a = now - x.t; return [k, a < 72e5 ? a / 72e5 - 9 : a / (gap[q(x)] + 36e5) + Math.min(3, x.no) * .15]; }).sort((a, b) => b[1] - a[1]).map(x => x[0]); },
   };

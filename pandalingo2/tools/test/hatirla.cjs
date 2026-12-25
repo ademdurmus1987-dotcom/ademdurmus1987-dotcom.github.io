@@ -112,8 +112,8 @@ const runs = Number(process.env.N || 10);
           yesno: +(kinds.yesno / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
-      assert.equal(stats.words, 202);
-      assert.equal(stats.count, 54 * runs);
+      assert.equal(stats.words, 240);
+      assert.equal(stats.count, 64 * runs);
       assert.equal(stats.late, 0);
       assert.equal(stats.missing, 0);
       assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2
