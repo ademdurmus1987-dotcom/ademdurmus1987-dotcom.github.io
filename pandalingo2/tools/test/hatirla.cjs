@@ -44,7 +44,7 @@ const runs = Number(process.env.N || 10);
       const stats = await p.evaluate(({daily,accuracy,runs}) => {
         const rand = a => () => { a = (Math.imul(1664525, a) + 1013904223) >>> 0; return a / 4294967296; };
         const keys = Object.keys(WORDS), oldRandom = Math.random;
-        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0;
+        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0; const kinds = {};
         for (let seed = 1; seed <= runs; seed++) {
           Math.random = rand(seed);
           const answer = rand(7109 * seed), taught = new Map(), asked = new Set();
@@ -70,6 +70,7 @@ const runs = Number(process.env.N || 10);
               testTime = +new Date(2027, 0, 4 + day, 10, (n % daily) * 10);
               const steps = Make.lesson(l, u, false);
               max = Math.max(max, steps.length); length += steps.length; count++;
+              new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1);
               for (const w of l.words) {
                 if (!taught.has(w)) taught.set(w, day);
                 if (!steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w);
@@ -91,14 +92,17 @@ const runs = Number(process.env.N || 10);
           missing = Math.max(missing, keys.filter(w => !asked.has(w)).length);
         }
         Math.random = oldRandom;
-        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing };
+        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing,
+          yesno: +(kinds.yesno / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 202);
       assert.equal(stats.count, 54 * runs);
       assert.equal(stats.late, 0);
       assert.equal(stats.missing, 0);
-      assert.ok(stats.max <= 26);
+      assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2
+      // Hatırlama soruları öteki oyunları dersten kovmasın (v16'da sesli eşleştirme derslerin %69'undaydı).
+      assert.ok(stats.yesno >= .35 && stats.first >= .35 && stats.audio >= .2, 'soru çeşitliliği azaldı');
     }
     for (const [width, height] of [[320,568],[844,390],[820,1180],[1180,820]]) {
       await p.setViewportSize({ width, height });
@@ -115,8 +119,30 @@ const runs = Number(process.env.N || 10);
       assert.equal(await p.locator('.step small:visible').count(), 3);
       assert.equal(await p.evaluate(() => $$('.step button').some(x => x.getBoundingClientRect().right > innerWidth+1)), false);
       if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/ipucu-'+width+'.png'});
+      // Türkçesi düğmesi her soru türünde: sığmalı, başka düğmeye binmemeli, basılmadan çeviri görünmemeli.
+      for (const kind of ['speak','recall','spell','first','blank','resimsiz','hatirla']) {
+        await p.evaluate(kind => {
+          lesson.close();
+          D.set.speak = true;
+          const word = 'principal', long = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)).sort((a,b) => b[0].length - a[0].length)[0];
+          for (const w of [word,'glue','Hello']) D.w[w] = {b:2,ok:2,no:0,t:testTime,g:2,firstDay:'2027-01-01',recallDay:'2027-01-02'};
+          D.met[partKey(long[0])] = 3;
+          const s = { speak:{type:'speak',en:long[0],tr:long[1],img:long[2]}, recall:{type:'speak',recall:true,en:word,tr:WORDS[word].tr,img:WORDS[word].img}, spell:{type:'spell',w:word}, first:{type:'first',w:word},
+            blank:{type:'blank',en:'Can I have the glue, please?',tr:'Yapıştırıcıyı alabilir miyim, lütfen?',img:WORDS.glue.img,at:4,w:'glue',opts:['glue','tablet','scissors']}, resimsiz:{type:'blank',en:'Hello, Panda!',tr:'Merhaba, Panda!',at:0,w:'Hello',opts:['Hello','Welcome','Goodbye']}, hatirla:Make.review([word])[0] }[kind];
+          window.lesson = new Lesson({ steps:[s], onEnd:ended });
+          lesson.canSpeak = true;
+        }, kind);
+        await p.locator('.step.t-' + ({recall:'speak',resimsiz:'blank',hatirla:'pick'}[kind] || kind)).waitFor();
+        await p.waitForTimeout(80);
+        const look = await p.evaluate(() => {
+          const step = $$('.step').at(-1), hint = $('.tr-hint', step), h = hint?.getBoundingClientRect();
+          return { hint: !!hint, tr: $$('small', step).some(x => x.offsetParent), over: Math.max(...[...step.children].map(c => c.offsetTop + c.offsetHeight)) > step.clientHeight,
+            hit: !!h && $$('button', step).some(x => { const r = x.getBoundingClientRect(); return x !== hint && r.width && Math.min(r.right,h.right) - Math.max(r.left,h.left) > 1 && Math.min(r.bottom,h.bottom) - Math.max(r.top,h.top) > 1; }) };
+        });
+        assert.deepEqual(look, { hint: !['resimsiz','hatirla'].includes(kind), tr: kind === 'resimsiz', over: false, hit: false }, kind + ' ' + width);
+      }
       await p.evaluate(() => {
-        lesson.close();
+        lesson.close(); D.w = {}; D.set.speak = false;
         for (const n of ALL) D.done[n.id] = {n:1,best:96};
         for (const w of ['Hello','Welcome','Goodbye','book']) Store.word(w, true, 'see', true);
         D.bamboo = 93; Store.save();

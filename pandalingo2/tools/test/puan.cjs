@@ -208,10 +208,11 @@ const OUT = process.env.OUT;
         await testLesson.result({ soft: true, miss: true });
         await testLesson.next();
         return [Store.today().perfect, D.bamboo, Report.week().ok, Report.week().no,
-          document.querySelector('.end').innerText.includes('1 sözü anlayamadım'), D.w.Hello.g, Report.level(D.w.Hello)];
+          document.querySelector('.end').innerText.includes('1 sözü anlayamadım'),
+          /Hiç hata yapmadın|Mükemmel/.test(document.querySelector('.end').innerText), D.w.Hello.g, Report.level(D.w.Hello)];
       });
-      check('karma derste anlaşılmayan söz kusursuz ödülü vermez, eski kayıtta aynı gün iki sayılmaz',
-        result, [0, 95, 1, 0, true, 1, 'mid']);
+      check('karma derste anlaşılmayan söz ödülü azaltmaz ama söylenir, eski kayıtta aynı gün iki sayılmaz',
+        result, [1, 100, 1, 0, true, false, 1, 'mid']);
       await p.close();
     }
     check('tarayıcı hatası yok', errors, []);

@@ -45,7 +45,7 @@ function render() { rigs.forEach(r => r.destroy()); rigs = []; header(); tabs();
 
 // Son dersin kelimeleri için yeni bir ders veya sınav beklenmez.
 // Yarım kalırsa yalnızca cevabı henüz alınmamış olanlar yeniden sunulur.
-function returnReview(root) {
+function returnReview(root, after) {
   const ws = Store.pending().slice(0, 15);
   if (!ws.length) return;
   const b = h(`<button class="return-review">${ICON.retry} ${ws.length} kelimeyi hatırla</button>`);
@@ -56,7 +56,7 @@ function returnReview(root) {
     [...new Set(words.map(w => WORDS[w].unit))].forEach(Sound.preload);
     new Lesson({ steps: Make.review(words), reward: 10, onEnd: ended });
   };
-  root.prepend(b);
+  after ? after.after(b) : root.prepend(b);
 }
 function pathView(pop) {
   const cur = currentNode(), root = h('<div class="path"></div>'); let gi = 0;
@@ -139,7 +139,7 @@ class Story {
 const ended = r => { render(); if (r) Badges.check(); };
 function againView() {
   const known = Store.due(), v = h(`<div class="page"><h1>Tekrar</h1><p class="lead">${known.length < 4 ? 'Önce birkaç ders yap, sonra burada pekiştirelim.' : 'Bugün tekrar etmen gereken kelimeleri senin için seçtim.'}</p><div class="hero"><div class="who"></div><div><b>Akıllı tekrar</b><p>${known.length < 4 ? 'Henüz yeterli kelime yok' : `${Math.min(12, known.length)} kelime hazır`}</p><button class="btn go" data-m="smart">BAŞLA</button></div></div><div class="modes">${[['listen', 'Kulak ustası', 'Dinle ve bul', ICON.say, 'sky'], ['say', 'Konuşma sahnesi', 'Söyle, seni dinleyeyim', ICON.mic, 'berry'], ['pairs', 'Eş bulmaca', 'Çiftleri yakala', ICON.star, 'sun'], ['spell', 'Harf ustası', 'Kelimeleri kur', 'Aa', 'plum']].map(([k, t, d, i, c]) => `<button class="mode hue-${c}" data-m="${k}"><i>${i}</i><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>`);
-  returnReview(v);
+  returnReview(v, $('.lead', v));
   rigs.push(new Rig($('.who', v), 'panda', D.wear).play('think', 3)); $$('[data-m]', v).forEach(b => { b.disabled = known.length < 4; b.onclick = () => { const ws = known.slice(0, 12), les = new Set(ws.map(w => WORDS[w].lesson)), ss = UNITS.flatMap(u => u.lessons.filter(l => les.has(l.id)).flatMap(l => l.sentences.map(s => [s, u]))), m = b.dataset.m; if (m === 'say' && !Mic.canRecord) return toast('Bu cihazda mikrofon kullanılamıyor.'); [...new Set(ws.map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps: Make.mixed(ws, ss, m === 'pairs' ? 5 : 10, { smart: ['pick', 'pairs', 'build', 'spell', 'dictate', 'yesno', 'speak'], listen: ['listen', 'dictate', 'listen'], say: ['say', 'speak'], pairs: ['pairs'], spell: ['spell'] }[m]), reward: 10, onEnd: ended }); }; }); $('.hero', v).after(gameCards(ended)); $('.modes', v).before(h('<h2>Alıştırmalar</h2>')); return v;
 }
 /* ---------- Görevler ---------- */
