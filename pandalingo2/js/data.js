@@ -196,7 +196,7 @@ const UNITS = [
     [['Happy birthday!', 'Doğum günün kutlu olsun!', 'play13'], ['This gift is for you.', 'Bu hediye senin için.', 'play12']],
     [['This gift is for you.', 'Bu hediye senin için.', 'Thank you!', 'Teşekkür ederim!', 'I am tall.', 'Yes, here you are.']]),
   L('Dad, Son, Daughter', 'Baba, oğul, kız', [
-    w('dad', 'babacığım', 'moves10'), w('son', 'oğul', 'closet14'), w('daughter', 'kız evlat', 'closet15')],
+    w('dad', 'baba', 'moves10'), w('son', 'oğul', 'closet14'), w('daughter', 'kız evlat', 'closet15')],
     [['I love my dad.', 'Babamı seviyorum.', 'moves10'], ['He is my son.', 'O benim oğlum.', 'closet14'], ['She is my daughter.', 'O benim kızım.', 'closet15']],
     [['Who is she?', 'O kim?', 'She is my daughter.', 'O benim kızım.', 'I am sleepy.', 'He is my son.'], ['Who is he?', 'O kim?', 'He is my son.', 'O benim oğlum.', 'The gloves are red.', 'She is my daughter.']]),
   L('Blond or Dark?', 'Sarı mı, koyu mu?', [
@@ -220,7 +220,7 @@ const UNITS = [
     [['Where are you?', 'Neredesin?', 'I am in the kitchen.', 'Ben mutfaktayım.', 'Happy birthday!', 'I am happy.']]),
   L('More Rooms', 'Diğer odalar', [
     w('living room', 'oturma odası', 'home4'), w('dining room', 'yemek odası', 'neighbors0'), w('balcony', 'balkon', 'neighbors1')],
-    [['My mother is in the living room.', 'Annem oturma odasında.', 'home4'], ['The balcony is beautiful.', 'Balkon çok güzel.', 'neighbors1']]),
+    [['My mother is in the living room.', 'Annem oturma odasında.', 'i:home4:family0'], ['The balcony is beautiful.', 'Balkon çok güzel.', 'neighbors1']]),
   L('Furniture', 'Ev eşyaları', [
     w('bed', 'yatak', 'home5'), w('table', 'masa', 'home6'), w('sofa', 'koltuk', 'home7'), w('lamp', 'lamba', 'home8')],
     [['The sofa is purple.', 'Koltuk mor.', 'home7'], ['There is a lamp in my room.', 'Odamda bir lamba var.', 'home8']],
@@ -315,14 +315,14 @@ const UNITS = [
 // kelime → tema (tekrar ve albüm için)
 UNITS.forEach(u => u.lessons.forEach((l, i) => { l.id = u.id + 'l' + (l.no || i + 1); l.unit = u.id; l.words.forEach(x => { WORDS[x].unit ||= u.id; WORDS[x].lesson ||= l.id; }); }));
 
-/* Panda'nın Türkçe sözleri (hepsi seslendirilir) */
+/* Panda'nın Türkçe sözleri. Kaydı olan okunur; kaydı olmayan yalnızca yazılır (Sound.has) */
 const SAY = {
   hello: 'Merhaba! Ben Panda! Hadi birlikte İngilizce öğrenelim!',
   back: 'Yaşasın, geldin! Seni özledim!',
   intro: 'Yeni kelime!', pick: 'Doğru resme dokun.', hear: 'Dinle ve doğru resme dokun.',
   build: 'Cümleyi çevir.', dictate: 'Duyduğun kelimeleri sırayla diz.', pairs: 'Eşleşen çiftlere dokun.',
   speak: 'Şimdi sıra sende. Tekrar et!', recall: 'Resme bak, İngilizcesini söyle!', spell: 'Harfleri sırayla diz.', first: 'Hangi harfle başlıyor?',
-  yesno: 'Resim ile cümle aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur.',
+  yesno: 'Resim ile kelime aynı mı?', name: 'Bu resmin İngilizcesi hangisi?', move: 'Kalk bakalım! Dinle ve yap!', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur.',
   half: 'Yarısına geldin! Çok iyi gidiyorsun!', combo5: 'Beşte beş! İnanılmazsın!', combo10: 'On tane üst üste! Sen bir yıldızsın!',
   retry: 'Hadi, takıldıklarımıza bir daha bakalım.', done: 'Ders bitti! Seninle gurur duyuyorum!', perfect: 'Hiç hata yapmadın! Mükemmel!',
   chest: 'Bir hediye sandığı! Hadi aç!', heard: 'Seni duydum, çok güzel!', again: 'Bir daha deneyelim mi?', okay: 'Hiç sorun değil, sonra yine deneriz.',

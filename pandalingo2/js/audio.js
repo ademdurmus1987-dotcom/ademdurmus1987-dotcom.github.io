@@ -18,7 +18,9 @@ const Sound = (() => {
   function loadSfx() { if (sfxJob || Date.now() - sfxAt < 3000) return; sfxAt = Date.now(); sfxJob = loadSfxNow().then(ok => { if (!ok) sfxJob = null; }); }
   async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
   const bin = p => packs[p] ||= fetch(`audio/${p}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
-  const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).catch(e => { index = null; throw e; });
+  let keys = null; const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).then(ix => { keys = new Set(Object.values(ix).flatMap(p => Object.keys(p))); return ix; }).catch(e => { index = null; throw e; });
+  /** Panda bu Türkçe sözü kaydetmiş mi? Kaydı olmayan yazının yanına hoparlör konmaz */
+  const has = t => !!t && (!keys || keys.has(clipKey('panda', 'tr', t, 0)));
   function sfx(name, rate = 1, vol = 1, delay = 0) {
     if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
   }
@@ -43,7 +45,7 @@ const Sound = (() => {
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
-  return { boot, sfx, say, stop, preload, voiceOf, get ctx() { return ctx; }, get talking() { return !!voice; } };
+  return { boot, sfx, say, stop, preload, voiceOf, has, get ctx() { return ctx; }, get talking() { return !!voice; } };
 })();
 const sfx = Sound.sfx;
 
