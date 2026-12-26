@@ -4,7 +4,7 @@ const applyTheme = () => { const t = D.set.theme; document.documentElement.datas
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 /* iPad'de ana ekrandan açılınca sayfa durum çubuğu kadar kısa kalır ve altta zaten boşluk olur; ana ekran çizgisi için bir de pay bırakma */
-const fit = () => { const S = [screen.width, screen.height].sort((a, b) => a - b), r = $('#fx').getBoundingClientRect(), dik = r.height > r.width, gap = (dik ? S[1] : S[0]) - r.height, on = Mic.apple && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && Math.round(r.width) === (dik ? S[0] : S[1]) && gap >= 16 && gap <= 60; if (on) document.documentElement.style.setProperty('--sb', '0px'); else document.documentElement.style.removeProperty('--sb'); };
+const fit = () => { const fx = $('#fx'); if (!fx) return; /* dosyası inmeyen açılışta sayfanın yerini uyarı ekranı alır (index.html) */ const S = [screen.width, screen.height].sort((a, b) => a - b), r = fx.getBoundingClientRect(), dik = r.height > r.width, gap = (dik ? S[1] : S[0]) - r.height, on = Mic.apple && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && Math.round(r.width) === (dik ? S[0] : S[1]) && gap >= 16 && gap <= 60; if (on) document.documentElement.style.setProperty('--sb', '0px'); else document.documentElement.style.removeProperty('--sb'); };
 new ResizeObserver(fit).observe($('#fx')); fit();
 /* Dokunuş hissi: her düğme aynı sesi verir, titreşir; basınca küçülür, bırakınca yaylanarak büyür */
 const Press = { b: null, a: null, t: 0,
