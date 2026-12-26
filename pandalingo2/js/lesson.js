@@ -280,7 +280,7 @@ class Lesson {
     c.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: spring }); await Promise.race([Sound.say('panda', 'tr', SAY[say], { rig: r }), wait(4200)]); await wait(500);
   }
   quit() { Sound.stop(); Mic.stop(true); if (!this.i) return this.close(); sheet(`<div class="rig-l" data-rig="oops"></div><h2>Gitmek mi istiyorsun?</h2><p>${this.saveId?'Kaldığın adımı kaydettim.':'Şimdi çıkarsan bu dersi baştan başlatman gerekir.'}</p>`, [['DERSE DEVAM', 'go', () => this.voice && !this.locked && this.voice()], ['Çık', 'link coral-t', () => this.close()]]); }
-  close(res) { if(this.saveId && !this.dead){Store.spend(this.t0);this.checkpoint();} this.dead = true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
+  close(res) { if(this.saveId && !this.dead){Store.spend(this.t0);this.checkpoint();} this.dead = true; this.s=null; this.locked=true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
   async finish() {
     if (this.dead) return;
     if(this.saveId){delete Store.d.englishRuns[this.saveId]; if(Store.d.lastEnglish===this.saveId)delete Store.d.lastEnglish;}
@@ -380,7 +380,7 @@ const Step = {
   intro(L, s, box) {
     const w = WORDS[s.w]; const c = h(`<div class="introwrap"><button class="introcard" aria-label="${esc(s.w)} — dinle">${art(w.img)}<b>${esc(s.w)}</b><small>${esc(w.tr)}</small><i class="spkmini">${ICON.say}</i></button><div class="who mini"></div></div>`); box.append(c); L.rig = new Rig($('.who', c), 'panda', Store.d.wear); const card = $('.introcard', c);
     const say = () => { card.classList.add('on'); card.animate([{ transform: 'none' }, { transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 420, easing: spring }); return Sound.say('panda', 'en', s.w, { rig: L.rig }).then(() => card.classList.remove('on')); }; card.onclick = say;
-    L.voice = async () => { sfx('star', 1, .5); await say(); await wait(500); if (L.s === s && !L.locked) say(); }; L.words.add(s.w); L.rig.play('point', 1.5);
+    L.voice = async () => { sfx('star', 1, .5); await say(); await wait(500); if (!L.dead && L.s === s && !L.locked) say(); }; L.words.add(s.w); L.rig.play('point', 1.5);
     L.setGo('DEVAM ET', true); L.onGo = () => { L.onGo = null; Store.d.w[s.w] ||= { b: 0, ok: 0, no: 0, t: Date.now(), firstDay: Store.day() }; sfx('correct', 1.1, .5); Haptic('drop'); L.i++; L.done++; L.locked = true; L.bar(); Store.save(); L.next(); };
   },
   meet(L, s, box) { // cümleyi öğretir: her parçaya dokun → sesi ve anlamı; renkler İngilizce ile Türkçeyi eşler
@@ -417,7 +417,7 @@ const Step = {
     const talk = talkBtn(L, sc, who, s.en); L.voice = talk;
     if (s.recall) { const b = $('.spk', sc), hide = () => sc.classList.add('mask'); hide(); L.voice = () => sfx('pop'); b.setAttribute('aria-label', 'İpucu: dinle'); b.onclick = () => { sc.classList.remove('mask'); L.voice = talk; b.onclick = talk; talk(); }; } // ipucu: hoparlöre dokununca kelime açılır
     $('.skip', m).onclick = () => { Mic.stop(true); L.canSpeak = false; busy = true; L.result({ soft: true, head: 'Tamam, bu derste konuşma sormayacağım.' }); };
-    const again = h(`<button class="hearme" hidden>${ICON.say} Kendini dinle</button>`); hint.after(again); again.onclick = async () => { if (busy) return; busy = true; again.classList.add('on'); await Mic.replay(); again.classList.remove('on'); busy = false; if (L.s === s && !L.locked) L.voice(); };
+    const again = h(`<button class="hearme" hidden>${ICON.say} Kendini dinle</button>`); hint.after(again); again.onclick = async () => { if (busy) return; busy = true; again.classList.add('on'); await Mic.replay(); again.classList.remove('on'); busy = false; if (!L.dead && L.s === s && !L.locked) L.voice(); };
     const idle = t => { mic.classList.remove('on', 'live', 'wait'); hint.textContent = t; busy = false; again.hidden = !Mic.last; L.rig && L.rig.play('idle'); }, gone = () => L.s !== s || L.locked || L.dead; Mic.last = null;
     const bars = $$('.bars i', mic), level = v => bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`);
     const stage = x => { mic.classList.toggle('wait', x !== 'listen'); mic.classList.toggle('live', x === 'listen'); hint.textContent = { prepare: 'Kulaklarımı hazırlıyorum, birazcık bekle…', listen: 'Seni dinliyorum…', think: 'Hmm, bir bakayım…' }[x]; if (x === 'think') { sfx('micoff'); L.rig.play('think'); } if (x === 'prepare') L.rig.play('think'); };

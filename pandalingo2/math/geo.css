@@ -1,0 +1,105 @@
+/* Geometri ve veri etkinlikleri, telefon yatayı dâhil kökün ölçüsüyle yerleşir. */
+.mgeo{position:relative;height:100%;width:100%;display:grid;container-type:size;min-height:0;min-width:0;gap:12px;isolation:isolate;padding:3px 3px 8px;touch-action:manipulation}
+.mgeo *{box-sizing:border-box;min-width:0;min-height:0}
+.mgeo button{display:grid;align-items:center;justify-items:center;min-height:48px;min-width:48px;padding:2px;position:relative;cursor:pointer;border:2px solid var(--line);border-radius:clamp(12px,3.6cqw,26px);font:600 clamp(15px,4.4cqw,24px)/1.1 Fredoka,Nunito,sans-serif;color:var(--ink);background:var(--card);box-shadow:0 4px var(--edge);transition:box-shadow .14s,transform .19s cubic-bezier(.18,1.5,.34,1),background .17s,border-color .17s}
+.mgeo button:not(:disabled):active{transform:translateY(2px) scale(.96);box-shadow:0 1px var(--edge)}
+.mgeo button[aria-pressed=true]{border-color:var(--selb);background:var(--sel);box-shadow:0 4px var(--say);color:var(--say)}
+.mgeo button:not(:disabled):focus-visible{outline:3px solid var(--say);outline-offset:2px}
+.mgeo button:disabled{cursor:default}
+.mgeo svg{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.mgeo button>svg{filter:drop-shadow(0 3px 0 #38215c19)}
+.mgeo .gx-tip{outline:3px dashed var(--sun2);outline-offset:-3px}
+.mgeo .gx-look{box-shadow:0 0 0 3px var(--sun)}
+.gx-choice{grid-template-rows:minmax(0,1.45fr) minmax(52px,1fr)}
+.gx-line{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;grid-template-rows:minmax(0,1fr);gap:clamp(7px,2cqw,17px);width:min(100%,170cqh);justify-self:center}
+.gx-line button{height:100%;max-height:min(100%,54cqw);align-self:center}
+.gx-scene{display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:linear-gradient(160deg,#cdefff,#eefbff 65%,#d3f5cc 65.2%);border-radius:clamp(18px,5cqw,30px);box-shadow:inset 0 -4px #1c8f8333}
+:root[data-theme=dark] .gx-scene{background:linear-gradient(160deg,#343e76,#505484 65%,#23536a 65.2%)}
+.gx-ghost{height:100%;width:100%;opacity:.4}
+.mgeo button.gx-disassemble,.mgeo button.gx-move{width:100%;height:100%;background:none;box-shadow:none;border:0;grid-template-rows:minmax(0,1fr)}
+.mgeo button.gx-move{grid-template-rows:minmax(0,1fr) auto;gap:3px;padding:3px 4px 8px}
+.gx-move>span{padding:4px 15px;border-radius:18px;color:var(--say);background:var(--card);font-size:clamp(13px,4.2cqw,19px);box-shadow:0 2px var(--edge)}
+.gx-moving,.gx-wing{transform-box:view-box;transform-origin:center;transition:transform .72s cubic-bezier(.3,.86,.33,1),opacity .65s}
+.gx-folded .gx-wing{transform:scaleX(-1);opacity:.56}
+.gx-art,.gx-path{grid-template-rows:minmax(0,1fr) clamp(50px,20vh,24%);align-items:center;justify-items:center}
+.gx-grid,.gx-field{height:100%;aspect-ratio:1;max-width:100%;display:grid;grid-template-columns:repeat(3,minmax(48px,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));gap:7px}
+.gx-grid{background:var(--bg2);border-radius:22px;padding:6px}
+.gx-grid button,.gx-field button{border-radius:clamp(8px,2.5cqw,17px)}
+.gx-grid button:empty::after {content:'';border-radius:50%;height:12%;aspect-ratio:1;background:var(--line)}
+.gx-palette,.gx-nav{display:flex;gap:min(2.4cqw,14px);align-items:center;justify-content:center;width:100%;height:100%}
+.gx-palette button{width:min(17cqw,20cqh);height:100%;max-height:18cqw}
+.gx-path{grid-template-rows:minmax(0,1fr) clamp(48px,13cqh,66px)}
+.gx-field{grid-template-columns:repeat(4,minmax(48px,1fr));aspect-ratio:4/3;position:relative;touch-action:none}
+.gx-field button{touch-action:none;text-align:center;position:relative;background:#dcf6cf;border-color:#a0dd91;box-shadow:0 3px #7db977}
+.gx-field button.gx-near{border:3px dashed #47a089}
+.gx-field button.gx-now{box-shadow:0 2px 0 var(--go2);background:var(--okbg);border-color:var(--go)}
+.gx-field button span{position:absolute;display:grid;place-items:center;color:#fff;background:#6a5af0;border-radius:100%;width:51%;aspect-ratio:1;font:600 clamp(14px,min(4cqw,9cqh),29px) Fredoka,sans-serif}
+.gx-field button svg+span{right:0;bottom:0;width:35%;font-size:clamp(12px,3cqw,20px)}
+.gx-nav button{font-size:clamp(14px,4.4cqw,20px);padding:0 11px}
+.gx-nav button:disabled{color:var(--mut);background:var(--off);box-shadow:none}
+.gx-nav b{white-space:nowrap;font-size:clamp(14px,4cqw,21px)}
+.gx-mirror .gx-field::after{content:'';position:absolute;top:0;bottom:-4px;left:50%;border-left:3px dashed var(--say);transform:translateX(-50%)}
+.gx-mirror .gx-field button:disabled{background:var(--softbg);border-color:var(--sun);box-shadow:0 3px var(--sun2)}
+.gx-mirror .gx-field button:not(:disabled){background:var(--card);border-color:var(--line);box-shadow:0 3px var(--edge)}
+.gx-mirror .gx-check button:disabled{z-index:2;transform:translateX(calc(100% + 7px));opacity:.5;transition-duration:.58s;pointer-events:none}
+.gx-mirror .gx-check button:nth-child(4n+1){transform:translateX(calc(300% + 21px))}
+.gx-water{grid-template-rows:minmax(0,1fr) auto}
+.gx-jug{width:100%;height:100%;display:grid;grid-template-columns:34% 38% 28%;align-items:center;background:linear-gradient(160deg,#cff0ff,#e3faff 78%,#76d3eb 78.3%);border-radius:24px;position:relative;color:#323160}
+.gx-meter{display:grid;gap:8px;text-align:center;font:600 clamp(16px,4.4cqw,24px)/1.15 Fredoka,Nunito,sans-serif}
+.gx-glass,.gx-jar,.gx-water-pair{height:100%;width:100%;position:relative}
+.gx-water-pair>svg{position:absolute;inset:0}
+.gx-tilt{animation:gx-pour .4s ease-out;transform-origin:0 60%}
+@keyframes gx-pour{30%{transform:translateX(-85%) rotate(-60deg)}}
+.gx-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.gx-tools button{height:clamp(48px,15cqh,73px);padding:0 12px}
+.gx-tools:has(button:nth-child(8)){display:grid;grid-template-columns:repeat(8,minmax(48px,1fr))}
+.mgeo [data-gx=pour]{background:var(--go);color:var(--got);border-color:var(--go);box-shadow:0 4px var(--go2)}
+.gx-tools>span{font-size:clamp(14px,4cqw,20px);text-align:center}
+.gx-votes{grid-template-columns:repeat(3,minmax(48px,1fr));grid-template-rows:repeat(2,minmax(48px,1fr))}
+.gx-votes b{color:var(--say);font-size:clamp(25px,8cqw,54px)}
+.gx-sentence{grid-template-rows:minmax(54px,1.2fr) minmax(54px,1fr) minmax(54px,1fr)}
+.gx-sentence .gx-line button{padding:3px 8px}
+.gx-question{background:var(--sel);color:var(--say);font:600 clamp(16px,5cqw,26px)/1.12 Fredoka,Nunito,sans-serif;display:grid;place-items:center;padding:6px 12px;text-align:center;border-radius:18px}
+.gx-evidence{grid-template-rows:minmax(0,4fr) minmax(114px,6fr)}
+.gx-entries,.gx-summary{display:grid;grid-template-rows:1fr 1fr;gap:9px;padding:0 2px}
+.gx-summary{width:100%;height:100%;padding:3px 10px;gap:2px;border-radius:18px;background:var(--sel)}
+.gx-summary .gx-data-row:first-child{border-bottom:1px dashed var(--selb)}
+.gx-samples,.gx-data-row,.gx-edit{display:grid;align-items:center;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+.gx-data-row{grid-template-columns:23% 77%}
+.gx-edit{grid-template-columns:minmax(36px,18%) clamp(48px,12cqw,64px) minmax(0,1fr) clamp(48px,12cqw,64px);gap:6px}
+.gx-edit button{font-size:clamp(24px,6cqw,38px);color:var(--say);height:min(100%,68px)}
+.gx-data-row span,.gx-edit span{display:flex;align-items:center;justify-content:center;flex:1;height:100%;font:600 clamp(20px,min(12cqh,8cqw),42px) Fredoka,Nunito,sans-serif}
+.gx-data-row span svg,.gx-edit span svg{width:16%;height:100%}
+.gx-data-row span svg:only-child,.gx-edit span svg:only-child{width:100%}
+.gx-edit span{background:var(--card);border-radius:15px;border:2px solid var(--line)}
+@container (width < 469px) {
+  .gx-tools:has(button:nth-child(8)){grid-template-columns:repeat(4,1fr);gap:9px}
+  .gx-tools>span{width:100%}
+  .gx-tools button{height:48px}
+}
+@container (height < 250px) and (width > 374px) {
+  .gx-grid,.gx-field{height:100%;max-height:100%}
+  .gx-grid{padding:0}
+  .gx-palette{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);justify-items:center;gap:7px}
+  .gx-palette button{height:100%;width:100%;max-height:100%}
+  .gx-nav{flex-direction:column;align-items:stretch;text-align:center}
+  .gx-tools button{height:48px}
+}
+@media(max-height:480px) and (min-width:641px){
+  .mgeo.gx-art,.mgeo.gx-path{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(28%,135px)}
+  .gx-edit button{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){.mgeo *{animation:none!important;transition:none!important}}
+
+@media(max-height:480px) and (min-width:641px) {
+  .mgeo .gx-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));justify-items:center;gap:7px}
+  .mgeo .gx-palette button{height:100%;width:100%;max-height:100%}
+  .mgeo .gx-nav{flex-direction:column;align-items:stretch;text-align:center;gap:10px}
+  .mgeo .gx-nav button{font-size:17px}
+  .mgeo .gx-grid{padding:0}
+}
+
+.mgeo .gx-chart span{justify-content:flex-start;padding-inline:4px}
+.mgeo .gx-chart span svg:only-child{width:16%}
+.gx-glass,.gx-jar{justify-self:center;align-self:center}
+.gx-jug{grid-template-columns:32% 36% 32%}

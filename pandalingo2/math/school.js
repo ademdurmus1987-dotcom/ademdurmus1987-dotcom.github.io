@@ -7,7 +7,7 @@ const MathSchool = (() => {
     {code:picnic, name:'Piknik Sepetleri', world:'Piknik Vadisi', home:'12 kaşığı 3 tabağa eşit dağıt.'}
   ];
   const lessons = (code,seed=0) => code===camp ? window.MathCamp(seed) : code===picnic ? window.MathPicnic(seed) :
-    code.startsWith('MAT.2.1.') ? window.MathNumbers(code,seed) : window.MathExplore(code,seed);
+    code.startsWith('MAT.2.1.') ? window.MathNumbers(code,seed) : code.startsWith('MAT.2.2.') ? window.MathOps(code,seed) : window.MathGeo(code,seed);
   const data = () => D.math ||= {version:1, records:{}, runs:{}, seconds:0, last:camp};
   const lookup = code => catalog().find(x=>x.code===code);
   const host = () => $('#mx') || $('#app').appendChild(h('<section id="mx" aria-label="Matematik"></section>'));
@@ -30,7 +30,7 @@ const MathSchool = (() => {
   });
   function draw(html){
     close(); document.body.classList.add('mx-playing'); const el=host(); el.innerHTML=html;
-    const panda=$('.mx-panda',el); if(panda)rig=new Rig(panda,'panda',D.wear);
+    const panda=$('.mx-panda',el); if(panda){rig=new Rig(panda,'panda',D.wear);if($('.choose,.mx-world',el))rig.play('wave',2);}
     return el;
   }
   function speak(text,fallback){

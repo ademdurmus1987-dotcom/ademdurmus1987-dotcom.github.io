@@ -37,7 +37,7 @@ const lineTr = en => LINES.get(en)?.[0][1] || UNITS.flatMap(u => u.lessons).flat
 /* ---------- Kayıttan özet ---------- */
 const Report = {
   /** k: 0 bu hafta, -1 geçen hafta. Hafta pazartesi başlar. */
-  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok') - sum('rok'), no: sum('no') - sum('rno'), /* rok/rno: ders sonunda yeniden sorulanlar, ilk deneme sayılmaz */ secs: sum('secs'), part: days.some(x => x.l && x.secs == null) }; },
+  week(k = 0) { const now = (new Date().getDay() + 6) % 7, days = Array.from({ length: 7 }, (_, i) => ({ o: i - now + k * 7, ...D.days[Store.day(i - now + k * 7)] })), sum = f => days.reduce((a, x) => a + (x[f] || 0), 0); return { days, n: days.filter(x => x.l).length, l: sum('l'), say: sum('say'), ok: sum('ok') - sum('rok'), no: sum('no') - sum('rno'), /* rok/rno: ders sonunda yeniden sorulanlar, ilk deneme sayılmaz */ secs: Math.max(0,sum('secs')-sum('mathSecs')), part: days.some(x => x.l && x.secs == null) }; },
   /** 'good' iyi biliyor, 'mid' pekişiyor, 'hard' zorlanıyor: yakın zamanda yanıldı ve henüz toparlamadı ya da söylerken anlaşılamadı */
   level(x) {
     const s = x.s?.say || [0, 0];
@@ -60,10 +60,10 @@ const Report = {
 
 /* ---------- Ortak ayar parçaları ---------- */
 const setRow = (k, t, d) => `<label class="sw"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" data-set="${k}" ${D.set[k] ? 'checked' : ''}><i></i></label>`;
-const setSound = () => setRow('sfx', 'Ses efektleri', 'Düğme ve ödül sesleri') + setRow('haptic', 'Titreşim', 'Android’de tam, iPhone’da sınırlı');
+const setSound = () => setRow('sfx', 'Ses efektleri', 'Düğme ve ödül sesleri') + (navigator.vibrate||window.NativePanda?setRow('haptic','Titreşim','Dokunurken hafif geri bildirim'):'')+setRow('narrate','Panda sesi','Matematikte sesli destek')+setRow('lessMotion','Hareketi azalt','Kayma ve kutlama efektlerini azaltır');
 const setTheme = () => `<div class="seg th" role="group" aria-label="Görünüm">${[['auto', 'Otomatik'], ['light', 'Gündüz'], ['dark', 'Gece']].map(([k, t]) => `<button data-th="${k}" aria-pressed="${D.set.theme === k}" aria-selected="${D.set.theme === k}">${t}</button>`).join('')}</div>`;
 function bindSet(e) {
-  $$('[data-set]', e).forEach(c => c.onchange = () => { D.set[c.dataset.set] = c.checked; Store.save(); sfx('lift'); Haptic('tap'); });
+  $$('[data-set]', e).forEach(c => c.onchange = () => { D.set[c.dataset.set] = c.checked; document.documentElement.dataset.calm=String(!!D.set.lessMotion); if(!D.set.narrate)Sound.stop(); Store.save(); sfx('lift'); Haptic('tap'); });
   const seg = (q, now) => $$(q, e).forEach((b, i, all) => b.onclick = () => { now(b); Store.save(); all.forEach(x => { x.ariaSelected = x === b; x.ariaPressed = x === b; }); }); seg('[data-th]', b => { D.set.theme = b.dataset.th; applyTheme(); }); seg('[data-day]', b => { D.set.daily = +b.dataset.day; });
 }
 /** Dişli düğmesi: çocuğun da değiştirebileceği ayarlar */
@@ -71,11 +71,11 @@ function settings() { bindSet(sheet(`<h2>Ayarlar</h2><div class="scrolly"><div c
 
 /* ---------- Veli paneli ---------- */
 function parentPanel(at = 'sum') {
-  const behind = ['#top', '#view', '#tabs'].map(q => $(q)), e = h(`<section class="vp" role="dialog" aria-modal="true" aria-label="Veli paneli" tabindex="-1"><header><button class="ghost" data-x aria-label="Paneli kapat">${ICON.x}</button><b>Veli paneli</b></header><div class="seg" role="tablist">${[['sum', 'Özet'], ['words', 'Kelimeler'], ['set', 'Ayarlar']].map(([k, t]) => `<button role="tab" data-p="${k}">${t}</button>`).join('')}</div><main></main></section>`), m = $('main', e);
-  const close = () => { removeEventListener('keydown', key); behind.forEach(x => x.inert = false); Sound.stop(); e.remove(); render(); }, key = x => { if (x.key === 'Escape' && !$('.sheet')) close(); }; addEventListener('keydown', key);
-  const show = k => { Sound.stop(); $$('[data-p]', e).forEach(b => b.ariaSelected = b.dataset.p === k); m.innerHTML = VIEW[k](); m.scrollTop = 0; bindSet(m); };
+  const behind = ['#top', '#view', '#tabs'].map(q => $(q)), e = h(`<section class="vp" role="dialog" aria-modal="true" aria-label="Veli paneli" tabindex="-1"><header><button class="ghost" data-x aria-label="Paneli kapat">${ICON.x}</button><b>Veli paneli</b></header><div class="seg" role="tablist">${[['sum', 'İngilizce'], ['words', 'Kelimeler'], ['math','Matematik'], ['set', 'Ayarlar']].map(([k, t]) => `<button role="tab" data-p="${k}">${t}</button>`).join('')}</div><main></main></section>`), m = $('main', e);
+  const close = () => { removeEventListener('keydown', key); behind.forEach(x => x.inert = false); Sound.stop(); e.remove(); if(Subjects.mode==='math')MathSchool.map();else render(); }, key = x => { if (x.key === 'Escape' && !$('.sheet')) close(); }; addEventListener('keydown', key);
+  const show = k => { Sound.stop(); $$('[data-p]', e).forEach(b => b.ariaSelected = b.dataset.p === k); m.innerHTML = (k==='sum'||k==='math'?MathParent.summary():'')+(k==='math'?MathParent.view():VIEW[k]())+(k==='set'?MathParent.transfer():''); m.scrollTop=0;bindSet(m);MathParent.bind(m,close); };
   $('[data-x]', e).onclick = close; $$('[data-p]', e).forEach(b => b.onclick = () => show(b.dataset.p));
-  m.onclick = async x => { const b = x.target.closest('button'); if (!b) return; if (b.dataset.en) { const en = b.dataset.en; b.classList.add('on'); await Sound.say(await Sound.voiceOf(en), 'en', en); b.classList.remove('on'); } else if ('work' in b.dataset) { close(); hardLesson(); } else if ('reset' in b.dataset) gate(() => { Store.reset(); location.reload(); }, 'Bütün ilerleme silinecek. '); };
+  m.onclick = async x => { const b = x.target.closest('button'); if (!b) return; if(b.dataset.school){close();Subjects.maths();MathSchool.start(b.dataset.school);return;} if (b.dataset.en) { const en = b.dataset.en; b.classList.add('on'); await Sound.say(await Sound.voiceOf(en), 'en', en); b.classList.remove('on'); } else if ('work' in b.dataset) { close(); if(Subjects.mode==='math')Subjects.english(); hardLesson(); } else if ('reset' in b.dataset) gate(() => { Store.reset(); location.reload(); }, 'Bütün ilerleme silinecek. '); };
   behind.forEach(x => x.inert = true); $('#app').append(e); show(at); e.focus({ preventScroll: true }); if (!calm.matches) e.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: out }); return e;
 }
 const heard = en => `<button class="ses" data-en="${esc(en)}" aria-label="Dinle: ${esc(en)}">${ICON.say}</button>`;

@@ -40,3 +40,73 @@ window.Subjects = (()=>{
   }
   return {home,english,maths,bind,get mode(){return mode}};
 })();
+
+/** Veli araçları, yalnızca ana uygulamanın yetişkin geçidinden sonra görünür. */
+const MathParent = (() => {
+  const duration = s => Report.time(Math.max(0,s||0));
+  function summary(){
+    const a=D.secs||0,b=D.math?.seconds||0;
+    return `<div class="mx-times"><b>Toplam · ${duration(a)}</b><span>İngilizce · ${duration(a-b)}</span><span>Matematik · ${duration(b)}</span></div>`;
+  }
+  function view(){
+    const d=D.math||{}, active=d.runs||{}, rec=d.records||{}, all=MathSchool.catalog();
+    const weeks=Array.from({length:36},(_,i)=>i+1);
+    return `<h2>Matematik</h2><p>${Object.keys(rec).length} / 25 etkinlik tamamlandı.</p>
+      <div class="mx-week"><label>Okuldaki hafta<select data-week>${weeks.map(n=>'<option>'+n+'</option>').join('')}</select></label>
+      <div data-plan></div></div>
+      ${all.filter(x=>rec[x.code]||active[x.code]).map(m=>{
+        const r=rec[m.code],run=active[m.code], a=run?.answers||r?.answers||[], mistakes=a.filter(x=>x.attempts),help=a.filter(x=>x.help||x.deferred), first=a.filter(x=>x.test&&x.independent);
+        const label=run?'Devam ediyor':r.learned?'Başka gün de başardı':r.passed?'Pekiştiriyor':'Birlikte çalışalım';
+        return `<article class="mx-summary"><b>${m.name} · ${label}</b><p>İlk denemede yardımsız ${first.length} / ${a.filter(x=>x.test).length}. Düzelttiği adım ${mistakes.length}. Destek veya erteleme ${help.length}.</p>
+          ${mistakes.length?'<p>Tekrar bakılacak konu · '+esc(mistakes.map(x=>x.rep).filter((x,i,l)=>l.indexOf(x)===i).join(', '))+'</p>':''}
+          ${run?'<p>Şu anda '+(run.step.i+1)+'. adımda. '+(run.step.deferred?'Daha sonra denemek istedi.':run.step.attempts?'İpucuyla çalışıyor.':'')+'</p>':''}
+          <p><b>Evde</b> · ${esc(m.home)}</p>
+          <button class="btn" data-school="${m.code}">Etkinliğe git</button></article>`;
+      }).join('')}
+      <p class="fine">Yardımsız ilk yanıtlar sayılır. Evde yapılan çalışmaların değerlendirilmesi için bir yetişkinin gözlemi gerekir.</p>`;
+  }
+  function bind(m,close){
+    const weeks=$('[data-week]',m);
+    if(weeks){
+      const update=()=>{$('[data-plan]',m).innerHTML=MathSchool.catalog().filter(x=>x.weeks.includes(+weeks.value)).map(x=>'<button class="btn" data-school="'+x.code+'">'+esc(x.name)+'</button>').join('')};
+      weeks.onchange=update;update();
+      $('[data-plan]',m).parentElement.querySelector('select').value=String(Math.max(1,Math.min(36,MathSchool.lookup(D.math?.last)?.weeks[0]||1)));update();
+    }
+    m.querySelectorAll('[data-xfer]').forEach(b=>b.onclick=()=>b.dataset.xfer==='out'?backup():restore());
+  }
+  function backup(){
+    const body=JSON.stringify({app:'pandalingo2',version:1,profile:D});
+    if(window.NativePanda?.backup){NativePanda.backup(body);return;}
+    const url=URL.createObjectURL(new Blob([body],{type:'application/json'})),a=document.createElement('a');
+    a.download='PandaLingo-'+Store.day()+'.json';a.href=url;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function restore(){
+    const f=document.createElement('input'); f.type='file';f.accept='.json,application/json';
+    f.onchange=async()=>{
+      const file=f.files?.[0];if(!file)return;
+      try {
+        if(file.size>6000000)throw Error();
+        const o=JSON.parse(await file.text(),(k,v)=>{
+          if(['__proto__','prototype','constructor'].includes(k)||typeof v==='string'&&/[<>]/.test(v))throw Error();return v;
+        });
+        const a=o.profile;
+        if(o.app!=='pandalingo2'||o.version!==1||a?.v!==1||!Number.isFinite(a.bamboo)||a.bamboo<0)throw Error();
+        const valid=x=>x&&typeof x==='object'&&!Array.isArray(x);
+        for(const k of ['set','done','days','w','wear','tips'])if(!valid(a[k]))throw Error();
+        if(a.math){
+          if(!valid(a.math.runs)||!valid(a.math.records))throw Error();
+          for(const [code,r] of Object.entries(a.math.runs)){
+            if(!MathSchool.lookup(code)||!Number.isInteger(r?.step?.i)||r.step.i<0||!valid(r.step.state)||!Array.isArray(r.answers)||r.step.i>MathSchool.lessons(code).length)throw Error();
+          }
+          for(const [code,r] of Object.entries(a.math.records))if(!MathSchool.lookup(code)||!Array.isArray(r.answers))throw Error();
+        }
+        for(const [key,r] of Object.entries(a.englishRuns||{}))if(!ALL.some(n=>n.id===key)||!Array.isArray(r.queue)||r.queue.some(s=>typeof Step[s.type]!=='function'))throw Error();
+        sheet('<h2>Bu yedeği yükleyelim mi?</h2><p>Bu cihazdaki ilerlemenin yerini seçilen yedek alır.</p>',[['Vazgeç','go'],['Yedeği yükle','sun',()=>{if(Store.replace(a)) location.reload();else toast('Kayıt alanı yetersiz.');}]]);
+      }catch(_){toast('Yedek okunamadı. Eski kayıt korundu.');}
+    };
+    f.click();
+  }
+  const transfer=()=>'<h3>İlerleme yedeği</h3><p class="fine">Yedeği yalnızca güvendiğiniz cihazlarda saklayın.</p><div class="mx-file"><button data-xfer="out">Dışa aktar</button><button data-xfer="in">Geri yükle</button></div>';
+  return {summary,view,bind,transfer};
+})();

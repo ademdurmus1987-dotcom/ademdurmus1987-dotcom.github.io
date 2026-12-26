@@ -4,7 +4,7 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = (location.search.includes('mathtest=')?'math-demo':'pandalingo2') + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
+  const KEY = (location.search.includes('mathtest=')?'math-demo':'pandalingo2') + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { narrate:true, lessMotion:false, sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
   let d = FRESH(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { d = { ...d, ...s, set: { ...d.set, ...s.set }, wear: { ...d.wear, ...s.wear } }; } } catch (_) {}
   if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {} };
@@ -14,7 +14,7 @@ const Store = (() => {
   const firstDay = x => x.firstDay || (x.t ? dateKey(new Date(x.t)) : x.qd) || day();
   let away = 0, hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid) { away += Date.now() - hid; hid = 0; } });
   return {
-    d, save, day, today() { return d.days[day()] ||= { l: 0, xp: 0, ok: 0, no: 0, say: 0, best: 0, perfect: 0 }; },
+    d, save, day, replace(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(_){return false;}}, today() { return d.days[day()] ||= { l: 0, xp: 0, ok: 0, no: 0, say: 0, best: 0, perfect: 0 }; },
     reset() { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, FRESH()); save(); },
     streak() { return d.lastDay === day() || d.lastDay === day(-1) ? d.streak : 0; },
     /** kelime hafızası — b: çıkartma yıldızları; q: tekrar kutusu (günde en çok bir basamak); s: beceri → [kendi başına doğru, yanlış]; h: Panda'nın yardımı; g: doğru yaptığı farklı gün */

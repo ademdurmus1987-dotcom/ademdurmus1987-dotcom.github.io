@@ -66,7 +66,7 @@ const sfx = Sound.sfx;
 const Haptic = (() => {
   const P = { tap: 22, drop: 13, ok: [16, 55, 26], bad: [34, 60, 34], match: [12, 30, 14], combo: [14, 36, 18, 36, 24, 36, 44], win: [30, 60, 30, 60, 30, 90, 90], tick: 5, chest: [10, 60, 14, 60, 18, 60, 22, 90, 80], big: 38 };
   let label; const ios = () => { if (!label) { label = document.createElement('label'); label.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; label.innerHTML = '<input type="checkbox" switch tabindex="-1">'; label.ariaHidden = 'true'; document.body.append(label); } label.click(); };
-  return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
+  return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if(window.NativePanda?.touch)NativePanda.touch(n); else if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
 })();
 
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.

@@ -3,7 +3,9 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms)), pick = a => a[Math.random() * a.length | 0];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.random() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = {get matches(){return motionQuery.matches||!!Store.d.set.lessMotion;}};
+document.documentElement.dataset.calm=String(!!Store.d.set.lessMotion);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const spring = 'cubic-bezier(.2,1.5,.4,1)', out = 'cubic-bezier(.2,.8,.2,1)';
 const trUp = s => s.toLocaleUpperCase('tr-TR');
