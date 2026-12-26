@@ -1,10 +1,10 @@
 // Bütün cümlelerin tanıtım ekranı ("Cümleyi tanı"): parçalar kapalıyken ve açılınca sığıyor mu, yazı taşıyor mu, her parçanın anlamı ve DEVAM ET açılıyor mu?
-// Kelimeyle kurulan cümlede (whole: false) doğru taşların hepsi var mı, ekran sığıyor mu?   node meet.cjs [en,boy] [light|dark]   (boy verilmezse beş ekran birden)
+// Kelimeyle kurulan cümlede (whole: false) doğru taşların hepsi var mı, ekran sığıyor mu?   node meet.cjs [en boy [light|dark]]   (boy verilmezse beş ekran birden)
 // Not: hoparlörün görünmeyen dokunma payı scrollWidth'i büyütür; taşma bu yüzden yazının kendi yerinden ölçülür.
-const { chromium } = require('playwright'), [, , BOY = '', TEMA = 'light'] = process.argv;
+const { chromium } = require('playwright'), [, , EN, BOY, TEMA = 'light'] = process.argv;
 (async () => {
   const b = await chromium.launch(); let bad = 0, toplam = 0;
-  await Promise.all((BOY ? [BOY.split(',').map(Number)] : [[320, 568], [360, 600], [390, 844], [820, 1180], [844, 390]]).map(async ([w, h]) => {
+  await Promise.all((BOY ? [[+EN, +BOY]] : [[320, 568], [360, 600], [390, 844], [820, 1180], [844, 390]]).map(async ([w, h]) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, colorScheme: TEMA, reducedMotion: 'reduce', hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('HATA', e.message); });
     await p.addInitScript(() => { const t = { hi: 1, help: 9, got: 9 }; 'meet build dictate buildtr'.split(' ').forEach(k => { t[k] = 9; }); localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: t, set: { speak: false } }); });
     await p.goto('http://localhost:8765/pandalingo2/'); await p.waitForTimeout(500);
