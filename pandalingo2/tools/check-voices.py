@@ -1,7 +1,7 @@
-"""Ses denetimi: eksik, boş, kesik (sonu aniden biten) ya da düzeyi farklı kayıt var mı?
+"""Ses denetimi: eksik, boş, kesik (sonu aniden biten), düzeyi farklı, fazla hızlı ya da "yavaş" olduğu hâlde yavaş olmayan kayıt var mı?
 python3 tools/check-voices.py [paket ...]   (paket verilmezse hepsi)
 LISTE=dosya.json → uyarı verilen kayıtları dosyaya yazar"""
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 D = os.path.dirname(os.path.abspath(__file__)); OUT = D + '/../audio'; PHONE = 'highpass=f=500:p=2,equalizer=f=3000:t=q:w=0.8:g=4'
@@ -17,11 +17,14 @@ def one(x):
     if len(b) < n or n < 500: return p, k, None
     a, h = pcm(b, 'anull'), pcm(b, PHONE)
     if len(a) < 1600: return p, k, None
-    f = np.sqrt((a[:len(a) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); return p, k, (len(a) / 16000, .35 * level(a) + .65 * level(h), f[-3:].max() / f.max(), f[:1].max() / f.max(), float(np.abs(a).max()), int(np.argmax(f > .015)) / 100)
+    f = np.sqrt((a[:len(a) // 160 * 160].reshape(-1, 160) ** 2).mean(1)); return p, k, (len(a) / 16000, .35 * level(a) + .65 * level(h), f[-3:].max() / f.max(), f[:1].max() / f.max(), float(np.abs(a).max()), int(np.argmax(f > .015)) / 100, (np.flatnonzero(f > .010)[-1] - np.argmax(f > .010) + 1) / 100 if (f > .010).any() else 0)
 R = list(ThreadPoolExecutor(os.cpu_count()).map(one, [(p, k) for p in packs for k in ix[p]])); ok = [r for r in R if r[2]]
 for p, k, _ in (r for r in R if not r[2]): bad.append(('BOŞ', p, k))
-for p, k, (dur, lv, tail, head, pk, bas) in ok:
+SOZ = {k: v[6] for _, k, v in ok}; hece = lambda t: max(1, len(re.findall('[aeiouy]+', re.sub(r'e\b', '', t.lower()))))
+for p, k, (dur, lv, tail, head, pk, bas, soz) in ok:
     t = text.get(k, k); say = len(t)
+    if k.endswith('|s') and soz < 1.1 * SOZ.get(k[:-2], 0): bad.append((f'YAVAŞ DEĞİL normalin {soz / SOZ[k[:-2]]:.2f} katı', p, k))   # kaplumbağa düğmesi işe yaramaz
+    if '|en|' in k and not k.endswith('|s') and t.count(' ') > 1 and soz / hece(t) < .145: bad.append((f'ÇOK HIZLI hecesi {soz / hece(t):.2f} sn', p, k))
     if abs(lv + 19) > 2.5: bad.append((f'DÜZEY {lv:.1f}', p, k))
     if tail > .22: bad.append((f'SONU KESİK? {tail:.2f}', p, k))
     if bas > .3: bad.append((f'GEÇ BAŞLIYOR {bas:.2f} sn', p, k))   # tools/trim-voices.py kırpar
