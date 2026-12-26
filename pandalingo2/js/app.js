@@ -66,7 +66,7 @@ function pathView(pop) {
     ns.forEach((n, i) => {
       const x = X[(i + ui * 3) % 8], st = isDone(n) ? 'done' : unlocked(n) ? 'open' : 'lock', now = n === cur; pts.push(x);
       const inner = n.k === 'lesson' ? art(WORDS[n.l.words.find(w => WORDS[w].lesson === n.id) || n.l.words[0]].img) : n.k === 'story' ? ICON.book : n.k === 'chest' ? ICON.chest : ICON.cup;
-      const e = h(`<div class="nwrap" style="--x:${x}"><button class="node ${n.k} ${st} ${now ? 'now' : ''}" data-id="${n.id}" aria-label="${esc(n.k === 'lesson' ? n.l.tr : { story: 'Hikâye: ' + u.story.tr, chest: 'Hediye sandığı', exam: 'Bölüm sonu' }[n.k])}${st === 'lock' ? ', kilitli' : st === 'done' ? ', bitti' : ''}">${now ? '<i class="ring"></i>' : ''}<span class="face">${inner}</span>${st === 'done' && n.k !== 'chest' ? `<i class="tick">${ICON.ok}</i>` : st === 'lock' ? `<i class="tick lk">${ICON.lock}</i>` : ''}</button>${now ? `<div class="start">${n.k === 'chest' ? 'AÇ!' : 'BAŞLA'}</div>` : ''}</div>`);
+      const e = h(`<div class="nwrap" style="--x:${x}"><button class="node ${n.k} ${st} ${now ? 'now' : ''}" data-id="${n.id}" aria-label="${esc(n.k === 'lesson' ? n.l.tr : { story: 'Hikâye: ' + u.story.tr, chest: 'Hediye sandığı', exam: 'Bölüm sonu' }[n.k])}${st === 'lock' ? ', kilitli' : st === 'done' ? ', bitti' : ''}">${now ? '<i class="ring"></i>' : ''}<span class="face">${inner}</span>${st === 'done' && n.k !== 'chest' ? `<i class="tick">${ICON.ok}</i>` : st === 'lock' ? `<i class="tick lk">${ICON.lock}</i>` : ''}</button>${now ? `<div class="start">${n.k === 'chest' ? 'AÇ!' : halfOf(n) ? 'DEVAM' : 'BAŞLA'}</div>` : ''}</div>`);
       $('button', e).onclick = ev => openNode(n, ev.currentTarget); tr.append(e);
       if (Math.abs(x) === .8 || (i === ns.length - 1 && ns.length < 9)) { const who = x > 0 ? u.host : pick(['panda', ...FRIENDS.filter(f => f !== u.host)]); const d = h(`<button class="deco" style="--s:${x > 0 ? -1 : 1}" aria-label="${CAST[who].name}"></button>`); e.append(d); lazyRig(d, who); d.onclick = () => { d.rig && d.rig.play(pick(['happy', 'wave', 'dance', 'clap']), 2); }; }
     }); Scene.build(sec, u, UNITS[ui - 1]); root.append(sec);
@@ -80,18 +80,33 @@ function focusNow(smooth) {
   if (!currentNode() && $('.path > .return-review')) { $('#view').scrollTop = 0; return; }
   const n = $('.node.now'); if (n) { const v = $('#view'), y = n.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - v.clientHeight * .42; v.scrollTo({ top: y, behavior: smooth && !calm.matches ? 'smooth' : 'instant' }); } }
 
+/** Yarım kalan ders bugün kaldığı sorudan sürer. Ertesi gün ya da yeni sürümde baştan başlar */
+const halfOf = n => { const o = D.half; return o && o.id === n.id && o.day === Store.day() && o.v === SURUM && o.i > 0 && o.i < o.queue.length ? o : null; };
+/** Sonuç bitiş ekranı açılırken yazılır: çocuk o ekranda uygulamayı kapatsa da dersi, hikâyesi ve kupası durur */
+function mark(n, r) {
+  if (!r || r.fail) return; const p = D.done[n.id] || {}, T = Store.today();
+  // Yeni kelimeler oturmadıysa ders bitmiş sayılmaz. Soruların çoğunu bildiyse öğrendikleri bir dahaki denemeye taşınır
+  if (r.open) { const o = (D.open ||= {})[n.id] ||= { n: 0, ok: [] }; o.n++; if (r.acc >= 50) o.ok = [...new Set([...o.ok, ...r.got])]; return Store.save(); }
+  if (!isDone(n) && n.k === 'lesson') T.n = (T.n || 0) + 1;
+  D.done[n.id] = { n: (p.n || 0) + 1, best: Math.max(p.best || 0, r.acc || 0), t: Date.now() }; if (D.open) delete D.open[n.id]; Store.save();
+}
+/** Yarım ders varsa önce onu sürdürmeyi önerir */
+const goOn = (n, label, kind, start) => { const o = halfOf(n); return o ? [['KALDIĞIN YERDEN DEVAM', kind, () => start(n, o)], ['Baştan başla', 'link', () => start(n)]] : [[label, kind, () => start(n)]]; };
 function openNode(n, el) {
   if (!unlocked(n)) { el.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); return toast('Önce önceki durakları bitir!'); }
   const u = n.u; Sound.preload(u.id);
   if (n.k === 'chest') return isDone(n) ? toast('Bu sandığı açtın!') : openChest(n);
   if (n.k === 'lesson' && !isDone(n) && full()) { Sound.say('panda', 'tr', TEACH.limit); return sheet(`<div class="rig-l" data-rig="happy"></div><h2>Bugünlük yeter!</h2><p>Bugün ${Store.today().n} yeni ders bitirdin. Yeni kelimeler yarını beklesin, öğrendiklerin iyice yerleşsin.</p>`, [['TEKRAR OYNA', 'go', () => go('again')], ['Bir ders daha (büyüğünle)', 'link', () => { gate(() => { Store.today().free = (Store.today().free || 0) + 1; Store.save(); wait(320).then(() => openNode(n, el)); }); }]]); }
-  if (n.k === 'lesson') { const ok = isDone(n); return sheet(`<div class="hue-${u.hue}"><small class="cap">${u.id[1]}. TEMA · DERS ${u.lessons.indexOf(n.l) + 1}</small><h2>${esc(n.l.tr)}</h2><p class="en">${esc(n.l.en)}</p><div class="chips">${n.l.words.map(w => `<button class="chip" data-w="${esc(w)}">${art(WORDS[w].img)}<span>${esc(w)}</span></button>`).join('')}</div></div>`, [[ok ? 'TEKRAR YAP  +10 ' + ICON.bamboo : 'BAŞLA  +15 ' + ICON.bamboo, 'go', () => startLesson(n)]]).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) Sound.say('panda', 'en', c.dataset.w); }); }
-  if (n.k === 'story') return sheet(`<div class="duoRig"><div data-rig="wave" data-who="${u.story.cast[0]}"></div><div data-rig="happy" data-who="${u.story.cast[1]}"></div></div><small class="cap">HİKÂYE</small><h2>${esc(u.story.tr)}</h2><p class="en">${esc(u.story.en)}</p>`, [['DİNLEMEYE BAŞLA', 'go', () => new Story(u, r => after(n, r))]]);
-  return sheet(`<div class="rig-l" data-rig="cheer"></div><small class="cap">BÖLÜM SONU</small><h2>${esc(u.tr)}</h2><p>Bu temada öğrendiklerini göster, kupayı kazan! ${isDone(n) ? '' : 'Soruların çoğunu ilk seferde bilmelisin.'}</p>`, [['KUPAYA KOŞ  +30 ' + ICON.bamboo, 'sun', () => { const ws = [...new Set(u.lessons.flatMap(l => l.words))], ss = u.lessons.flatMap(l => l.sentences.map(s => [s, u])); new Lesson({ steps: Make.mixed(ws, ss, 16, ['pick', 'build', 'pairs', 'dictate', 'yesno', 'speak', 'spell', 'listen']), unit: u, reward: 30, need: isDone(n) ? 0 : PASS, onEnd: r => after(n, r) }); }]]);
+  if (n.k === 'lesson') { const ok = isDone(n), tries = D.open?.[n.id]?.n || 0; return sheet(`<div class="hue-${u.hue}"><small class="cap">${u.id[1]}. TEMA · DERS ${u.lessons.indexOf(n.l) + 1}</small><h2>${esc(n.l.tr)}</h2><p class="en">${esc(n.l.en)}</p><div class="chips">${n.l.words.map(w => `<button class="chip" data-w="${esc(w)}">${art(WORDS[w].img)}<span>${esc(w)}</span></button>`).join('')}</div></div>`, [...goOn(n, ok ? 'TEKRAR YAP  +10 ' + ICON.bamboo : (tries ? 'BİR DAHA DENE  +15 ' : 'BAŞLA  +15 ') + ICON.bamboo, 'go', startLesson),
+    ...(!ok && tries > 2 ? [['Büyüğüm yanımda, bu dersi geçelim', 'link', () => { gate(() => { mark(n, { acc: 0 }); wait(320).then(() => after(n, { acc: 0 })); }, 'Ders bitmiş sayılacak. Oturmayan kelimeleri Panda sonra yeniden sorar. '); }]] : [])]).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) Sound.say('panda', 'en', c.dataset.w); }); }
+  if (n.k === 'story') return sheet(`<div class="duoRig"><div data-rig="wave" data-who="${u.story.cast[0]}"></div><div data-rig="happy" data-who="${u.story.cast[1]}"></div></div><small class="cap">HİKÂYE</small><h2>${esc(u.story.tr)}</h2><p class="en">${esc(u.story.en)}</p>`, [['DİNLEMEYE BAŞLA', 'go', () => { const was = isDone(n); new Story(u, r => after(n, r, was), r => mark(n, r)); }]]);
+  return sheet(`<div class="rig-l" data-rig="cheer"></div><small class="cap">BÖLÜM SONU</small><h2>${esc(u.tr)}</h2><p>Bu temada öğrendiklerini göster, kupayı kazan! ${isDone(n) ? '' : 'Soruların çoğunu ilk seferde bilmelisin.'}</p>`, goOn(n, 'KUPAYA KOŞ  +30 ' + ICON.bamboo, 'sun', startExam));
 }
 /** Günlük yeni ders sınırı doldu mu? (veli panelinden ayarlanır, 0 = sınırsız) */
 const full = () => D.set.daily && (Store.today().n || 0) >= D.set.daily + (Store.today().free || 0);
-const startLesson = n => { const again = isDone(n), steps = Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.ws || [s.w || s.en]).map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, onEnd: r => { if (r && !again) { Store.today().n = (Store.today().n || 0) + 1; Store.save(); } after(n, r); } }); };
+const startLesson = (n, half) => { const again = isDone(n), steps = half ? half.queue : Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.ws || [s.w || s.en]).map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, id: n.id, half, learn: again ? [] : n.l.words, got: D.open?.[n.id]?.ok, can: CAN[n.id], onSave: r => mark(n, r), onEnd: r => after(n, r, again) }); };
+/** Bölüm sonu: kelimeyi ve cümleyi ayrı ayrı sorar. Bakarak yazma ve iki şıklı soru burada yok, onlar bilmeden de geçilir */
+const startExam = (n, half) => { const u = n.u, was = isDone(n), ws = [...new Set(u.lessons.flatMap(l => l.words))], ss = u.lessons.flatMap(l => l.sentences.map(s => [s, u])); new Lesson({ steps: half ? half.queue : Make.mixed(ws, ss, 16, ['pick', 'build', 'pairs', 'dictate', 'name', 'speak', 'blank', 'listen']), unit: u, reward: 30, need: was ? 0 : PASS, id: n.id, half, onSave: r => mark(n, r), onEnd: r => after(n, r, was) }); };
 /** Bölüm sonunu geçmek ve sonraki temayı açmak için ilk seferde doğru yüzdesi. Daha önce geçenlerin ilerlemesine dokunulmaz */
 const PASS = 60;
 /** Bölüm sonunda takılınan kelimelerle kısa alıştırma; dörtten azsa temanın öteki kelimeleriyle tamamlanır */
@@ -99,9 +114,10 @@ function practise(n, weak) {
   const u = n.u, all = [...new Set(u.lessons.flatMap(l => l.words))], ws = [...new Set([...weak.filter(w => all.includes(w)), ...shuffle(all)])].slice(0, Math.max(4, Math.min(10, weak.length))), ss = u.lessons.flatMap(l => l.sentences.filter(s => usedWords(s[0]).some(w => ws.includes(w))).map(s => [s, u]));
   new Lesson({ steps: Make.mixed(ws, ss.length ? ss : u.lessons.flatMap(l => l.sentences.map(s => [s, u])), 8, ['pick', 'listen', 'pairs', 'build', 'spell']), unit: u, reward: 10, onEnd: async r => { render(); if (!r) return; await Badges.check(); await wait(420); if (tab === 'path') openNode(n, document.body); } });
 }
-async function after(n, r) {
+/** Yola dönüş. was: durak daha önce bitmişti (kutlama yok) */
+async function after(n, r, was = false) {
   if (r && r.fail) { render(); await Badges.check(); if (tab === 'path') { focusNow(true); sheet(`<div class="rig-l" data-rig="think"></div><h2>Kupa seni bekliyor!</h2><p>${r.ok ? `Bu kez ${r.of} sorudan ${r.ok} tanesini ilk seferde bildin. Kupa için ${r.min} tane gerekiyor.` : `Bu kez olmadı, üzülme. Biraz çalışalım, sonra yine dene. Kupa için ${r.of} sorudan ${r.min} tanesini ilk seferde bilmelisin.`}</p>`, [['TAKILDIKLARIMA BAK', 'go', () => practise(n, r.weak)], ['Sonra denerim', 'link']]); } return; }
-  const was = isDone(n); if (r) { const p = D.done[n.id] || {}; D.done[n.id] = { n: (p.n || 0) + 1, best: Math.max(p.best || 0, r.acc || 0), t: Date.now() }; Store.save(); }
+  if (r && r.open) was = true; // ders bitmedi: sıradaki durak açılmaz
   const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; if (r) await Badges.check(); if (!r || was || tab !== 'path') return;
   await wait(420); focusNow(true); await wait(500); const e = $('.node.now'); if (e) { sfx('unlock'); Haptic('drop'); e.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 600, easing: spring }); FX.burst(...center(e), 16, { k: ['star', 'leaf'], c: ['#ffc93d', '#8be36d', '#fff'] }); }
   if (n.k === 'exam') { Sound.say('panda', 'tr', SAY.unit); const i = UNITS.indexOf(n.u); sheet(`<div class="rig-l" data-rig="cheer"></div><h2>${esc(n.u.tr)} tamam!</h2><p>${UNITS[i + 1] ? `Sıradaki tema: <b>${esc(UNITS[i + 1].tr)}</b>` : 'Bütün temaları bitirdin. Sen bir İngilizce yıldızısın!'}</p>`, [['YAŞASIN!', 'go']]); FX.rain(160); }
@@ -110,28 +126,33 @@ function openChest(n) {
   const gain = 20 + (Math.random() * 4 | 0) * 5, o = h(`<div class="chestview"><h2>Hediye sandığı!</h2><button class="bigchest" aria-label="Sandığı aç">${ICON.chest}</button><p>Sandığa dokun</p></div>`); $('#app').append(o); Sound.say('panda', 'tr', SAY.chest); let k = 0; const c = $('.bigchest', o);
   c.onclick = async () => { if (k > 2) return; k++; if (k < 3) { sfx('rattle', 1 + k * .08); Haptic('match'); c.animate([0, -9, 9, -7, 7, 0].map(d => ({ transform: `rotate(${d}deg) scale(${1 + k * .06})` })), { duration: 380 }); return; }
     c.classList.add('open'); sfx('chest'); Haptic('chest'); FX.burst(...center(c), 60, { v: 560, k: ['star', 'leaf', 'conf'] }); $('p', o).innerHTML = `<b class="gain">${ICON.bamboo}<span>0</span></b>`; await countUp($('.gain span', o), gain, { ms: 800, pre: '+' }); D.bamboo += gain; D.done[n.id] = { n: 1, t: Date.now() }; Store.save();
-    const b = h('<button class="btn go">HARİKA!</button>'); o.append(b); b.onclick = () => { o.remove(); D.done[n.id] = null; delete D.done[n.id]; after(n, { acc: 100 }); }; };
+    const b = h('<button class="btn go">HARİKA!</button>'); o.append(b); b.onclick = () => { o.remove(); after(n, { acc: 100 }); }; };
 }
 
 /* ---------- Hikâye ---------- */
 class Story {
-  constructor(u, onEnd) {
-    Object.assign(this, { u, onEnd, i: 0, miss: 0, t0: Store.clock() }); Sound.preload(u.id); this.el = h(`<section class="lesson story hue-${u.hue}"><header><button class="ghost" data-x aria-label="Hikâyeden çık">${ICON.x}</button><div class="barwrap"><div class="bar"><i><u></u></i></div></div><button class="ghost" data-tr aria-pressed="true" aria-label="Türkçe altyazı">TR</button></header><div class="cast"><div></div><div></div></div><main><div class="lines"></div></main><footer><button class="btn go" disabled>DEVAM ET</button></footer></section>`); $('#app').append(this.el); document.body.classList.add('in-lesson');
-    this.rig = {}; $$('.cast div', this.el).forEach((d, k) => this.rig[u.story.cast[k]] = new Rig(d, u.story.cast[k])); this.L = $('.lines', this.el); this.b = $('.btn', this.el); $('[data-x]', this.el).onclick = () => this.close(); const t = $('[data-tr]', this.el); t.onclick = () => t.setAttribute('aria-pressed', !this.el.classList.toggle('notr'));
+  constructor(u, onEnd, onSave) {
+    Object.assign(this, { u, onEnd, onSave, i: 0, miss: 0, t0: Store.clock() }); Sound.preload(u.id); this.el = h(`<section class="lesson story hue-${u.hue}"><header><button class="ghost" data-x aria-label="Hikâyeden çık">${ICON.x}</button><div class="barwrap"><div class="bar"><i><u></u></i></div></div><button class="ghost" data-tr aria-pressed="true" aria-label="Türkçe altyazı">TR</button></header><div class="cast"><div></div><div></div></div><main><div class="lines"></div></main><footer><button class="btn go" disabled>DEVAM ET</button></footer></section>`); $('#app').append(this.el); document.body.classList.add('in-lesson');
+    this.rig = {}; $$('.cast div', this.el).forEach((d, k) => this.rig[u.story.cast[k]] = new Rig(d, u.story.cast[k])); this.L = $('.lines', this.el); this.b = $('.btn', this.el); $('[data-x]', this.el).onclick = () => this.quit(); const t = $('[data-tr]', this.el); t.onclick = () => t.setAttribute('aria-pressed', !this.el.classList.toggle('notr'));
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out }); this.L.append(h(`<h2 class="sttl">${esc(u.story.en)}<small>${esc(u.story.tr)}</small></h2>`)); wait(500).then(async () => { await Promise.race([Sound.say('panda', 'tr', SAY.story), wait(2500)]); this.step(); });
   }
-  close(r) { this.dead = true; Sound.stop(); document.body.classList.remove('in-lesson'); this.onEnd(r); this.el.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 300, easing: 'ease-in' }).onfinish = () => this.el.remove(); }
+  quit() {
+    if (this.res || this.i < 2) return this.close(this.res); Sound.stop();
+    sheet('<div class="rig-l" data-rig="oops"></div><h2>Hikâye daha bitmedi</h2><p>Şimdi çıkarsan bir dahaki sefere baştan dinleriz.</p>', [['DİNLEMEYE DEVAM', 'go', () => this.say && this.say()], ['Çık', 'link coral-t', () => this.close()]]);
+  }
+  close(r) { if (this.dead) return; this.dead = true; Sound.stop(); document.body.classList.remove('in-lesson'); this.onEnd(r); this.el.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 300, easing: 'ease-in' }).onfinish = () => this.el.remove(); }
   add(e) { this.L.append(e); e.animate([{ opacity: 0, transform: 'translateY(26px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: spring }); const m = $('main', this.el); m.scrollTo({ top: m.scrollHeight, behavior: calm.matches ? 'instant' : 'smooth' }); }
   async step() {
     if (this.dead) return; const N = this.u.story.lines, l = N[this.i]; $('.bar i', this.el).style.width = Math.max(4, this.i / N.length * 100) + '%'; this.b.disabled = true; if (!l) return this.end(); this.i++; const [c, en, tr] = l;
-    if (c === '?' || c === 'q') return this.ask(l); sfx('pop', .8, .6); const right = this.u.story.cast.indexOf(c); const e = h(`<div class="sline ${right ? 'r' : ''}"><small class="nm">${CAST[c].name}</small><div class="bubble"><button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${bubbleWords(en)}</span><small>${esc(tr)}</small></div></div>`); this.add(e); const say = () => Sound.say(c, 'en', en, { rig: this.rig[c], onTick: k => { const w = $$('.txt span', e); w.forEach((x, i) => x.classList.toggle('dim', i / w.length > k)); } }); $('.spk', e).onclick = say;
-    const o = this.u.story.cast.find(x => x !== c); this.rig[o].look(right ? 1 : -1, 0); say(); await wait(650); if (this.dead) return; this.b.disabled = false; this.b.onclick = () => { this.b.disabled = true; this.step(); };
+    if (c === '?' || c === 'q') return this.ask(l); sfx('pop', .8, .6); const right = this.u.story.cast.indexOf(c); const e = h(`<div class="sline ${right ? 'r' : ''}"><small class="nm">${CAST[c].name}</small><div class="bubble"><button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${bubbleWords(en)}</span><small hidden>${esc(tr)}</small></div></div>`); this.add(e); const show = () => $('.bubble small', e).hidden = false, say = this.say = () => Sound.say(c, 'en', en, { rig: this.rig[c], onTick: k => { const w = $$('.txt span', e); w.forEach((x, i) => x.classList.toggle('dim', i / w.length > k)); } }); $('.spk', e).onclick = say;
+    const o = this.u.story.cast.find(x => x !== c); this.rig[o].look(right ? 1 : -1, 0); say().then(show); wait(5000).then(show); await wait(650); // önce İngilizcesi duyulur, Türkçesi ardından gelir
+    if (this.dead) return; this.b.disabled = false; this.b.onclick = () => { this.b.disabled = true; show(); this.step(); };
   }
-  ask([c, a, at, bad, bad2]) { // '?' : [_, doğru, Türkçesi, yanlış]   'q' : [_, soru, doğru, yanlış, yanlış]
-    const q = c === 'q', good = q ? at : a, o = shuffle(q ? [at, bad, bad2] : [a, bad]), e = h(`<div class="sask"><b>${q ? esc(a) : 'Ne dersin?'}</b><div class="opts">${o.map(x => `<button class="opt">${esc(x)}${q ? '' : `<small>${esc(mean(x))}</small>`}</button>`).join('')}</div></div>`); this.add(e); sfx('micon', 1, .5);
-    $$('.opt', e).forEach((b, i) => b.onclick = async () => { if (e.done) return; if (o[i] !== good) { this.miss++; b.classList.add('bad'); b.disabled = true; sfx('wrong'); Haptic('bad'); Object.values(this.rig).forEach(r => r.play('think', 1.4)); return; } e.done = 1; b.classList.add('good'); $$('.opt', e).forEach(x => x !== b && x.remove()); sfx('correct'); Haptic('ok'); FX.burst(...center(b), 12, { k: ['star', 'leaf'], c: ['#ffc93d', '#8be36d'] }); Object.values(this.rig).forEach(r => r.play('happy', 1.8)); if (!q) { await wait(420); if (!this.dead) await Sound.say('panda', 'en', a); } else await wait(900); this.step(); });
+  ask([c, a, at, bad, bad2]) { // '?' : [_, doğru, Türkçesi, yanlış, yanlış]   'q' : [_, soru, doğru, yanlış, yanlış]
+    const q = c === 'q', good = q ? at : a, o = shuffle([good, bad, bad2]), e = h(`<div class="sask"><b>${q ? esc(a) : 'Ne dersin?'}</b><div class="opts">${o.map(x => `<button class="opt">${esc(x)}${q ? '' : `<small hidden>${esc(mean(x))}</small>`}</button>`).join('')}</div></div>`); this.add(e); this.say = null; sfx('micon', 1, .5);
+    $$('.opt', e).forEach((b, i) => b.onclick = async () => { if (e.done) return; if (!q) $('small', b).hidden = false; if (o[i] !== good) { if (!q) Sound.say('panda', 'en', o[i]); this.miss++; b.classList.add('bad'); b.disabled = true; sfx('wrong'); Haptic('bad'); Object.values(this.rig).forEach(r => r.play('think', 1.4)); return; } e.done = 1; b.classList.add('good'); $$('.opt', e).forEach(x => x !== b && x.remove()); sfx('correct'); Haptic('ok'); FX.burst(...center(b), 12, { k: ['star', 'leaf'], c: ['#ffc93d', '#8be36d'] }); Object.values(this.rig).forEach(r => r.play('happy', 1.8)); if (!q) { await wait(420); if (!this.dead) await Sound.say('panda', 'en', a); } else await wait(900); this.step(); });
   }
-  async end() { const T = Store.today(), first = !T.l, gain = 20; Store.spend(this.t0); T.l++; T.xp += gain; D.xp += gain; D.bamboo += gain; if (first) { D.streak = D.lastDay === Store.day(-1) ? D.streak + 1 : 1; D.lastDay = Store.day(); } Store.save(); Object.values(this.rig).forEach(r => r.play('cheer')); sfx('fanfare'); Haptic('win'); FX.rain(); $('.bar i', this.el).style.width = '100%'; this.add(h(`<div class="sask"><h2>Hikâye bitti!</h2><b class="gain">${ICON.bamboo}+${gain}</b></div>`)); this.b.textContent = 'BİTİR'; this.b.disabled = false; this.b.onclick = () => this.close({ acc: 100 }); }
+  async end() { const T = Store.today(), first = !T.l, gain = 20; Store.spend(this.t0); T.l++; T.xp += gain; D.xp += gain; D.bamboo += gain; if (first) { D.streak = D.lastDay === Store.day(-1) ? D.streak + 1 : 1; D.lastDay = Store.day(); } this.res = { acc: 100 }; this.onSave && this.onSave(this.res); Store.save(); Object.values(this.rig).forEach(r => r.play('cheer')); sfx('fanfare'); Haptic('win'); FX.rain(); $('.bar i', this.el).style.width = '100%'; this.add(h(`<div class="sask"><h2>Hikâye bitti!</h2><b class="gain">${ICON.bamboo}+${gain}</b></div>`)); this.b.textContent = 'BİTİR'; this.b.disabled = false; this.b.onclick = () => this.close(this.res); }
 }
 
 /* ---------- Tekrar ---------- */
@@ -188,6 +209,27 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || pathDay === Store.day() || $('section.lesson,.sheet,.welcome,.vp,.game')) return;
   if (tab === 'path' || tab === 'again') { pathDay = Store.day(); render(); if (tab === 'path') focusNow(); }
 });
+// Oyun iki sekmede açıksa ötekinin yaptığı burada da görünür; hiçbiri ötekinin kaydını silmez
+const fresh = () => { if (Store.sync() && !$('section.lesson,.sheet,.welcome,.vp,.chestview,.kazan')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } };
+addEventListener('storage', e => { if (e.key === Store.KEY) fresh(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); });
+addEventListener('kayityok', () => toast('İlerleme kaydedilemiyor! Bir büyüğün veli paneline baksın.'));
+
+/* ---------- Geri tuşu ---------- */
+/** Telefonun geri tuşu önce açık pencereyi kapatır, derste sorar, yolda iki kez basılınca çıkar.
+    Bunun için geçmişte hep bir nöbetçi kayıt durur. Tarayıcı dokunuş olmadan eklenen kaydı atlayabilir, o yüzden her dokunuşta da yenilenir. */
+const Back = {
+  on: !!history.state?.panda,
+  arm() { if (!this.on) try { history.pushState({ panda: 1 }, ''); this.on = true; } catch (_) {} },
+  press() {
+    const top = q => $$(q).at(-1), s = top('.sheet:not(.bye)'); if (s) return s.click();
+    const k = top('.kazan .btn,.chestview .btn'); if (k) return k.click(); if ($('.chestview,.welcome')) return;
+    const x = top('section.lesson [data-x]') || $('.vp [data-x]'); if (x) return x.click();
+    if (tab !== 'path') return go('path'); toast('Çıkmak için bir daha geri bas'); return false;
+  },
+};
+addEventListener('click', () => Back.arm(), true);
+addEventListener('popstate', e => { if (e.state?.panda) { Back.on = true; return; } Back.on = false; if (Back.press() !== false) Back.arm(); });
+
 applyTheme(); render(); requestAnimationFrame(() => focusNow()); if (!D.tips.hi) welcome();
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.fonts?.ready.then(() => document.documentElement.classList.add('fonts'));

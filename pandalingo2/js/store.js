@@ -4,18 +4,59 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0 });
-  let d = FRESH(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { d = { ...d, ...s, set: { ...d.set, ...s.set }, wear: { ...d.wear, ...s.wear } }; } } catch (_) {}
-  if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (_) {} };
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
+  const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
+  const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const read = raw => { try { const s = JSON.parse(raw); return isObj(s) && s.v === 1 ? s : null; } catch (_) { return null; } };
+  /** Eksik ya da türü bozuk alanlar varsayılanla tamamlanır */
+  const fill = s => { const f = FRESH(), o = { ...f, ...s }; if (!('yl' in s)) o.yl = 0; for (const k in f) if (Array.isArray(f[k]) !== Array.isArray(o[k]) || typeof f[k] !== typeof o[k] || o[k] === null) o[k] = f[k]; o.set = { ...f.set, ...o.set }; o.wear = { ...f.wear, ...o.wear };
+    // v20: yıldızlar artık günler sonra hatırlamaya bakar. Önceden kazanılmış yıldız geri alınmaz.
+    if (!o.yl) { for (const x of Object.values(o.w)) if (isObj(x) && x.b > 0) x.st = x.b > 4 ? 3 : x.b > 2 ? 2 : 1; o.yl = 1; } return o; };
+  /* note: 'yedek' kayıt bozuktu, son yedekten dönüldü · 'bozuk' yedek de yoktu, baştan başladı (bozuk kayıt kenarda durur) · 'dolu' cihaz yazmaya izin vermiyor */
+  let seen = get(KEY), note = '', s0 = seen && read(seen);
+  if (seen && !s0) { try { localStorage.setItem(KEY + '-bozuk', seen); } catch (_) {} s0 = read(get(KEY + '-yedek')); note = s0 ? 'yedek' : 'bozuk'; }
+  const d = fill(s0 || {}); if (!s0) d.yl = 1;
+  if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
+  /** İki sekme birden açıksa hiçbirinin çalışması kaybolmasın. a: ortak başlangıç, m: bu sekme, t: öteki sekme */
+  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|sen\..+\.(b|t)|badge\..+|streak)$/;
+  const merge = (a, m, t, k = '') => {
+    if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
+    if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli
+    if (/(^|\.)([a-z]+Day|qd)$/.test(k) && typeof m === 'string' && typeof t === 'string') return (m < t) === /firstDay$/.test(k) ? m : t; // günler: ilk gün en eskisi, ötekiler en yenisi
+    if (typeof m === 'number' && typeof t === 'number') return TOP.test(k) ? Math.max(m, t) : /^(set|goal|v|yl)/.test(k) ? m : t + m - (typeof a === 'number' ? a : 0); // sayaçlar toplanır
+    if (Array.isArray(m) && Array.isArray(t)) return [...m, ...t].every(x => typeof x === 'number') ? m.map((x, i) => x + (t[i] || 0) - (a?.[i] || 0)) : [...t, ...m.filter(x => !t.some(y => eq(x, y)))];
+    if (isObj(m) && isObj(t)) { const o = {}; for (const x of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = merge(isObj(a) ? a[x] : undefined, m[x], t[x], k ? k + '.' + x : x); if (v !== undefined) o[x] = v; } return o; }
+    return m === undefined ? t : m;
+  };
+  // Yerinde değiştirir: ekranların elindeki D.w, D.part gibi bağlantılar kopmaz
+  const into = (x, y) => { for (const k of Object.keys(x)) if (!(k in y)) delete x[k]; for (const k of Object.keys(y)) isObj(x[k]) && isObj(y[k]) ? into(x[k], y[k]) : x[k] = y[k]; };
+  const put = o => { into(d, o); d.bamboo = Math.max(0, d.bamboo); };
+  /** Öteki sekme bir şey yazdıysa içeri al. → true: değişiklik oldu */
+  const sync = () => { const raw = get(KEY); if (!raw || raw === seen) return false; const t = read(raw); if (!t) return false; put(fill(merge(read(seen) || {}, JSON.parse(JSON.stringify(d)), t))); seen = raw; return true; };
+  let backed = '';
+  const save = () => {
+    sync(); const s = JSON.stringify(d), D = day();
+    try { if (backed !== D) { const y = get(KEY + '-yedekgun'); if (y !== D && seen && read(seen)) { localStorage.setItem(KEY + '-yedek', seen); localStorage.setItem(KEY + '-yedekgun', D); } backed = D; } } catch (_) {} // her günün başında bir önceki hâl yedeklenir
+    try { localStorage.setItem(KEY, s); seen = s; if (note === 'dolu') note = ''; return true; } catch (_) { if (note !== 'dolu') { note = 'dolu'; dispatchEvent(new Event('kayityok')); } return false; }
+  };
   // Eski kayıtta ilk gün yoksa son çalışmayı güvenli alt sınır olarak kullan.
   const firstDay = x => x.firstDay || (x.t ? dateKey(new Date(x.t)) : x.qd) || day();
   let away = 0, hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid) { away += Date.now() - hid; hid = 0; } });
   return {
-    d, save, day, today() { return d.days[day()] ||= { l: 0, xp: 0, ok: 0, no: 0, say: 0, best: 0, perfect: 0 }; },
-    reset() { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, FRESH()); save(); },
+    d, save, sync, day, gapOf, KEY, get note() { return note; }, set note(x) { note = x; }, today() { return d.days[day()] ||= { l: 0, xp: 0, ok: 0, no: 0, say: 0, best: 0, perfect: 0 }; },
+    reset() { seen = get(KEY); put(FRESH()); save(); try { localStorage.removeItem(KEY + '-yedek'); localStorage.removeItem(KEY + '-bozuk'); } catch (_) {} },
+    /** Yedek dosyasının içi. Çocuğun adı ya da sesi zaten kayıtta yok; cihaza bağlı bilgiler çıkarılır */
+    pack() { const { ears, ton, half, ...x } = d; return JSON.stringify({ oyun: 'pandalingo2', gun: day(), kayit: x }); },
+    /** Yedeği yükler. Dosya bu oyunun değilse hiçbir şeye dokunmaz. → true: yüklendi */
+    unpack(text) {
+      let o; try { o = JSON.parse(text); } catch (_) { return false; } if (!isObj(o) || o.oyun !== 'pandalingo2' || !isObj(o.kayit) || o.kayit.v !== 1) return false;
+      const F = FRESH(), ok = { ...F, dialogs: {} }, clean = x => typeof x === 'string' ? (/[<>&"`]/.test(x) || x.length > 80 ? undefined : x) : typeof x === 'number' ? (Number.isFinite(x) ? x : 0) : typeof x === 'boolean' ? x : Array.isArray(x) ? x.slice(0, 500).map(clean).filter(v => v !== undefined) : isObj(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !/[<>&"`]|__proto__/.test(k)).map(([k, v]) => [k, clean(v)]).filter(e => e[1] !== undefined)) : undefined;
+      const x = {}; for (const k in ok) if (k in o.kayit) { const v = clean(o.kayit[k]); if (v !== undefined && typeof v === typeof ok[k]) x[k] = v; } x.v = 1; if (!('yl' in x)) x.yl = 0;
+      try { if (seen) { localStorage.setItem(KEY + '-yedek', seen); localStorage.setItem(KEY + '-yedekgun', day()); } } catch (_) {} // yanlış dosya seçildiyse eskisi kenarda dursun
+      put(fill(x)); return save();
+    },
     streak() { return d.lastDay === day() || d.lastDay === day(-1) ? d.streak : 0; },
     /** kelime hafızası — b: çıkartma yıldızları; q: tekrar kutusu (günde en çok bir basamak); s: beceri → [kendi başına doğru, yanlış]; h: Panda'nın yardımı; g: doğru yaptığı farklı gün */
     // probe yalnızca yardımsız, ilk resim seçiminde true. Telafi ve eşleştirme
@@ -33,6 +74,11 @@ const Store = (() => {
         x.probeDay = D;
         if (ok) x.recallDay = D;
       }
+      // Yıldız: 1 doğru bildi, 2 başka bir gün hatırladı, 3 en az üç gün sonra hatırladı. Kazanılan yıldız geri alınmaz.
+      // Veli paneli için günün ilk yardımsız sorusu: arada 1-2 gün (h) ya da daha çok (u) varken hatırladı mı?
+      const seen = x.t ? dateKey(new Date(x.t)) : D, gap = seen < D ? gapOf(seen, D) : 0;
+      if (probe && gap) { const T = this.today(), k = (gap > 2 ? 'u' : 'h') + (ok ? 'ok' : 'no'); T[k] = (T[k] || 0) + 1; }
+      if (ok) x.st = Math.max(x.st || 0, probe && gap > 2 ? 3 : probe && gap ? 2 : 1);
       x.q ??= Math.min(x.b, 1); if (ok) { x.ok++; x.b = Math.min(5, x.b + 1); if (x.qd !== D) { x.q = Math.min(5, x.q + 1); x.g = (x.g || 0) + 1; x.qd = D; } } else { x.no++; x.b = Math.max(0, x.b - 2); x.q = Math.max(0, x.q - 1); } x.t = Date.now(); if (kind) this.skill(en, kind, ok);
     },
     skill(en, kind, ok) { const x = d.w[en]; if (!x) return; const k = (x.s ||= {})[kind] ||= [0, 0]; k[ok ? 0 : 1]++; },
@@ -40,8 +86,10 @@ const Store = (() => {
     line(en, ok, why) { const x = (d.sen ||= {})[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }; if (ok) { x.ok++; x.b++; } else { x.no++; x.b = 0; x.k[why] = (x.k[why] || 0) + 1; } x.t = Date.now(); },
     /** Uygulama arkadayken durmuş sayılan saat; süre hem toplama hem güne yazılır */
     clock() { return (hid || Date.now()) - away; },
-    spend(t0) { const s = Math.max(0, Math.min(1800, (this.clock() - t0) / 1000)), T = this.today(); d.secs += s; T.secs = (T.secs || 0) + s; },
+    spend(t0, most = 1800) { const s = Math.max(0, Math.min(most, (this.clock() - t0) / 1000)), T = this.today(); d.secs += s; T.secs = (T.secs || 0) + s; },
     help(en) { const x = d.w[en]; if (x) x.h = (x.h || 0) + 1; },
+    /** Bugünden önceki bir günden mi kaldı? */
+    old(en) { const x = d.w[en]; return !!x?.t && dateKey(new Date(x.t)) < day(); },
     /** İlk fırsatı bekleyenler önce. Daha önce zorlanılanlar sonraki günlerde döner. */
     pending() {
       if (FLOW === 'e') return [];

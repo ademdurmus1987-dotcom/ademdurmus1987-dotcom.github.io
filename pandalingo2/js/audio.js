@@ -33,8 +33,8 @@ const Sound = (() => {
     stop(); if (!ctx) return; let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
     let buf = null; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))) || (who !== 'panda' && await buffer(clipKey('panda', lang, text, 0))); } catch (_) {}
     if (voice !== v) return;
-    if (!buf) { // kayıt yoksa cihazın sesi
-      if (!('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
+    if (!buf) { // kayıt yoksa cihazın sesi; Türkçe yönergeyi robot sesle okumaktansa susar, yazısı zaten ekranda
+      if (lang === 'tr' || !('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
       const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
     }
     const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;

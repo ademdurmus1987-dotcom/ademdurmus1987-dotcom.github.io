@@ -16,18 +16,19 @@ class Game {
   constructor(kind, rounds, onEnd) {
     Object.assign(this, { kind, onEnd, n: 0, of: rounds, first: 0, t0: Store.clock(), rigs: [] });
     this.el = h(`<section class="lesson game g-${kind}"><header><button class="ghost" data-x aria-label="Oyundan çık">${ICON.x}</button><div class="barwrap"><div class="bar" role="progressbar" aria-label="Oyun ilerlemesi" aria-valuemin="0" aria-valuemax="${rounds}"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${D.bamboo}</b></div></header><main></main></section>`);
-    $('#app').append(this.el); document.body.classList.add('in-lesson'); this.main = $('main', this.el); this.bar(); $('[data-x]', this.el).onclick = () => this.close();
+    $('#app').append(this.el); document.body.classList.add('in-lesson'); this.main = $('main', this.el); this.bar(); $('[data-x]', this.el).onclick = () => this.quit();
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out });
   }
   bar() { const b = $('.bar', this.el); $('i', b).style.width = Math.max(4, this.n / this.of * 100) + '%'; b.ariaValueNow = this.n; }
   rig(el, who) { const r = new Rig(el, who, who === 'panda' ? D.wear : {}); this.rigs.push(r); return r; }
-  /** Bir tur bitti: sayaçlar ve kelime hafızası. bad: ilk denemede karıştırılan kelimeler */
-  score(words, bad) { const T = Store.today(); if (bad.size) T.no++; else { T.ok++; this.first++; } words.forEach(w => Games.known(w) && Store.word(w, !bad.has(w), 'hear')); const G = D.games ||= {}; G[this.kind] = (G[this.kind] || 0) + 1; this.n++; Store.save(); this.bar(); }
+  /** Bir tur bitti: sayaçlar ve kelime hafızası. bad: ilk denemede karıştırılan kelimeler. Balondaki ilk deneme de hatırlama sayılır */
+  score(words, bad) { const T = Store.today(); if (bad.size) T.no++; else { T.ok++; this.first++; } words.forEach(w => Games.known(w) && Store.word(w, !bad.has(w), 'hear', this.kind === 'catch')); const G = D.games ||= {}; G[this.kind] = (G[this.kind] || 0) + 1; this.n++; Store.save(); this.bar(); }
   async finish(title, text) {
     if (this.dead) return; const T = Store.today(), gain = Games.paid() ? 10 : 0; T.g = (T.g || 0) + 1; D.bamboo += gain; T.xp += gain; D.xp += gain; Store.spend(this.t0); Store.save(); this.over = true; this.rigs.forEach(r => r.destroy()); this.rigs = [];
     this.main.replaceChildren(h(`<div class="end"><div class="rig-xl"></div><h1>${title}</h1><p>${text}</p>${gain ? `<b class="gain">${ICON.bamboo}<span>+${gain}</span></b>` : '<p>Bugünkü oyun bambularını topladın. Şimdi yalnızca eğlence!</p>'}</div>`)); this.el.append(h(`<footer><button class="btn go">${gain ? 'BAMBULARI AL' : 'TAMAM'}</button></footer>`));
     this.rig($('.rig-xl', this.main), 'panda').play('cheer', 4.6, 'clap'); sfx('fanfare'); Haptic('win'); FX.rain(); const b = $('footer .btn', this.el); b.onclick = async () => { b.disabled = true; if (gain) { await flyBamboo($('.gain', this.main), $('.purse', this.el), gain); await wait(250); } this.close(true); };
   }
+  quit() { if (this.over || !this.n) return this.close(this.over); Sound.stop(); sheet(`<div class="rig-l" data-rig="oops"></div><h2>Oyunu bırakıyor musun?</h2><p>${this.of - this.n} tur kaldı. Sonuna gelince bambuları alırsın.</p>`, [['OYUNA DEVAM', 'go', () => this.say && !this.busy && this.say()], ['Çık', 'link coral-t', () => this.close()]]); }
   close(done) { if (this.dead) return; this.dead = true; Sound.stop(); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(done); this.el.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => { this.rigs.forEach(r => r.destroy()); this.el.remove(); }; }
 }
 
