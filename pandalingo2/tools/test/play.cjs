@@ -21,7 +21,7 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  else if(t==='build'||t==='dictate'){const used=[];for(const a of (bad?s.ans.slice(1):s.ans)){const i=s.tiles.findIndex((x,j)=>x===a&&!used.includes(j));used.push(i);await p.click(q+`.tile[data-i="${i}"]`);await p.waitForTimeout(290)}}
  else if(t==='pairs'){for(const x of s.ws){await p.click(q+`.p0[data-w="${x}"]`);await p.click(q+`.p1[data-w="${x}"]`);await p.waitForTimeout(80)}}
  else if(t==='speak'){await p.evaluate(x=>window.__say=x,s.en);await p.click(q+'.mic');await p.waitForTimeout(260);await shot('listening')}
- else if(t==='spell'){const T=[...s.w.toLowerCase()];if(bad)T.reverse();const dolu=await p.locator(q+'.slot.full').count();for(const ch of T.slice(dolu)){await p.click(q+`.key:not(.used):text-is("${ch}")`);await p.waitForTimeout(60)}}
+ else if(t==='spell'){const T=[...s.w];if(bad)T.reverse();const dolu=await p.locator(q+'.slot.full').count();for(const ch of T.slice(dolu)){await p.click(q+`.key:not(.used):text-is("${ch}")`);await p.waitForTimeout(60)}}
  else if(t==='first'){const L=await p.$$eval(q+'.key',e=>e.map(x=>x.textContent));await p.click(q+`.key >> nth=${bad?L.findIndex(x=>x!==s.w[0]):L.indexOf(s.w[0])}`)}
  else if(t==='yesno')await p.click(q+(s.yes!==bad?'.yes':'.no'));
  else if(t==='chat')await p.click(q+`.opt:has-text("${s.d[bad?4:2]}")`);

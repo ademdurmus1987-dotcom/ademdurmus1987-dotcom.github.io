@@ -1,7 +1,7 @@
 /* Soruların adil olması için el ile hazırlanan bilgiler. Denetim: tools/check-teach.js
    ALSO   Resmi başka bir söze de uyan kelimeler: aynı soruda yan yana çıkmaz
-   FREE   Türkçede yer değiştirebilen öbekler: "Yatağın üstünde kedi" de doğrudur
-   SWAP   İngilizcenin öteki doğru sıraları: "Please close the door" da doğrudur
+   ALT    Normal sıradan başka, öğretmenin de doğru sayacağı söylenişler: "Lütfen kapıyı kapat", "Please close the door"
+   SORTS  Cümle parçalarının türü, TOPICS konusu: fazladan taş cevaptaki taşa benzer
    CAN    Ders bitince çocuğun yapabildiği şey: "Artık …sun!" ve veli panelinde "…"
    MOVES  Bedenle yapılan komutlar */
 
@@ -52,39 +52,39 @@ const FIRST_OK = w => /^[a-zA-Z]{3,9}$/.test(w) && ((/^[bcdfghjklmnprstwyz]/i.te
 /** Sesi aynı ya da çok yakın harfler aynı soruda bulunmaz ("cat" için k) */
 const NEAR_LETTER = { c: 'ksqg', k: 'cqg', g: 'jck', j: 'gc', s: 'cz', z: 's', v: 'w', w: 'v', y: 'ie', e: 'aiou', o: 'aeiu', a: 'eiou' };
 
-/* ---------- Öteki doğru sıralar ---------- */
-const FREE = `Merhaba|Panda/Günaydın|öğretmenim/Senin adın|ne=Adın|ne senin=Adın|ne/Benim adım|Panda/Tanıştığımıza|memnun oldum/İyiyim|teşekkür ederim/Hoşça kal|Pazartesi görüşürüz=Hoşça kal|görüşürüz Pazartesi/Çocuklar|yemekhanede/Ben|adımı|yazarım
-Ben|moru|severim/Öğretmeni|dinle/Kitabı|aç/Kapıyı|kapat lütfen=Kapıyı|kapat/Pencereyi|aç/Üç kurşun kalem|görüyorum/On iki sandalye|görüyorum/Yapıştırıcıyı|alabilir miyim lütfen=Yapıştırıcıyı|alabilir miyim/Saat|duvarda/Akıllı tahtaya|bak
-Yüzünü|yıka/Burnuna|dokun/Başına|dokun/Kulağına|dokun/Ağzına|dokun/Montunu|giy/Şemsiyem|nerede/Hava soğuk|Montunu giy=Hava soğuk|giy Montunu/Yağmur yağıyor|Şemsiyem nerede=Yağmur yağıyor|nerede Şemsiyem
-Ailemi|seviyorum/Doğum günün|kutlu olsun/Bu hediye|senin için/Babamı|seviyorum
-Annem|oturma odasında/Balkon çok güzel=Balkon güzel/Odamda|bir lamba|var/Kedinin|uzun bir kuyruğu|var=Kedinin|bir uzun kuyruğu|var/Kuşun|sarı bir gagası|var=Kuşun|bir sarı gagası|var/Kedi|yatağın üstünde/Balık|kâsenin içinde/Top|masanın üstünde/Kitap|çantanın içinde/Sehpa|oturma odasında/Oyuncak evimi|seviyorum/Kuşun|büyük pençeleri|var
-Ben|bir yumurta|yerim/Hadi|parka|gidelim/Hayvanat bahçesinde|bir aslan|var/Bir kelebek|görüyorum/Nefis|Çok lezzetli`;
-const SWAP = {
-  'hello panda': ['Panda Hello'], 'good morning teacher': ['teacher Good morning'], 'my name is panda': ['Panda is my name'], 'i am fine thank you': ['thank you I am fine'], 'goodbye see you on monday': ['See you on Monday Goodbye'],
-  'stand up please': ['please Stand up'], 'close the door please': ['please Close the door'], 'can i have the glue please': ['please Can I have the glue', 'Can I please have the glue'], 'the number is fifteen': ['fifteen is The number'], 'the number is sixteen': ['sixteen is The number'],
-  'put on your coat': ['Put your coat on'], "it's cold put on your coat": ["Put on your coat It's cold", "It's cold Put your coat on", "Put your coat on It's cold"], "it's raining where is my umbrella": ["Where is my umbrella It's raining"],
-  'there is a lamp in my room': ['in my room There is a lamp'], 'there is a lion in the zoo': ['in the zoo There is a lion'], "yummy it's delicious": ["It's delicious Yummy"],
+/* ---------- Kelime sırası ---------- */
+/** Çeviride yalnızca normal sıra doğrudur. "Yemekhanede çocuklar", "Panda merhaba", "Görüyorum üç kalem" ve "Teacher good morning" yanlıştır.
+    Burada yalnızca iki söylenişi de normal olan cümleler durur; listede olmayan her sıra yanlış sayılır. Ayrı iki cümlenin yeri de değişmez. */
+const ALT = {
+  tr: { 'senin adın ne': ['Adın ne'], 'iyiyim teşekkür ederim': ['Teşekkür ederim iyiyim'], 'ayağa kalk lütfen': ['Lütfen ayağa kalk'], 'kapıyı kapat lütfen': ['Lütfen kapıyı kapat', 'Kapıyı lütfen kapat'], 'yapıştırıcıyı alabilir miyim lütfen': ['Lütfen yapıştırıcıyı alabilir miyim', 'Yapıştırıcıyı lütfen alabilir miyim'], 'balkon çok güzel': ['Balkon güzel'] },
+  en: { 'stand up please': ['Please stand up'], 'close the door please': ['Please close the door'], 'can i have the glue please': ['Please can I have the glue', 'Can I please have the glue'], 'put on your coat': ['Put your coat on'], "it's cold put on your coat": ["It's cold Put your coat on"], 'there is a lamp in my room': ['in my room there is a lamp'], 'there is a lion in the zoo': ['in the zoo there is a lion'] },
 };
 const Orders = {
-  low: t => t.replace(/[.,!?…“”"]/g, '').toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).join(' '),
-  /** 'a|b=c' → [['a','b'],['c']] ; anahtar: düz cümle */
-  T: null, table() { return this.T ||= new Map(FREE.split(/[\/\n]/).map(x => { const P = x.split('=').map(p => p.split('|').map(this.low)); return [P[0].join(' '), P]; })); },
-  perms: a => a.length < 2 ? [a] : a.flatMap((x, i) => Orders.perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r])),
-  /** Listede yoksa: "Bu|benim okulum", "Benim|iki kitabım|var", "Hadi|çizelim". Kalanlar tek sıralıdır ("Kırmızı kitap" başka anlama gelir) */
-  parts(k) { const T = k.split(' '), a = T.length > 1 && /^(bu|o|ben|benim|onun|bugün|hadi)$/.test(T[0]) ? [T.shift()] : [], z = T.length > 1 && T.at(-1) === 'var' ? [T.pop()] : []; return [...a, T.join(' '), ...z]; },
-  /** Türkçede söylenmese de olan sözler: "(Benim) iki kitabım var" */
+  low: (seen => t => { let x = seen.get(t); if (x === undefined) seen.set(t, x = t.replace(/[.,!?…“”"]/g, '').toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).join(' ')); return x; })(new Map()), // Türkçe küçültme yavaş: sonuç saklanır
+  /** Türkçede söylenmese de olan sözler: "(Benim) iki kitabım var", "Ben (bir) öğrenciyim". Kalanların sırası değişmez */
   drop(k) { const T = k.split(' '), out = [k]; T.forEach((x, i) => { if (/^(ben|benim|onun|bir)$/.test(x) && T[i - 1] !== 'on' && T.length > 1) out.push(...this.drop([...T.slice(0, i), ...T.slice(i + 1)].join(' '))); }); return out; },
-  /** Kabul edilen bütün dizilişler, küçük harfli */
-  of(en, tr, toEn, exact) {
-    if (toEn) return [this.low(en), ...(exact ? [] : (SWAP[partKey(en)] || []).map(this.low))];
-    const k = this.low(tr), please = /(^| )lütfen( |$)/.test(k), bare = x => x.replace(/(^| )lütfen(?= |$)/, '').trim(), all = new Set();
-    for (const P of this.table().get(k) || [this.parts(k)]) for (const p of this.perms(P)) for (const x of this.drop(p.join(' '))) {
-      if (!please) { all.add(x); continue; }
-      const T = bare(x).split(' '); for (let i = 0; i <= T.length; i++) if (!/^m[iıuü](yim)?$/.test(T[i] || '')) all.add([...T.slice(0, i), 'lütfen', ...T.slice(i)].join(' ')); // lütfen her yere gelir, "alabilir miyim"in arasına girmez
-    }
-    return [k, ...[...all].filter(x => x !== k)];
-  },
+  /** Kabul edilen bütün dizilişler, küçük harfli. İlki cümlenin öğretilen hâlidir. exact: duyduğunu yazma, yalnızca duyduğu sıra */
+  of(en, tr, toEn, exact) { const k = this.low(toEn ? en : tr), all = [k, ...(exact ? [] : (toEn ? ALT.en[partKey(en)] : ALT.tr[k]) || []).map(this.low)]; return [...new Set(toEn ? all : all.flatMap(x => this.drop(x)))]; },
 };
+
+/* ---------- Fazladan taşların türü ---------- */
+/** Fazladan taş, cevaptaki taşla aynı türden seçilir: "yemekhanede" yanına "oyun alanında" gelirse çocuk cümleyi okumak zorunda kalır, "yazarım" gelirse bakmadan eler */
+const SORTS = {
+  yer: /^(is |are )?(in|on) (the|my) |^to the park$/, gün: /^(on )?(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/, yaş: /years old$/, sayı: /^(two|three|ten|twelve|fifteen|sixteen|twenty|some)$/,
+  nasıl: /^(is |are )?(red|blue|pink|white|brown|yellow|green|orange|purple|big|tall|angry|happy|hungry|beautiful|handsome|ready)$/, iş: /^(draw|run|jump|play|dance|sing)$/,
+  emir: /^(Open|Close|Touch|Wash|Listen|Look at|Put on|Stand up)$/, soru: /^(What is|Where is|Can I have)$/, selam: /^(Hello|Good morning|Goodbye|See you|Nice|to meet you|How are you|I am fine|thank you|Happy|Enjoy your meal)$/,
+  hava: /^It's (raining|cold|hot|delicious)$/, fiil: /^I (see|like|love|read|write|drink|eat|don't like)$/, kalıp: /^(I|I'm|I've got|She|He|It's|There|Let's|Today|This is|My name|The number)\b/, kim: /^(The|My|This) /,
+};
+/** Birbirinin yerine konunca da doğru olabilecek sözler: soldaki cevapta varsa sağdaki fazladan taş olmaz (tersi de) */
+const SAME = [...[/^(I have|I've got|There is)$/, /^(I like|I love)$/].map(r => [r, r]), [/^I have$/, /^I (eat|drink)$/], [/^I am$/, /^I'm$/], [/^(Today is|The number is|This is|He is|She is)$/, /^It's$/],
+  [/^Hello$/, /^Hi$/], [/^(is )?beautiful$/, /^handsome$/], [/^(my )?son$/, /^boy$/], [/^(my )?daughter$/, /^girl$/], [/^(meal|Enjoy your meal)$/, /^(breakfast|lunch|dinner)$/i]];
+/** Türkçede "görüyorum" ayrı bir taştır, İngilizcede "I see" cümleyi açan kalıplardan biridir */
+const sortOf = (en, dir) => { const k = Object.keys(SORTS).find(k => SORTS[k].test(en)) || 'şey'; return dir === 'en' ? (k === 'fiil' ? 'kalıp' : k) : k === 'kalıp' ? 'kim' : k; };
+/** Konu, parçanın son sözünden bulunur: 'a yellow beak' → vücut */
+const TOPICS = ['mother father sister brother grandmother grandfather baby family dad son daughter teacher friend student principal boy girl kid', 'eye nose ear mouth hand foot arm leg head hair face body tail beak claw paw whiskers', 't-shirt trousers shoe hat dress sock coat scarf glasses glove umbrella',
+  'pencil bag book chair eraser desk ruler board notebook crayon case sharpener scissors glue computer tablet bookcase chalk clock', 'ball train bear kite robot balloon gift puzzle dollhouse cake', 'house sofa lamp table bed balcony door window wall bowl', 'cat dog bird fish rabbit turtle goldfish pet lion elephant monkey butterfly', 'school classroom library garden canteen playground gym hall kitchen bathroom bedroom room park zoo', 'car bus bike', 'sun flower tree cloud',
+  'apple banana oranges strawberry pear grape watermelon cherry carrot potato tomato cucumber water milk tea coffee bread egg chicken meat breakfast lunch dinner meal pepper bean lettuce spinach broccoli garlic cauliflower courgette', 'red blue yellow green pink orange purple brown black white', 'big small tall short beautiful handsome ready', 'run jump swim play dance sing draw write read', 'happy sad tired hungry sleepy angry surprised thirsty hot cold'].map(x => x.split(' '));
+const topicOf = en => { for (const w of en.toLowerCase().replace(/[.,!?]/g, '').split(' ').reverse()) { const i = TOPICS.findIndex(T => [w, w.replace(/s$/, ''), w.replace(/es$/, '')].some(x => T.includes(x))); if (i >= 0) return i; } return -1; };
 
 /* ---------- Ne yapabiliyor? ---------- */
 const CAN = {
@@ -102,4 +102,4 @@ const MOVES = [
   ['stand up', 'Ayağa kalk', 'feel13', 'cheer'], ['sit down', 'Otur', 'feel12', 'idle'], ['listen', 'Dinle', 'feel14', 'listen'], ['look', 'Bak', 'feel15', 'think'], ['jump', 'Zıpla', 'moves1', 'happy'], ['run', 'Koş', 'moves0', 'happy'], ['dance', 'Dans et', 'moves3', 'dance'],
   ['Touch your nose.', 'Burnuna dokun', 'touch1', 'point'], ['Touch your head.', 'Başına dokun', 'touch0', 'point'], ['Touch your ear.', 'Kulağına dokun', 'touch2', 'point'], ['Touch your mouth.', 'Ağzına dokun', 'touch4', 'point'],
 ];
-if (typeof module !== 'undefined') module.exports = { ALSO, TWIN, CLASH, FREE, SWAP, Orders, CAN, MOVES, FEEL };
+if (typeof module !== 'undefined') module.exports = { ALSO, TWIN, CLASH, ALT, Orders, SORTS, SAME, sortOf, TOPICS, topicOf, CAN, MOVES, FEEL };

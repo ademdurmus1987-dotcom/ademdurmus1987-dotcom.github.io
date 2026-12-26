@@ -1,61 +1,63 @@
-// Türkçe cümlede söz sırası: yanlış sıra doğru sayılmıyor, doğru olan öteki sıra reddedilmiyor, ipucu doğru sözü gösteriyor.
+// Kelime sırası: yalnızca normal sıra doğru. Türkçe, İngilizce ve konuşma birlikte denenir; ipucu nedenini söyler, öğretilen cümle görünür.
 // Yerel sunucu, depo kökü: python3 -m http.server 8765 ; node pandalingo2/tools/test/sira.cjs
-const { chromium } = require('playwright');
-const assert = require('node:assert/strict');
-const url = process.env.URL || 'http://localhost:8765/pandalingo2/';
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), url = process.env.URL || 'http://localhost:8765/pandalingo2/';
+/** Başka sırayla da doğru olan bütün cümleler. Oyunun listesinden (js/teach.js, ALT) ayrı, elle yazılmıştır: liste gevşerse bu test düşer */
+const BASKA = {
+  tr: { 'I am fine, thank you.': ['teşekkür ederim iyiyim'], 'Stand up, please.': ['lütfen ayağa kalk'], 'Close the door, please.': ['lütfen kapıyı kapat', 'kapıyı lütfen kapat'], 'Can I have the glue, please?': ['lütfen yapıştırıcıyı alabilir miyim', 'yapıştırıcıyı lütfen alabilir miyim'] },
+  en: { 'Stand up, please.': ['please stand up'], 'Close the door, please.': ['please close the door'], 'Can I have the glue, please?': ['please can I have the glue', 'can I please have the glue'], 'Put on your coat.': ['put your coat on'], "It's cold. Put on your coat.": ["It's cold put your coat on"], 'There is a lamp in my room.': ['in my room there is a lamp'], 'There is a lion in the zoo.': ['in the zoo there is a lion'] },
+};
 (async () => {
   const b = await chromium.launch(), errors = [];
   try {
-    const p = await b.newPage({ serviceWorkers: 'block', hasTouch: true, reducedMotion: 'reduce', viewport: { width: 392, height: 760 } });
+    const p = await b.newPage({ serviceWorkers: 'block', hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 702 } });
     p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(7000);
-    await p.addInitScript(() => { const t = { hi: 1, help: 9 }; 'build dictate'.split(' ').forEach(k => t[k] = 2); localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: t, set: { speak: false } }); });
+    await p.addInitScript(() => { const t = { hi: 1, help: 9 }; 'build dictate buildtr'.split(' ').forEach(k => t[k] = 2); localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: t, set: { speak: false } }); });
     await p.goto(url);
-    // sıra: taşların dizileceği sıra (doğru cevaptaki yerleriyle)
-    const kur = async (en, sira) => {
-      await p.evaluate(en => {
-        window.ders && ders.close(); const s = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)).find(x => x[0] === en);
-        window.ders = new Lesson({ steps: [Make.build(s, 'tr', [], { whole: true, extra: 0 })], onEnd() {} });
-      }, en);
-      await p.waitForTimeout(450);
-      const ans = await p.evaluate(() => ders.s.ans), dizi = sira(ans);
-      for (const t of dizi) await p.locator('.step .bank .tile').filter({ hasText: new RegExp('^' + t.replace(/[?.]/g, '\\$&') + '$') }).first().tap();
-      await p.locator('[data-go]').tap(); await p.waitForTimeout(250);
-      return { dizi, sinif: await p.evaluate(() => $('section.lesson').className), yazi: await p.locator('.msg').innerText(), puan: await p.evaluate(() => [ders.one.ok, ders.one.no]) };
+    const dizdir = async dizi => { for (const t of dizi) await p.locator('.step .bank .tile').getByText(t, { exact: true }).first().tap(); await p.locator('[data-go]').tap(); await p.waitForTimeout(200); };
+    const kur = async (en, dir, dizi) => {
+      await p.evaluate(([en, dir]) => { window.ders && ders.close(); const s = EVERY.find(x => x[0] === en); window.ders = new Lesson({ steps: [Make.build(s, dir, [], { whole: true, extra: 0 })], onEnd() {} }); }, [en, dir]);
+      await p.waitForTimeout(400); await dizdir(dizi);
+      return { ok: await p.evaluate(() => $('section.lesson').classList.contains('res-ok')), yazi: (await p.locator('.msg').innerText()).replace(/\s*\n\s*/g, ' '), puan: await p.evaluate(() => [ders.one.ok, ders.one.no]) };
     };
-    const ters = a => [...a].reverse(), duz = a => a;
-    let r = await kur('My T-shirt is yellow.', ters);
-    assert.deepEqual(r.dizi, ['sarı', 'Tişörtüm']); assert.match(r.sinif, /coaching/); assert.doesNotMatch(r.sinif, /res-ok/); assert.deepEqual(r.puan, [0, 1]); assert.match(r.yazi, /“Tişörtüm” ile başlar/);
-    console.log('TAMAM “sarı Tişörtüm” kabul edilmiyor:', r.yazi.replace(/\n/g, ' '));
-    await p.waitForTimeout(400); await p.locator('[data-go]').tap(); await p.waitForTimeout(150);
-    for (const t of ['Tişörtüm', 'sarı']) await p.locator('.step .bank .tile').filter({ hasText: t }).tap();
-    await p.locator('[data-go]').tap(); await p.locator('.res-ok').waitFor(); console.log('TAMAM ipucundan sonra doğru sıra kabul ediliyor');
-    r = await kur('My T-shirt is yellow.', duz); assert.match(r.sinif, /res-ok/); assert.deepEqual(r.puan, [1, 0]); console.log('TAMAM doğru sıra ilk seferde kabul');
-    r = await kur('Close the door, please.', a => [a.at(-1), ...a.slice(0, -1)]); assert.match(r.sinif, /res-ok/, r.yazi); console.log('TAMAM “lütfen” başta da kabul:', r.dizi.join(' '));
-    r = await kur('I see three pencils.', ters); assert.match(r.sinif, /coaching/); assert.doesNotMatch(r.yazi, /I see/); console.log('TAMAM', r.dizi.join(' '), '→', r.yazi.replace(/\n/g, ' '));
-    // bütün cümleler: teach.js listesindeki öteki doğru sıralar kabul, kalan her sıra ret (listenin kendisi aşağıda elle yazılmış örneklerle denenir)
-    const hepsi = await p.evaluate(async () => {
-      const say = { cumle: 0, dizi: 0, oteki: 0 }, kabul = [], bozuk = [], S = new Map(UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(s => [s[0], s]))));
-      ders.close(); const perm = a => a.length < 2 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map(y => [x, ...y]));
-      for (const s of S.values()) for (const whole of [true, false]) {
-        const st = Make.build(s, 'tr', [], { whole, extra: 0 }); if (st.ans.length < 2 || st.ans.length > 5) continue; say.cumle++;
-        const box = document.createElement('div'); box.className = 'step'; document.querySelector('#app').append(box); let cevap; const L = { s: st, canSpeak: false, rig: { play() {} }, ready: f => cevap = f, main: box };
-        tileStep(L, st, box, false); const dogru = st.ans.map(x => x.toLocaleLowerCase('tr')).join(' '), iyi = new Set(Orders.of(s[0], s[1], false));
-        for (const d of perm(st.ans.map((_, i) => i)).slice(0, 60)) {
-          for (const t of [...box.querySelectorAll('.line .tile')]) t.onclick(); // taşları geri al
-          for (const i of d) [...box.querySelectorAll('.bank .tile')].find(x => x.textContent === st.ans[i]).onclick();
-          const y = [...box.querySelectorAll('.line .tile')].map(x => x.textContent.toLocaleLowerCase('tr')), c = cevap(); if (y.length !== st.ans.length) throw Error('dizilmedi ' + y);
-          say.dizi++; const ayni = y.join(' ') === dogru, lut = !ayni && iyi.has(Orders.low(y.join(' ')));
-          if (lut) say.oteki++; if (c.ok && !ayni && !lut) kabul.push(y.join(' ')); if (!c.ok && (ayni || lut)) bozuk.push(y.join(' '));
+    // Telefonda görülen üç yanlış ve benzerleri: dokunarak dizilir, reddedilir, ipucu ne yapacağını söyler
+    for (const [en, dir, dizi, ipucu] of [
+      ['The kids are in the lunch hall.', 'tr', ['yemekhanede', 'Çocuklar'], /“Çocuklar” ile başlar/], ['Hello, Panda!', 'tr', ['Panda', 'Merhaba'], /“Merhaba” ile başlar/], ['Good morning, teacher!', 'en', ['teacher', 'Good morning'], /“Good morning” ile başlar/],
+      ['My T-shirt is yellow.', 'tr', ['sarı', 'Tişörtüm'], /“Tişörtüm” ile başlar/], ['Touch your nose.', 'tr', ['dokun', 'Burnuna'], /“dokun” en sona gelir/], ['I see three pencils.', 'tr', ['görüyorum', 'kurşun kalem', 'Üç'], /“görüyorum” en sona gelir/],
+      ['Goodbye! See you on Monday.', 'tr', ['Pazartesi', 'görüşürüz', 'Hoşça kal'], /“Hoşça kal” gelir.*iki cümle/], ['The book is red.', 'en', ['is red', 'The book'], /“The book” ile başlar/], ['Close the door, please.', 'tr', ['kapat', 'lütfen', 'Kapıyı'], /Önce “Kapıyı”, sonra “kapat” gelir/],
+    ]) { const r = await kur(en, dir, dizi); assert.equal(r.ok, false, dizi + ' kabul edildi'); assert.deepEqual(r.puan, [0, 1]); assert.match(r.yazi, ipucu); console.log('TAMAM ret:', dizi.join(' '), '→', r.yazi); }
+    await kur('The kids are in the lunch hall.', 'tr', ['yemekhanede', 'Çocuklar']); await p.waitForTimeout(400); await p.locator('[data-go]').tap(); await p.waitForTimeout(150); await dizdir(['Çocuklar', 'yemekhanede']); await p.locator('.res-ok').waitFor(); console.log('TAMAM ipucundan sonra doğru sıra kabul ediliyor');
+    let r = await kur('The kids are in the lunch hall.', 'tr', ['Çocuklar', 'yemekhanede']); assert.ok(r.ok); assert.deepEqual(r.puan, [1, 0]); console.log('TAMAM doğru sıra ilk seferde kabul');
+    for (const [en, dir, dizi, ogretilen] of [['Close the door, please.', 'tr', ['lütfen', 'Kapıyı', 'kapat'], /Şöyle de söylenir: “Kapıyı kapat, lütfen\.”/], ['Stand up, please.', 'en', ['please', 'Stand up'], /Şöyle de söylenir: “Stand up, please\.”/]]) { r = await kur(en, dir, dizi); assert.ok(r.ok, r.yazi); assert.match(r.yazi, ogretilen); console.log('TAMAM kabul:', dizi.join(' '), '→', r.yazi); }
+    // İkinci yanlışta renkli ipucu cevabın dilindeki sırayla gelir
+    for (const [dir, dizi, sira] of [['tr', ['görüyorum', 'Üç', 'kurşun kalem'], ['Üç', 'kurşun kalem', 'görüyorum']], ['en', ['pencils', 'I see', 'three'], ['I see', 'three', 'pencils']]]) {
+      await kur('I see three pencils.', dir, dizi); await p.waitForTimeout(400); await p.locator('[data-go]').tap(); await p.waitForTimeout(150); const kalan = await p.locator('.step .line .tile').allInnerTexts(); await dizdir(dizi.filter(x => !kalan.includes(x)));
+      const cue = await p.locator('.msg .cue span b').allInnerTexts(); assert.deepEqual(cue, sira); console.log('TAMAM renkli ipucu sırası:', cue.join(' · '));
+    }
+    // Bütün cümleler, iki dil, öbek öbek ve kelime kelime: normal sıra ile elle yazılmış listeden başka hiçbir diziliş kabul edilmez
+    const hepsi = await p.evaluate(BASKA => {
+      const say = { cumle: 0, dizi: 0, kabul: 0, baska: 0 }, kotu = [], ret = [], K = t => t.replace(/[.,!?…]/g, '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim(), perm = a => a.length < 2 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map(y => [x, ...y]));
+      ders.close(); for (const s of EVERY) for (const dir of ['tr', 'en']) for (const whole of [true, false]) {
+        const st = Make.build(s, dir, [], { whole, extra: 0 }); if (st.ans.length < 2) continue; say.cumle++; const box = document.createElement('div'); document.body.append(box); let cevap; const L = { s: st, rig: { play() {} }, ready: f => cevap = f, main: box, words: new Set() }; Step.build(L, st, box);
+        const line = $('.line', box), T = $$('.bank .tile', box), H = $$('.hole', box), dogru = K(dir === 'tr' ? s[1] : s[0]), iyi = new Set([dogru, ...(BASKA[dir][s[0]] || []).map(K)]); let P = perm(st.ans.map((_, i) => i)); if (P.length > 160) P = P.filter((d, i) => i % Math.ceil(P.length / 150) === 0 || iyi.has(K(d.map(i => T[i].textContent).join(' '))));
+        for (const d of P) {
+          line.replaceChildren(...d.slice(0, -1).map(i => T[i])); H[d.at(-1)].append(T[d.at(-1)]); T[d.at(-1)].onclick(); const y = K(d.map(i => T[i].textContent).join(' ')), ok = cevap().ok; say.dizi++;
+          if (ok) { say.kabul++; if (y !== dogru) say.baska++; if (!iyi.has(y)) kotu.push(y); } else if (iyi.has(y)) ret.push(y); d.forEach(i => H[i].append(T[i]));
         }
         box.remove();
       }
-      return { say, kabul: kabul.slice(0, 8), bozuk: bozuk.slice(0, 8) };
-    });
-    console.log(hepsi); assert.ok(hepsi.say.dizi > 500); assert.deepEqual([hepsi.kabul, hepsi.bozuk], [[], []]); console.log('TAMAM bütün cümlelerde yanlış sıra reddediliyor');
-    const elle = await p.evaluate(L => L.map(([en, y, want]) => { const s = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)).find(x => x[0] === en); return s ? Orders.of(s[0], s[1], false).includes(y) === want ? '' : `${en} ← ${y}` : 'cümle yok: ' + en; }).filter(Boolean), [
-      ['Hello, Panda!', 'panda merhaba', true], ['What is your name?', 'adın ne senin', true], ['Touch your nose.', 'dokun burnuna', true], ['Close the door, please.', 'lütfen kapıyı kapat', true], ['Close the door, please.', 'kapıyı lütfen kapat', true], ['Can I have the glue, please?', 'lütfen yapıştırıcıyı alabilir miyim', true],
-      ['My T-shirt is yellow.', 'sarı tişörtüm', false], ['Can I have the glue, please?', 'yapıştırıcıyı alabilir lütfen miyim', false], ['Can I have the glue, please?', 'alabilir yapıştırıcıyı miyim lütfen', false], ['I see three pencils.', 'kurşun üç kalem görüyorum', false], ['The cat is on the bed.', 'yatağın kedi üstünde', false]]);
+      return { say, kotu: [...new Set(kotu)].slice(0, 12), ret: [...new Set(ret)].slice(0, 12) };
+    }, BASKA);
+    console.log(hepsi); assert.ok(hepsi.say.dizi > 5000); assert.deepEqual([hepsi.kotu, hepsi.ret], [[], []]); console.log('TAMAM bütün cümlelerde yalnızca doğru sıra kabul ediliyor');
+    // Söylenmese de olan sözler ve elle yazılmış örnekler
+    const elle = await p.evaluate(L => L.map(([en, dir, y, want]) => { const s = EVERY.find(x => x[0] === en); return s ? Orders.of(s[0], s[1], dir === 'en').includes(y) === want ? '' : `${en} ← ${y}` : 'cümle yok: ' + en; }).filter(Boolean), [
+      ['I have two books.', 'tr', 'iki kitabım var', true], ['What is your name?', 'tr', 'adın ne', true], ['I am a student.', 'tr', 'ben öğrenciyim', true], ['She is my teacher.', 'tr', 'o öğretmenim', true],
+      ['Hello, Panda!', 'tr', 'panda merhaba', false], ['Good morning, teacher!', 'tr', 'öğretmenim günaydın', false], ['What is your name?', 'tr', 'adın ne senin', false], ['Touch your nose.', 'tr', 'dokun burnuna', false], ['The kids are in the lunch hall.', 'tr', 'yemekhanede çocuklar', false], ['I have two books.', 'tr', 'iki kitabım var benim', false], ['She is my teacher.', 'tr', 'benim öğretmenim o', false], ['I like bananas.', 'tr', 'severim ben muz', false], ['The cat is on the bed.', 'tr', 'yatağın kedi üstünde', false],
+      ['Good morning, teacher!', 'en', 'teacher good morning', false], ['Hello, Panda!', 'en', 'panda hello', false], ['Today is Monday.', 'en', 'monday is today', false], ['The clock is on the wall.', 'en', 'on the wall is the clock', false]]);
     assert.deepEqual(elle, []); console.log('TAMAM elle yazılmış doğru ve yanlış sıralar listeyle uyuyor');
+    // Konuşma: "My name Panda is" Türkçe düşünen çocuğun sırasıdır, İngilizcesi değildir
+    const soz = await p.evaluate(L => L.filter(([en, y, want]) => isMatch([y], en) !== want).map(x => x.join(' ← ')), [
+      ['My name is Panda.', 'my name is panda', true], ['My name is Panda.', 'my name panda is', false], ['I have two books.', 'i have two books', true], ['I have two books.', 'i two books have', false], ['I love my family.', 'i my family love', false], ['She has long hair.', 'she long hair has', false], ['I am in the library.', 'i am in library', true], ['I am in the library.', 'i the library in am', false], ['This is my bag.', 'this my bag', true], ['This is my bag.', 'this my bag is', false], ['Hello, Panda!', 'panda hello', false], ['Good morning, teacher!', 'teacher good morning', false]]);
+    assert.deepEqual(soz, []); console.log('TAMAM konuşmada da sıra önemli, küçük bir sözcüğü duyulmayan doğru cümle yine kabul');
     assert.deepEqual(errors, []); console.log('TAMAM tarayıcı hatası yok.');
   } finally { await b.close(); }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+})().catch(e => { console.error('SORUN', e); process.exitCode = 1; });

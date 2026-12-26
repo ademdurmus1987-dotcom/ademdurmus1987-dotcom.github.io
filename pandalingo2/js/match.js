@@ -99,22 +99,26 @@ function alignWords(expected,got){
   const inside=used.length?used[used.length-1]-used[0]+1-used.length:0;
   // Fazladan sözcük yalnızca tekrar ("hello hello") ya da nezaket sözcüğü olabilir; başka sözcük anlamı değiştirir
   const odd=got.filter((g,j)=>!used.includes(j)&&!expected.includes(g)&&!POLITE.has(g)).length;
-  return {hit,inside,odd,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
+  // Söylenmiş ama yeri değişmiş sözcük: "My name Panda IS". Kaçan küçük sözcük sayılmaz, sıra yanlıştır
+  const moved=expected.some((w,i)=>!hit[i]&&got.some((g,j)=>g===w&&!used.includes(j)));
+  return {hit,inside,odd,moved,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
 }
 // Uzun cümlede yalnızca bu küçük sözcükler kaçabilir. Anlam taşıyan sözcük (bowl, teddy, raining…) söylenmemişse cümle yarımdır. ("their": soundWords "there" sözünü böyle yazar)
 const SMALL = new Set('my your his her our is am are i he she it this that their in on at to of have has got you we can us some'.split(' '));
 const strictIn=list=>list.filter(w=>STRICT_WORDS.has(w.replace(/'/g,''))).join(' ');
 // Söylenen ifade bu hedefe uyuyor mu? Uyuyorsa ne kadar iyi (yüksek = daha iyi)
 const bare=list=>{const r=list.filter(w=>!ARTICLES.has(w));return r.length?r:list;};
+const shuffled=(a,b)=>a.join(' ')!==b.join(' ')&&[...a].sort().join(' ')===[...b].sort().join(' '); // aynı sözcükler, başka sıra
 function fitScore(expected,got){
   expected=bare(expected); got=bare(got);
+  if(shuffled(expected,got))return 0;
   if(strictIn(got)!==strictIn(expected))return 0;
   if(got.length>expected.length+3)return 0;
-  const {hit,inside,odd,exact,extraWords}=alignWords(expected,got);
+  const {hit,inside,odd,moved,exact,extraWords}=alignWords(expected,got);
   const missed=hit.filter(h=>!h).length;
   if(expected.some((w,i)=>!hit[i]&&STRICT_WORDS.has(w.replace(/'/g,''))))return 0;
   const allowed=expected.length>=4?Math.floor(expected.length/4):0;
-  if(missed>allowed||inside>missed||odd>missed)return 0;
+  if(moved||missed>allowed||inside>missed||odd>missed)return 0;
   // Öğretilen kelime de kaçamaz; yoksa "This is my nose" da "This is my bag" yerine geçer. Son sözcük hiç kaçamaz ("please" dışında): cümle bitmemiştir
   if(expected.some((w,i)=>!hit[i]&&(i===expected.length-1?w!=='please':taught(w)||!SMALL.has(w))))return 0;
   return 1+exact/expected.length-extraWords*.01;
@@ -124,6 +128,8 @@ function isMatch(transcripts, text) {
   const expected = soundWords(text), target = expected.join(' ');
   return transcripts.some(t => { const got = soundWords(t); const g = got.join(' '); if (g !== target && LEARNED.has(g) && LEARNED.has(target) && g + 's' !== target && target + 's' !== g) return false; return !!got.length && (g === target || bare(got).join(' ') === bare(expected).join(' ') || fitScore(expected, got) > 0); });
 }
+/** Sözcüklerin hepsi söylendi ama sırası karıştı mı? */
+const mixedUp = (transcripts, text) => transcripts.some(t => shuffled(bare(soundWords(text)), bare(soundWords(t))));
 /** Balondaki sözcüklerden hangileri duyuldu? (yeşile boyamak için) */
 function heardWords(transcripts, text) {
   const words = text.split(' '), said = transcripts.flatMap(soundWords);

@@ -33,7 +33,7 @@ const Sound = (() => {
   function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
   /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
-    stop(); if (!ctx) return; let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
+    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
     let buf = null, lost = false; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))) || (who !== 'panda' && await buffer(clipKey('panda', lang, text, 0))); } catch (_) { lost = true; }
     if (voice !== v) return;
     if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
