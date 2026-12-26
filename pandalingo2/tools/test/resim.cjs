@@ -9,7 +9,7 @@ const r=await p.evaluate(async()=>{const bad=[],say={};const ok=(k,c,m)=>{say[k]
  const N='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '),S=UNITS.flatMap(u=>u.lessons.flatMap(l=>l.sentences)),W=Object.values(WORDS);
  const pix={};const px=async code=>{if(pix[code])return pix[code];const single=code[0]==='@',m=single?null:code.match(/^([a-z]+)(\d+)$/),im=new Image();im.src='art/'+(single?code.slice(1):m[1])+'.webp?'+ART;await im.decode();const s=single?im.width:im.width/4,h=single?im.height:s,i=m?+m[2]:0,c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,(i%4)*s*(m?1:0),(i>>2)*s*(m?1:0),s,h,0,0,96,96);return pix[code]=g.getImageData(0,0,96,96).data};
  // 1) her resim gerçekten var ve boş değil
- const codes=new Set([...W.map(w=>w.img),...S.map(s=>s[2]).filter(Boolean)].flatMap(c=>/^[xz]:/.test(c)?[c.split(':')[2]]:/^[cndh]:/.test(c)?[]:[c]));
+ const codes=new Set([...W.map(w=>w.img),...S.map(s=>s[2]).filter(Boolean)].flatMap(c=>/^[xz]:/.test(c)?[c.split(':')[2]]:/^i:/.test(c)?c.split(':').slice(1):/^[cndh]:/.test(c)?[]:[c])); // i:oda:kişi → iki resim üst üste
  for(const c of codes){let n=0;try{const d=await px(c);for(let i=3;i<d.length;i+=4)n+=d[i]>40}catch(e){}ok('resim var',n>600,c+' boş ya da yok')}
  // 2) sayı: "two books" → iki kitap
  for(const [en,,img] of S){const T=en.toLowerCase().replace(/[^a-z' ]/g,'').split(' '),i=T.findIndex(t=>N.indexOf(t)>1);if(i<0)continue;const n=N.indexOf(T[i]),nx=T[i+1]||'',w=WORDS[nx.replace(/s$/,'')]||WORDS[nx];

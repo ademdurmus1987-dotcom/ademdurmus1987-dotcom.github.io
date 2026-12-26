@@ -170,7 +170,8 @@ const OUT = process.env.OUT;
       await finish(p);
       check('telafi ilk deneme yüzdesini yükseltmez', await p.evaluate(() => [
         testLesson.one, Store.today().rok, Report.week().ok, Report.week().no, document.querySelector('.s2 span').textContent,
-      ]), [{ ok: 0, no: 1 }, 1, 0, 1, '%0']);
+      ]), [{ ok: 0, no: 1 }, 1, 0, 1, '1']); // yarıdan azını bildiyse yüzde yerine denediği soru sayısı yazar
+      check('düşük sonuçta yüzde gösterilmiyor', await p.locator('.s2 small').textContent(), 'DENEDİĞİN');
       await p.close();
     }
     {

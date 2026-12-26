@@ -51,10 +51,10 @@ const runs = Number(process.env.N || 10);
           older.call(this, steps, l, busy);
           l.words.forEach((w, i) => { const n = seen(steps, w); if (n < 2 && n < before[i]) thin++; });
         };
-        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0, far = 0, week = 0, thin = 0; const kinds = {};
+        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0, far = 0, week = 0, span = 0, thin = 0, round = 0; const kinds = {};
         for (let seed = 1; seed <= runs; seed++) {
           Math.random = rand(seed);
-          const answer = rand(7109 * seed), taught = new Map(), asked = new Set(), last = new Map(), gap3 = new Set(), gap7 = new Set();
+          const answer = rand(7109 * seed), taught = new Map(), asked = new Set(), last = new Map(), gap3 = new Set(), gap7 = new Set(), span7 = new Set();
           D.w = {}; D.met = {}; D.days = {};
           let n = 0, day = 0;
           function play(steps) {
@@ -64,10 +64,11 @@ const runs = Number(process.env.N || 10);
               const ok = answer() < accuracy;
               const ws = s.ws || [s.w || (s.type === 'speak' && s.en)].filter(w => WORDS[w]);
               for (const w of ws) {
-                const probe = s.type === 'pick' && !s.again;
+                const probe = PROBE.has(s.type) && !s.again; // resme dokun, resmin adı, balon turu
                 if (probe && taught.get(w) < day) asked.add(w);
                 if (day - (last.get(w) ?? day) >= 3) gap3.add(w);
                 if (day - (last.get(w) ?? day) >= 7) gap7.add(w);
+                if (day - (taught.get(w) ?? day) >= 7) span7.add(w); // ilk görülmesinden en az yedi gün sonra da soruldu
                 Store.word(w, ok, SKILL(s), probe);
               }
               for (const w of ws) last.set(w, day);
@@ -87,11 +88,16 @@ const runs = Number(process.env.N || 10);
               }
               for (const [i, s] of steps.entries()) {
                 if (s.type === 'meet' && steps[i+1]?.en !== s.en) throw Error('Tanıtım kopuk: ' + s.en);
-                if (s.review && s.type === 'pick' && new Set(s.opts).size !== 4) throw Error('Çeldirici: ' + s.w);
-                if (s.review && s.type !== 'pick') { // uzun aralık: eski söz, son üç günde sorulmamış
+                if (s.review && ['pick','name'].includes(s.type) && (new Set(s.opts).size !== 4 || !s.opts.includes(s.w))) throw Error('Çeldirici: ' + s.w);
+                if (s.type === 'pop' && s.review) { // balon turu: dünden kalanlar da girer, hepsi önceki derslerden ve birbirinden ayrı
+                  if (new Set(s.ws).size !== 5 || s.ws.some(w => l.words.includes(w) || !taught.has(w)) || s.sets.some((o, k) => new Set(o).size !== 4 || !o.includes(s.ws[k]))) throw Error('Balon: ' + s.ws);
+                } else if (s.review && !['pick','name'].includes(s.type)) { // uzun aralık: eski söz, son üç günde sorulmamış
                   const ws = s.ws || [s.w || s.en];
                   if (new Set(ws).size !== (s.ws ? 4 : 1) || ws.some(w => l.words.includes(w) || day - last.get(w) < 3)) throw Error('Erken tekrar: ' + ws);
                   if (s.type === 'yesno' && s.yes !== (s.show === s.w)) throw Error('Resim: ' + s.w);
+                }
+                if (s.rest) { // söz turu: önceki derslerin sözleri, bu derste başka yerde sorulmuyor. Konuşma kapalı da olabileceği için aşağıdaki tekrar sayılarına katılmaz
+                  const other = steps.flatMap(x => x === s ? [] : x.ws || x.w || []); if (s.rest.length > 3 || new Set(s.rest).size !== s.rest.length || s.rest.some(w => l.words.includes(w) || !taught.has(w) || other.includes(w))) throw Error('Söz turu: ' + s.rest); round++;
                 }
               }
               play(steps);
@@ -105,11 +111,11 @@ const runs = Number(process.env.N || 10);
           tail = Math.max(tail, close.length);
           play(close);
           missing = Math.max(missing, keys.filter(w => !asked.has(w)).length);
-          far += gap3.size / runs; week += gap7.size / runs;
+          far += gap3.size / runs; week += gap7.size / runs; span += span7.size / runs;
         }
         Math.random = oldRandom; if (older) Make.older = older;
-        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), thin,
-          yesno: +(kinds.yesno / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
+        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), span: Math.round(span), thin, round: +(round / count).toFixed(2),
+          yesno: +(kinds.yesno / count).toFixed(2), name: +((kinds.name || 0) / count).toFixed(2), pop: +((kinds.pop || 0) / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 240);
@@ -118,10 +124,12 @@ const runs = Number(process.env.N || 10);
       assert.equal(stats.missing, 0);
       assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2
       // Aynı ölçümle v16: 3+ gün arayla sorulan söz günde 1 dersle 111, 3 dersle 27; 7+ gün 32 ve 5. v17'de 63 ve 5'e düşmüştü.
-      assert.ok(stats.far >= (daily === 1 ? 111 : 27) && stats.week >= (daily === 1 ? 50 : 15), 'uzun aralıklı tekrar azaldı');
+      // v20: sözler daha sık döndüğü için iki soru arası 7+ gün boşluk azalabilir; asıl ölçü, ilk görülmesinden 7+ gün sonra da sorulması (span).
+      // Canlı v19 aynı ölçümle (doğru %100 / %80): günde 1 ders far 187/143, span 165/115; günde 3 ders far 139/89, span 53/68.
+      assert.ok(stats.far >= (daily === 1 ? 170 : 135) && stats.span >= (daily === 1 ? 150 : 75) && stats.week >= (daily === 1 ? 100 : 5), 'uzun aralıklı tekrar azaldı');
       assert.equal(stats.thin, 0, 'eski söz yeni sözün yerini aldı');
       // Hatırlama soruları öteki oyunları dersten kovmasın (v16'da sesli eşleştirme derslerin %69'undaydı).
-      assert.ok(stats.yesno >= .35 && stats.first >= .35 && stats.audio >= .2, 'soru çeşitliliği azaldı');
+      assert.ok(stats.yesno >= .35 && stats.first >= .35 && stats.audio >= .2 && stats.name >= .3 && stats.pop >= .8 && stats.round >= .8, 'soru çeşitliliği azaldı');
     }
     for (const [width, height] of [[320,568],[844,390],[820,1180],[1180,820]]) {
       await p.setViewportSize({ width, height });

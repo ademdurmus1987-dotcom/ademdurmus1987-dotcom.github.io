@@ -81,6 +81,8 @@ const Store = (() => {
       if (ok) x.st = Math.max(x.st || 0, probe && gap > 2 ? 3 : probe && gap ? 2 : 1);
       x.q ??= Math.min(x.b, 1); if (ok) { x.ok++; x.b = Math.min(5, x.b + 1); if (x.qd !== D) { x.q = Math.min(5, x.q + 1); x.g = (x.g || 0) + 1; x.qd = D; } } else { x.no++; x.b = Math.max(0, x.b - 2); x.q = Math.max(0, x.q - 1); } x.t = Date.now(); if (kind) this.skill(en, kind, ok);
     },
+    /** Resme bakıp, ipucu almadan kendisi söyledi (p: kaç kez). Tanımaktan güçlü kanıttır; cümle de olabilir */
+    said(en) { const x = d.w[en], D = day(); if (!x) { const y = d.sen[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }; y.p = (y.p || 0) + 1; return; } const gap = x.t ? gapOf(dateKey(new Date(x.t)), D) : 0; x.p = (x.p || 0) + 1; x.st = Math.max(x.st || 0, gap > 2 ? 3 : gap > 0 ? 2 : 1); if (firstDay(x) < D) x.recallDay = D; },
     skill(en, kind, ok) { const x = d.w[en]; if (!x) return; const k = (x.s ||= {})[kind] ||= [0, 0]; k[ok ? 0 : 1]++; },
     /** cümle hafızası — ok/no: ilk denemede doğru/yanlış; b: son yanlıştan beri doğru; k: yanlışın nedeni → sayı */
     line(en, ok, why) { const x = (d.sen ||= {})[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }; if (ok) { x.ok++; x.b++; } else { x.no++; x.b = 0; x.k[why] = (x.k[why] || 0) + 1; } x.t = Date.now(); },

@@ -8,8 +8,9 @@ class Show {
     const W = take(K, n, take(K.slice(-8), n - 1, take(K.slice(0, Math.max(5, Math.ceil(K.length / 3))), 2, []))); return [...shuffle(W).map(w => ({ w, en: w })), ...T];
   }
   static ready() { return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0 && Report.level(D.w[w]) !== 'hard').length >= 4; }
-  constructor(onEnd) {
-    Object.assign(this, { onEnd, S: Show.pick(), i: -1, ok: 0, t0: Store.clock() }); this.S.forEach(s => s.w && Sound.preload(WORDS[s.w].unit));
+  /** veli: veli panelinden açıldı; büyüğün yanında olduğu kesin, söyledikleri "söylüyor" sayılır */
+  constructor(onEnd, veli = false) {
+    Object.assign(this, { onEnd, veli, S: Show.pick(), i: -1, ok: 0, t0: Store.clock() }); this.S.forEach(s => s.w && Sound.preload(WORDS[s.w].unit));
     this.el = h(`<section class="lesson game show"><header><button class="ghost" data-x aria-label="Çık">${ICON.x}</button><div class="barwrap"><div class="bar"><i><u></u></i></div></div></header><main></main><footer></footer></section>`); $('#app').append(this.el); document.body.classList.add('in-lesson'); this.m = $('main', this.el); this.f = $('footer', this.el); $('[data-x]', this.el).onclick = () => this.close();
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out });
     this.scene(`<div class="rig-xl"></div><h1>Bir büyüğünü çağır!</h1><p>Ben resmi göstereyim, sen İngilizcesini ona söyle. Doğruysa seni alkışlasın.</p>`, 'end'); this.r.play('wave', 3); this.btn(['BAŞLA', 'go', () => this.step()]);
@@ -26,12 +27,12 @@ class Show {
     }]);
   }
   async mark(s, ok) {
-    if (ok) { this.ok++; sfx('match', 1 + this.i * .08); sfx('star', 1, .8, .1); Haptic('match'); FX.burst(...center($('.gen', this.m)), 26, { k: ['star', 'conf'] }); if (s.w) Store.skill(s.w, 'say', true); await wait(620); }
+    if (ok) { this.ok++; sfx('match', 1 + this.i * .08); sfx('star', 1, .8, .1); Haptic('match'); FX.burst(...center($('.gen', this.m)), 26, { k: ['star', 'conf'] }); if (s.w) Store.skill(s.w, 'say', true); if (this.veli) Store.said(s.en); await wait(620); }
     else { sfx('pop', .8); if (s.w) Store.word(s.w, false, 'say'); } // yakında yeniden sorulur
     Store.save(); if (!this.dead) this.step();
   }
   end() {
-    const n = this.S.length, k = this.ok, paid = D.shows.some(x => x.d === Store.day()), gain = paid ? 0 : 10; D.shows = [...D.shows, { d: Store.day(), n, ok: k, w: this.S.map(s => s.w).filter(Boolean) }].slice(-60); D.bamboo += gain; Store.spend(this.t0); Store.save(); this.done = true; $('.bar i', this.el).style.width = '100%';
+    const n = this.S.length, k = this.ok, paid = D.shows.some(x => x.d === Store.day()), gain = paid ? 0 : 10; D.shows = [...D.shows, { d: Store.day(), n, ok: k, w: this.S.map(s => s.w).filter(Boolean), ...(this.veli ? { v: 1 } : {}) }].slice(-60); D.bamboo += gain; Store.spend(this.t0); Store.save(); this.done = true; $('.bar i', this.el).style.width = '100%';
     this.scene(`<div class="rig-xl"></div><h1>${k === n ? `Hepsini söyledin!` : k ? `${k} alkış aldın!` : 'Güzel denemeydi!'}</h1><p>${k === n ? `${n} sözün ${n} tanesini de İngilizce söyledin.` : `${n} sözden ${k} tanesini İngilizce söyledin. Kalanları yakında birlikte tekrar ederiz.`}</p>${gain ? `<b class="gain">${ICON.bamboo}+${gain}</b>` : ''}`, 'end');
     this.r.play(k ? 'clap' : 'wave', 4); if (k) { sfx('fanfare'); Haptic('win'); FX.rain(); } else sfx('star'); this.btn(['BİTİR', 'go', () => this.close()]);
   }
