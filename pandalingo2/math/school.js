@@ -2,16 +2,13 @@
    Adımlar veri ve çizim sağlar. Burada yanıt, zaman ve puan kaydı tutulur. */
 const MathSchool = (() => {
   const camp = 'MAT.2.3.1', picnic = 'MAT.2.2.4';
-  const catalog = () => window.MathWorlds || [
-    {code:camp, name:'Kamp Çantası', world:'Kamp Atölyesi', home:'Evde silindire benzeyen iki eşya bul.'},
-    {code:picnic, name:'Piknik Sepetleri', world:'Piknik Vadisi', home:'12 kaşığı 3 tabağa eşit dağıt.'}
-  ];
+  const catalog=()=>window.MathWorlds;
   const lessons = (code,seed=0) => code===camp ? window.MathCamp(seed) : code===picnic ? window.MathPicnic(seed) :
     code.startsWith('MAT.2.1.') ? window.MathNumbers(code,seed) : code.startsWith('MAT.2.2.') ? window.MathOps(code,seed) : window.MathGeo(code,seed);
   const data = () => D.math ||= {version:1, records:{}, runs:{}, seconds:0, last:camp};
   const lookup = code => catalog().find(x=>x.code===code);
   const host = () => $('#mx') || $('#app').appendChild(h('<section id="mx" aria-label="Matematik"></section>'));
-  let clean=[], started=null, turn=0, rig, task, input, feedback, activeCode;
+  let clean=[], started=null, turn=0, rig;
   const onCleanup = f => clean.push(f);
   function after(fn,ms){const id=setTimeout(fn,ms);onCleanup(()=>clearTimeout(id));}
   function account() {
@@ -20,7 +17,7 @@ const MathSchool = (() => {
     started=Store.clock(); data().seconds+=s; const d=Store.today(); d.mathSecs=(d.mathSecs||0)+s; D.secs+=s; d.secs=(d.secs||0)+s;
   }
   function close(){
-    turn++; account(); started=null; activeCode=null; Store.save();
+    turn++; account(); started=null;  Store.save();
     for(const f of clean.splice(0)) f();
     Sound.stop(); Mic.stop(true); rig?.destroy(); rig=null;
     $('#mx')?.remove(); document.body.classList.remove('mx-playing');
@@ -40,28 +37,42 @@ const MathSchool = (() => {
     if(!line) return;
     return Sound.say('panda','tr',line,{rig});
   }
-  function map(){
-    if(window.MathMap)return window.MathMap();
-    const el=draw('<div class="mx-end"><div class="mx-panda"></div><h1>Matematik</h1>'+'<button class="mx-switch" data-subject-switch>Ders değiştir</button>'+catalog().map(x=>'<button class="btn" data-code="'+x.code+'">'+x.name+'</button>').join('')+'</div>');
-    $('[data-subject-switch]',el).onclick=Subjects.home;
-    $$('[data-code]',el).forEach(b=>b.onclick=()=>start(b.dataset.code));
+  function map(){window.MathMap();}
+  // Yeni örneği iki görev sonra araya al, sonra kapanışa bir yeni örnek ekle.
+  // Kuyruk yalnızca kalıcı adım kimliği ve sayısal tohum içerir.
+  function sequence(code,r){
+    const steps=lessons(code,r.seed);
+    for(const q of r.extra||[]){
+      const s=lessons(code,q.seed).find(t=>t.id===q.id);
+      if(s)steps.splice(q.at,0,{...s,id:q.key,assessed:false,replay:true,title:q.title});
+    } return steps;
+  }
+  function schedule(code,r,s,steps){
+    if(r.step.practice||s.replay||r.extra?.length||s.assessed===false)return;
+    const fresh=lessons(code,r.seed+1).filter(t=>t.assessed!==false&&t.id!==s.id);
+    const probe=fresh.find(t=>t.rep===s.rep)||fresh.find(t=>t.transfer);
+    const last=fresh.find(t=>t.transfer&&t.id!==probe?.id)||fresh.find(t=>t.id!==probe?.id);
+    if(!probe||!last)return;
+    r.extra=[{at:Math.min(r.step.i+3,steps.length),seed:r.seed+1,id:probe.id,key:probe.id+'-retry',title:'Bir daha deneyelim'},
+      {at:steps.length+1,seed:r.seed+1,id:last.id,key:last.id+'-final',title:'Son bir keşif'}];
+    steps.splice(0,steps.length,...sequence(code,r));
   }
   const blank = i => ({i, attempts:0, helped:false, state:{}, value:null, correct:false});
   function start(code,at){
     const d=data(), meta=lookup(code); if(!meta)return map();
-    if(!d.runs[code] && !d.records[code] && typeof full==='function' && full()){
+    if(!d.records[code] && typeof full==='function' && full()){
       return sheet('<h2>Bugünlük yeter!</h2><p>Eski etkinliklerini tekrar oynayabilirsin.</p>',[
         ['Bir ders daha (büyüğünle)','go',()=>gate(()=>{const t=Store.today();t.free=(t.free||0)+1;Store.save();setTimeout(()=>start(code),250);})],['Kapat','link']]);
     }
     const r=d.runs[code] ||= {step:blank(0), answers:[], seed:d.records[code]?.count||0, combo:0};
-    const steps=lessons(code,r.seed); d.last=code;
+    const steps=sequence(code,r); d.last=code;
     if(Number.isInteger(at)&&steps[at])r.step=blank(at);
-    let i=r.step.i; if(r.step.id && steps[i]?.id!==r.step.id){i=steps.findIndex(x=>x.id===r.step.id);r.step=blank(Math.max(0,i));}
+    let i=r.step.i; if(!r.step.practice && r.step.id && steps[i]?.id!==r.step.id){i=steps.findIndex(x=>x.id===r.step.id);r.step=blank(Math.max(0,i));}
     if(!steps[r.step.i])return finish(meta,r);
     play(meta,steps,r);
   }
   function play(meta,steps,r){
-    const step=r.step, s=steps[step.i]; step.id=s.id;
+    const step=r.step, s=step.practice?lessons(meta.code,r.seed+1).find(x=>x.id===step.alt):steps[step.i]; step.id=s.id;
     const el=draw(`<div class="mx-frame">
       <header class="mx-top"><button aria-label="Dersten çık" class="mx-icon" data-exit>${ICON.x}</button>
         <div class="mx-meter"><div><b>${esc(meta.name)}</b><span>${step.i+1} / ${steps.length}</span></div>
@@ -71,7 +82,7 @@ const MathSchool = (() => {
       <div class="mx-zone"></div></div>
       <footer class="mx-foot"><div class="mx-feedback" role="status" hidden></div><div class="mx-actions">
       <button data-help>İpucu</button><button class="btn go" data-check disabled>Kontrol et</button></div></footer></div>`);
-    activeCode=meta.code; started=Store.clock();
+    started=Store.clock();
     const my=turn, live=()=>my===turn, zone=$('.mx-zone',el), btn=$('[data-check]',el), help=$('[data-help]',el), panel=$('.mx-feedback',el);
     const save=()=>{if(live()){account();Store.save();}};
     let last=0, response, phrase=s.prompt;
@@ -88,7 +99,7 @@ const MathSchool = (() => {
     const tick=()=>{if(live()&&performance.now()-last>80){last=performance.now();sfx('tick');Haptic('tick');}};
     const api={root:zone,state:step.state,save,select,get value(){return step.value},get attempts(){return step.attempts},
       say:text=>live()&&speak(text),tick,after:(fn,ms)=>after(()=>live()&&fn(),ms),onCleanup};
-    input=api;task=s;feedback=panel;
+
     btn.disabled=step.value==null||step.value==='';
     response=s.mount(api)||{};
     if(!calm.matches)zone.animate([{opacity:.3,translate:'30px 0'},{opacity:1,translate:'0 0'}],{duration:240,easing:out});
@@ -101,11 +112,19 @@ const MathSchool = (() => {
     }
     function menu(){
       Sound.stop();
+      if(step.practice){showHelp(2);return;}
       sheet('<h2>Panda ile deneyelim</h2><p>'+esc(s.title)+'</p>',[
         ['Göster','go',()=>showHelp(1)],['Birlikte yapalım','sun',()=>showHelp(2)],
-        ['Sonra dene','link',()=>leave(true)],['Geri dön','link']]);
+        ['Bana benzerini sor','link',()=>{
+          if(!step.practice){
+            r.hold=step;r.hold.helped=true;
+            const alternatives=lessons(meta.code,r.seed+1),other=alternatives.find(t=>t.id!==s.id&&t.rep===s.rep)||alternatives.find(t=>t.id!==s.id&&t.assessed===false)||alternatives[0];
+            r.step={...blank(step.i),practice:true,alt:other.id,helped:true};save();start(meta.code);
+          }
+        }],['Sonra dene','link',()=>leave(true)],['Geri dön','link']]);
     }
     function leave(defer){
+      if(step.practice&&r.hold){r.step=r.hold;delete r.hold;save();return play(meta,steps,r);}
       if(defer){step.deferred=true;save();} map();
     }
     help.onclick=menu;
@@ -122,13 +141,14 @@ const MathSchool = (() => {
       if(!live()||btn.disabled||performance.now()<blocked)return;
       blocked=performance.now()+270;
       if(step.correct){
+        if(step.practice){r.step=r.hold;delete r.hold;save();return play(meta,steps,r);}
         r.step=blank(step.i+1); save();
         return r.step.i<steps.length?play(meta,steps,r):finish(meta,r);
       }
       Sound.stop();
       const result=s.check(step.value);
       if(!result.ok){
-        step.attempts++;r.combo=0;updateBar();rig.play('think',1.35); sfx('wrong',1,.55);Haptic('bad');
+        step.attempts++;if(s.id!=='pik-ilk')schedule(meta.code,r,s,steps);r.combo=0;updateBar();rig.play('think',1.35); sfx('wrong',1,.55);Haptic('bad');
         const msg=(step.attempts>1?s.demo:result.hint)||s.hint||'Bir daha deneyelim mi?';
         step.message=msg; response.wrong?.(step.value,step.attempts);
         if(step.attempts>1) {response.help?.(2);step.helped=true;}
@@ -137,7 +157,7 @@ const MathSchool = (() => {
       } else {
         step.correct=true;step.message=result.success||s.success;
         const independent=!step.attempts&&!step.helped&&!step.deferred;
-        r.answers.push({id:s.id,rep:s.rep,transfer:!!s.transfer,test:s.assessed!==false,independent,attempts:step.attempts,help:step.helped,deferred:!!step.deferred,answer:step.value,detail:step.message});
+        r.answers.push({id:s.id,rep:s.rep,transfer:!!s.transfer,test:!step.practice&&s.assessed!==false,independent,attempts:step.attempts,help:step.helped,deferred:!!step.deferred,answer:step.value,detail:step.message});
         r.combo=independent?r.combo+1:0;response.correct?.(step.value);
         done();rig.play('thumbs',1.35);sfx('correct',1,.68);Haptic('ok');
         if(!calm.matches)FX.burst(...center($('.mx-track',el)),10,{v:100,s:4});
@@ -156,7 +176,8 @@ const MathSchool = (() => {
     const d=data(),old=d.records[meta.code],a=r.answers.filter(x=>x.test),good=a.filter(x=>x.independent);
     const meets=good.length>=4 && a.length>=5 && good.length/a.length>=.8 && new Set(good.map(x=>x.rep)).size>=2 && good.some(x=>x.transfer);
     const day=Store.day(), learned=old?.learned||!!(meets&&old?.passed&&old.passed<day&&r.seed>0);
-    const rec=d.records[meta.code]={count:r.seed+1, day, independent:good.length, total:a.length, learned, passed:old?.passed||(meets?day:null), due:Store.day(learned?7:meets?3:1), answers:r.answers};
+    const plan=(!meets||!old?.plan)?[1,3,7].map(n=>Store.day(n)):old.plan.filter(t=>t>day);
+    const rec=d.records[meta.code]={count:r.seed+1, day, independent:good.length,total:a.length, learned, passed:old?.passed||(meets?day:null),plan,due:plan[0]||Store.day(14),answers:r.answers};
     if(!old){D.bamboo+=15; const t=Store.today(); t.mathN=(t.mathN||0)+1;}
     delete d.runs[meta.code];Store.save();
     const el=draw(`<div class="mx-end"><div class="mx-panda"></div><h1>Bugün neler yaptım?</h1>

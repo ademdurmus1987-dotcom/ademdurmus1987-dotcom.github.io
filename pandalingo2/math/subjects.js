@@ -66,6 +66,12 @@ const MathParent = (() => {
       <p class="fine">Yardımsız ilk yanıtlar sayılır. Evde yapılan çalışmaların değerlendirilmesi için bir yetişkinin gözlemi gerekir.</p>`;
   }
   function bind(m,close){
+    const download=$('[data-offline]',m);
+    if(download){
+      const report=ok=>{download.textContent=ok?'Çevrimdışı paket hazır':'Çevrimdışı paketi hazırla';download.disabled=ok;};
+      download.onclick=async()=>{download.disabled=true;download.textContent='İndiriliyor…';report(await offlinePack());};
+      offlinePack('status').then(report);
+    }
     const weeks=$('[data-week]',m);
     if(weeks){
       const update=()=>{$('[data-plan]',m).innerHTML=MathSchool.catalog().filter(x=>x.weeks.includes(+weeks.value)).map(x=>'<button class="btn" data-school="'+x.code+'">'+esc(x.name)+'</button>').join('')};
@@ -97,7 +103,7 @@ const MathParent = (() => {
         if(a.math){
           if(!valid(a.math.runs)||!valid(a.math.records))throw Error();
           for(const [code,r] of Object.entries(a.math.runs)){
-            if(!MathSchool.lookup(code)||!Number.isInteger(r?.step?.i)||r.step.i<0||!valid(r.step.state)||!Array.isArray(r.answers)||r.step.i>MathSchool.lessons(code).length)throw Error();
+            if(!MathSchool.lookup(code)||!Number.isInteger(r?.step?.i)||r.step.i<0||!valid(r.step.state)||!Array.isArray(r.answers)||r.step.i>MathSchool.lessons(code).length+2)throw Error();
           }
           for(const [code,r] of Object.entries(a.math.records))if(!MathSchool.lookup(code)||!Array.isArray(r.answers))throw Error();
         }
@@ -107,6 +113,20 @@ const MathParent = (() => {
     };
     f.click();
   }
-  const transfer=()=>'<h3>İlerleme yedeği</h3><p class="fine">Yedeği yalnızca güvendiğiniz cihazlarda saklayın.</p><div class="mx-file"><button data-xfer="out">Dışa aktar</button><button data-xfer="in">Geri yükle</button></div>';
+  const transfer=()=>'<h3>Çevrimdışı dersler</h3><p class="fine">İngilizce sesler, resimler ve cihazdaki konuşma modeli dahil yaklaşık 59 MB.</p><button class="btn" data-offline>Çevrimdışı paketi hazırla</button><h3>İlerleme yedeği</h3><p class="fine">Yedeği yalnızca güvendiğiniz cihazlarda saklayın.</p><div class="mx-file"><button data-xfer="out">Dışa aktar</button><button data-xfer="in">Geri yükle</button></div>';
   return {summary,view,bind,transfer};
 })();
+
+/** Ortak dosyalar yüklendikten sonra ağır ses ve tanıma paketlerini veli hazırlayabilir. */
+function offlinePack(type='prepare'){
+  if(window.NativePanda)return Promise.resolve(true);
+  if(!navigator.serviceWorker)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const timer=setTimeout(()=>resolve(false),180000);
+    navigator.serviceWorker.ready.then(reg=>{
+      const channel=new MessageChannel();
+      channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data.ok)};
+      reg.active.postMessage(type,[channel.port2]);
+    }).catch(()=>resolve(false));
+  });
+}

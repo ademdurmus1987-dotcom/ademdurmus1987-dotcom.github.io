@@ -245,7 +245,7 @@
     function computeWeight(a,k,b){return calc(a,k,b).answer;}
     const total=weight(L,solution);
     if(total!==weight(R,solution))throw Error('Terazi dengelenmiyor');
-    const values=rotate([Math.max(0,solution-1),solution,solution+1],seed);
+    const values=rotate(solution===0?[0,1,2]:[solution-1,solution,solution+1],seed);
     return {
       id,title:teach?'Dengeyi bulalım':'İki taraf da eşit',
       prompt:teach?'Sayıları dene. Ağır olan taraf aşağı iner. Teraziyi dengele.':'Boşluğa hangi sayıyı koyarsan iki taraf eşit olur?',
