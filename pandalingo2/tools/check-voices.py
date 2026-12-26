@@ -5,7 +5,7 @@ import json, os, subprocess, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 D = os.path.dirname(os.path.abspath(__file__)); OUT = D + '/../audio'; PHONE = 'highpass=f=500:p=2,equalizer=f=3000:t=q:w=0.8:g=4'
-ix = json.load(open(OUT + '/index.json')); packs = sys.argv[1:] or list(ix)
+ix = json.load(open(OUT + '/index.json')); ix.pop('#', None); packs = sys.argv[1:] or list(ix)
 need = json.loads(subprocess.run(['node', '-e', """const fs=require('fs'),vm=require('vm'),c=vm.createContext({});vm.runInContext(['data','parts'].map(f=>fs.readFileSync(process.argv[1]+'/../js/'+f+'.js','utf8')).join('\\n')+';this.X={allClips,partClips,clipKey}',c);const{allClips,partClips,clipKey}=c.X;console.log(JSON.stringify([...allClips(),...partClips()].map(x=>[clipKey(...x.slice(1)),x[0],x[3]])))""", D], capture_output=True, text=True, check=True).stdout)
 have = {k for p in ix for k in ix[p]}; text = {k: t for k, _, t in need}; bad = [('EKSİK', p, k) for k, p, _ in need if k not in have]
 extra = [k for p in packs for k in ix[p] if k not in text]

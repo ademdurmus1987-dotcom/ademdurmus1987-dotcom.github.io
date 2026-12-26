@@ -55,6 +55,12 @@ const Report = {
   whyLine(e) { const x = D.sen[e], k = Object.keys(x.k).sort((a, b) => x.k[b] - x.k[a])[0]; return { missing: 'Bir parçasını unutuyor.', extra: 'Araya başka kelime karıştırıyor.', tr: 'Türkçesini kurarken zorlanıyor.', blank: 'Boşluğa uyan kelimeyi karıştırıyor.', say: 'Söylerken zorlanıyor.' }[k] || 'Kelimelerin sırasını karıştırıyor.'; },
   /** Son bitirilen derslerin önerilerinden her gün biri */
   home() { const a = HOME.filter(x => D.done[x[0]]).slice(-5); return a.length ? a[Math.round(new Date(Store.day() + 'T12:00') / 864e5) % a.length] : null; },
+  /** Günler sonra, ipucu vermeden ilk sorulduğunda hatırladıkları (son 28 gün) → [bildi, soruldu]. near: 1-2 gün sonra · far: en az 3 gün sonra */
+  memory() { const s = k => { let a = 0; for (let i = 0; i < 28; i++) a += D.days[Store.day(-i)]?.[k] || 0; return a; }, h = s('hok'), u = s('uok'); return { near: [h, h + s('hno')], far: [u, u + s('uno')] }; },
+  /** Bu hafta ilk kez karşılaşıp en az bir kez doğru bildiği kelimeler */
+  fresh() { const a = Store.day(-((new Date().getDay() + 6) % 7)); return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0 && (D.w[w].firstDay || '') >= a); },
+  /** Bitirdiği derslerden: artık ne yapabiliyor? En yeni başta. sure: dersin kelimelerinin çoğunu başka bir günde de hatırladı */
+  can() { return UNITS.flatMap(u => u.lessons.map(l => ({ l, u }))).filter(x => D.done[x.l.id] && CAN[x.l.id]).map(x => { const W = x.l.words.filter(w => D.w[w]); return { t: CAN[x.l.id], img: WORDS[x.l.words[0]].img, hue: x.u.hue, at: D.done[x.l.id].t || 0, sure: W.length > 0 && W.filter(w => (D.w[w].st || 0) > 1).length >= W.length * .6 }; }).reverse(); },
   time(s) { const m = Math.round(s / 60); return !s ? '–' : m < 1 ? '1 dakikadan az' : m < 60 ? `${m} dakika` : `${m / 60 | 0} saat${m % 60 ? ` ${m % 60} dakika` : ''}`; },
 };
 
@@ -69,30 +75,67 @@ function bindSet(e) {
 /** Dişli düğmesi: çocuğun da değiştirebileceği ayarlar */
 function settings() { bindSet(sheet(`<h2>Ayarlar</h2><div class="scrolly"><div class="setrow">${setSound()}</div>${setTheme()}</div>`, [['VELİ PANELİ', 'go', () => gate(() => parentPanel(), 'Veli paneli büyükler içindir. ')], ['Kapat', 'link']])); }
 
+/* ---------- Yedek ve ana ekran ---------- */
+const Evde = { ask: null, app: !!navigator.standalone || matchMedia('(display-mode: standalone)').matches, get risk() { return Mic.apple && !this.app; } }; // risk: iPhone, Safari'de açılan sitelerin kaydını bir hafta girilmezse silebiliyor
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); Evde.ask = e; dispatchEvent(new Event('indi')); });
+const Backup = {
+  /** Yedeği dosya olarak verir. iPhone ve iPad'de paylaşma penceresi açılır ("Dosyalar'a Kaydet") */
+  async out() {
+    Store.save(); const name = `pandalingo-yedek-${Store.day()}.txt`, f = new File([Store.pack()], name, { type: 'text/plain' }), done = () => { D.bk = Store.day(); Store.save(); dispatchEvent(new Event('indi')); toast('Yedek hazır'); };
+    if (Mic.apple && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return done(); } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(f); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); done();
+  },
+  in() { const i = h('<input type="file" accept=".txt,.json,text/plain,application/json" hidden>'); document.body.append(i); i.onchange = async () => { const f = i.files[0]; i.remove(); if (f) this.ask(f.size < 4e6 ? await f.text().catch(() => '') : ''); }; i.click(); },
+  /** Önce dosyada ne olduğunu gösterir, sonra sorar */
+  ask(text) {
+    let o; try { o = JSON.parse(text); } catch (_) {} const n = x => Object.keys(x && typeof x === 'object' ? x : {}).length; if (o?.oyun !== 'pandalingo2' || !o.kayit) return sheet('<h2>Bu dosya yedek değil</h2><p>“pandalingo-yedek” ile başlayan dosyayı seçin. Oyundaki ilerlemeye dokunulmadı.</p>', [['TAMAM', 'go']]);
+    const d = /^\d{4}-\d\d-\d\d$/.test(o.gun) ? new Date(o.gun + 'T12:00').toLocaleDateString('tr') : ''; sheet(`<h2>Bu yedek yüklensin mi?</h2><p>${d ? `${d} tarihli. ` : ''}${Object.keys(o.kayit.done || {}).filter(k => /l\d+$/.test(k)).length} ders, ${n(o.kayit.w)} kelime.</p><p>Bu cihazdaki ilerlemenin yerine geçer (${Object.keys(D.done).filter(k => /l\d+$/.test(k)).length} ders, ${n(D.w)} kelime).</p>`, [['YEDEKTEN YÜKLE', 'go', () => { if (Store.unpack(text)) location.reload(); else sheet('<h2>Yedek yüklenemedi</h2><p>Dosya bozuk görünüyor.</p>', [['TAMAM', 'go']]); }], ['Vazgeç', 'link']]);
+  },
+};
+const HOMESTEPS = `<ol><li>Önce <b>Yedek al</b>’a basın, dosyayı kaydedin.</li><li>Safari’de <b>Paylaş</b> düğmesine, sonra <b>Ana Ekrana Ekle</b>’ye basın.</li><li>Oyunu ana ekrandan açın. Veli panelinin Ayarlar bölümünde <b>Yedekten yükle</b>’ye basın.</li></ol>`;
+/** İnternetsiz kullanımın durumu; indirme sürerken yerinde yenilenir */
+async function offlineRow(box) {
+  if (!box) return; if (!Offline.can) return box.innerHTML = '<p>Bu tarayıcı oyunu internetsiz açamıyor.</p>'; let L, M; try { L = await Offline.list(); M = await Offline.missing(); } catch (_) { return box.innerHTML = '<p>Şu an bakılamadı. İnternete bağlanınca yeniden deneyin.</p>'; } if (!box.isConnected) return;
+  const mb = a => a.reduce((s, x) => s + x.n, 0) / 1048576, y = Math.floor((1 - mb(M) / (mb(L) || 1)) * 100), ear = Store.d.ears === Ears.FILE;
+  box.innerHTML = !L.length ? '<p>Şu an bakılamadı.</p>' : !M.length ? `<p>${ICON.ok} Bütün dersler bu cihazda. İnternet olmadan da oynanır.${ear || !Mic.canRecord ? '' : ' Konuşma soruları için bir kez daha internet gerekir (32 MB).'}</p>` : `<div class="bar" role="progressbar" aria-valuenow="${y}" aria-valuemin="0" aria-valuemax="100"><i style="width:${y}%"></i></div><p>${Offline.err === 'yer' ? 'Cihazda yer kalmadı. Yer açıp yeniden deneyin.' : Offline.err && !Offline.on ? 'İnternet kesildi. Bağlanınca kaldığı yerden sürer.' : Offline.on ? `İniyor… ${Math.ceil(mb(M))} MB kaldı.` : `Şu anki ve bir sonraki tema kendiliğinden iner. Hepsi için ${Math.ceil(mb(M))} MB daha gerekir.`}</p>${Offline.on && Offline.want.size === UNITS.length ? '' : '<button class="btn" data-indir>HEPSİNİ İNDİR</button>'}`;
+}
+
 /* ---------- Veli paneli ---------- */
 function parentPanel(at = 'sum') {
   const behind = ['#top', '#view', '#tabs'].map(q => $(q)), e = h(`<section class="vp" role="dialog" aria-modal="true" aria-label="Veli paneli" tabindex="-1"><header><button class="ghost" data-x aria-label="Paneli kapat">${ICON.x}</button><b>Veli paneli</b></header><div class="seg" role="tablist">${[['sum', 'Özet'], ['words', 'Kelimeler'], ['set', 'Ayarlar']].map(([k, t]) => `<button role="tab" data-p="${k}">${t}</button>`).join('')}</div><main></main></section>`), m = $('main', e);
-  const close = () => { removeEventListener('keydown', key); behind.forEach(x => x.inert = false); Sound.stop(); e.remove(); render(); }, key = x => { if (x.key === 'Escape' && !$('.sheet')) close(); }; addEventListener('keydown', key);
-  const show = k => { Sound.stop(); $$('[data-p]', e).forEach(b => b.ariaSelected = b.dataset.p === k); m.innerHTML = VIEW[k](); m.scrollTop = 0; bindSet(m); };
+  const live = () => { offlineRow($('.indir', m)); const y = $('.sonyedek', m); if (y) y.textContent = lastBackup(); }; addEventListener('indi', live); Offline.hold();
+  const close = () => { removeEventListener('keydown', key); removeEventListener('indi', live); behind.forEach(x => x.inert = false); Sound.stop(); e.remove(); render(); }, key = x => { if (x.key === 'Escape' && !$('.sheet')) close(); }; addEventListener('keydown', key);
+  const show = k => { Sound.stop(); $$('[data-p]', e).forEach(b => b.ariaSelected = b.dataset.p === k); m.innerHTML = VIEW[k](); m.scrollTop = 0; bindSet(m); live(); };
   $('[data-x]', e).onclick = close; $$('[data-p]', e).forEach(b => b.onclick = () => show(b.dataset.p));
-  m.onclick = async x => { const b = x.target.closest('button'); if (!b) return; if (b.dataset.en) { const en = b.dataset.en; b.classList.add('on'); await Sound.say(await Sound.voiceOf(en), 'en', en); b.classList.remove('on'); } else if ('work' in b.dataset) { close(); hardLesson(); } else if ('reset' in b.dataset) gate(() => { Store.reset(); location.reload(); }, 'Bütün ilerleme silinecek. '); };
+  m.onclick = async x => { const b = x.target.closest('button'); if (!b) return; if (b.dataset.en) { const en = b.dataset.en; b.classList.add('on'); await Sound.say(await Sound.voiceOf(en), 'en', en); b.classList.remove('on'); } else if ('work' in b.dataset) { close(); hardLesson(); } else if ('show' in b.dataset) { close(); new Show(ended); } else if ('yedek' in b.dataset) Backup.out(); else if ('yukle' in b.dataset) Backup.in(); else if ('indir' in b.dataset) { Offline.get(UNITS.map(u => u.id)); if (D.set.speak && Mic.canRecord) Ears.load().then(() => dispatchEvent(new Event('indi'))); } else if ('ekle' in b.dataset) { const a = Evde.ask; Evde.ask = null; b.remove(); a?.prompt?.(); } else if ('warn' in b.dataset) { delete D.warn; Store.save(); show('sum'); } else if ('all' in b.dataset) { b.remove(); $$('.yap[hidden]', m).forEach(x => x.hidden = false); } else if ('reset' in b.dataset) gate(() => { Store.reset(); location.reload(); }, 'Bütün ilerleme silinecek. '); };
   behind.forEach(x => x.inert = true); $('#app').append(e); show(at); e.focus({ preventScroll: true }); if (!calm.matches) e.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: out }); return e;
 }
 const heard = en => `<button class="ses" data-en="${esc(en)}" aria-label="Dinle: ${esc(en)}">${ICON.say}</button>`;
+const lastBackup = () => { const n = D.bk ? Store.gapOf(D.bk, Store.day()) : -1; return n < 0 ? 'Henüz yedek alınmadı.' : `Son yedek: ${n ? n + ' gün önce' : 'bugün'}.`; };
+/** Kayıtla ilgili bir sorun ya da risk varsa panelin en üstünde yazar */
+const warnCard = () => Store.note === 'dolu' ? '<section class="uyari"><h3>İlerleme kaydedilemiyor</h3><p>Cihazda yer kalmamış olabilir. Yer açın, yoksa bugün yaptıkları silinir.</p></section>'
+  : D.warn ? `<section class="uyari"><h3>${D.warn === 'yedek' ? 'Kayıt onarıldı' : 'Kayıt okunamadı'}</h3><p>${D.warn === 'yedek' ? 'Kayıt bozulmuştu. Oyun son sağlam günden sürüyor, o günden sonrası eksik olabilir.' : 'Oyun baştan başladı. Yedek dosyanız varsa Ayarlar bölümünden yükleyebilirsiniz.'}</p><button class="btn ak" data-warn>TAMAM</button></section>`
+  : Evde.risk ? `<section class="uyari"><h3>Oyunu ana ekrana ekleyin</h3><p>iPhone ve iPad, Safari’de açılan oyunun ilerlemesini bir hafta girilmezse silebilir. Ana ekrandan açılınca bu olmaz.</p>${HOMESTEPS}<button class="btn ak" data-yedek>YEDEK AL</button></section>` : '';
 const VIEW = {
   sum() {
     const w = Report.week(), p = Report.week(-1), top = Math.min(5, Math.max(3, ...w.days.map(x => x.l || 0))), G = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'], tip = Report.home(), cur = currentNode(), row = (a, b) => `<div class="satir"><span>${a}</span><b>${b}</b></div>`;
     const before = Object.keys(D.days).some(d => d < Store.day(w.days[0].o) && D.days[d].l), nodes = cur && NODES.get(cur.u);
-    return `<h2>${w.n ? `Bu hafta ${w.n} gün çalıştı` : 'Bu hafta henüz çalışmadı'}</h2><p class="sub">${w.l ? `Toplam ${w.l} ders. ` : ''}${p.l ? `Geçen hafta ${p.n} gün, ${p.l} ders yaptı.` : before ? 'Geçen hafta çalışmadı.' : ''}</p>
+    const R = Report.words(), good = R.good.length, met = good + R.mid.length + R.hard.length, yeni = Report.fresh().length, { near, far } = Report.memory(), asked = near[1] + far[1], knew = near[0] + far[0], pct = asked ? knew / asked : 0, last = D.shows.at(-1), gun = last ? Store.gapOf(last.d, Store.day()) : 0;
+    const bar = (t, [a, n]) => n ? `<div class="hafiza"><span>${t}</span><b>${n} sorudan ${a} doğru</b><div class="bar" aria-hidden="true"><i style="width:${a / n * 100}%"></i></div></div>` : '';
+    return `${warnCard()}<h2>${good ? `${good} İngilizce kelimeyi iyi biliyor` : met ? `${met} İngilizce kelimeyle tanıştı` : 'İngilizce öğrenmeye hazır'}</h2><p class="sub">${met ? `${yeni ? `Bu hafta ${yeni} yeni kelime öğrendi. ` : ''}${good ? `Toplam ${met} kelimeyle tanıştı.` : 'Aynı kelimeleri başka günlerde de bilince “iyi biliyor” deriz.'}` : 'İlk dersten sonra ne öğrendiği burada görünür.'}</p>
+      ${met ? `<section class="kanit"><h3>Öğrendikleri aklında kalıyor mu?</h3>${asked ? `${bar('1-2 gün sonra', near)}${bar('3 gün ve daha sonra', far)}<p class="sub kck">Oyun, öğrendiği kelimeleri günler sonra ipucu vermeden yeniden sorar. Sayılar son dört haftanın ilk cevaplarıdır.</p>${asked > 7 && pct < .6 ? '<p><b>Çoğunu unutuyor.</b> Bu hafta yeni ders yerine Tekrar sekmesini açmanızı öneririz.</p>' : ''}` : '<p>Henüz belli değil. Oyun, kelimeleri birkaç gün sonra ipucu vermeden yeniden soracak. Sonucu burada göreceksiniz.</p>'}</section>` : ''}
+      ${Show.ready() ? `<section class="ev duy"><h3>Kendi kulağınızla duyun</h3><p>Panda beş soru sorar, çocuğunuz İngilizcesini size söyler. Şık ve ipucu yoktur. İki dakika sürer.</p>${last ? `<p><b>${gun ? gun + ' gün önce' : 'Bugün'}: ${last.n} sözden ${last.ok} tanesini söyledi.</b></p>` : ''}<button class="btn sun" data-show>ŞİMDİ DENEYİN</button></section>` : ''}
+      <h3>${w.n ? `Bu hafta ${w.n} gün çalıştı` : 'Bu hafta henüz çalışmadı'}</h3><p class="sub">${w.l ? `Toplam ${w.l} ders. ` : ''}${p.l ? `Geçen hafta ${p.n} gün, ${p.l} ders yaptı.` : before ? 'Geçen hafta çalışmadı.' : ''}</p>
       <div class="gun" role="img" aria-label="${w.days.map((x, i) => `${G[i]}: ${x.l || 0} ders`).join(', ')}" style="--n:${top}">${w.days.map((x, i) => `<div class="${x.o ? x.o > 0 ? 'gelecek' : '' : 'bugun'}"><span class="kut">${x.l ? '<i></i>'.repeat(Math.min(x.l, 5)) + (x.l > 5 ? `<b>${x.l}</b>` : '') : '<i class="bos"></i>'}</span><small>${x.o ? G[i] : 'Bugün'}</small></div>`).join('')}</div><p class="sub kck">Her kutu bir ders, tekrar ya da hikâye.</p>
       <div class="satirlar">${row('Çalışma süresi', Report.time(w.secs))}${row('İngilizce konuşma', w.say ? `${w.say} kez` : '–')}${row('İlk denemede doğru', w.ok + w.no ? `%${Math.round(w.ok / (w.ok + w.no) * 100)}` : '–')}</div>${w.part ? '<p class="sub kck">Süre günlere göre yeni sayılıyor, bu hafta eksik görünebilir.</p>' : ''}
       <section class="ev"><h3>Bugün evde birlikte</h3>${tip ? `<p>${esc(tip[1])}</p>${tip[2].map(en => `<div class="soz">${heard(en)}<span><b lang="en">${esc(en)}</b><small>${esc(lineTr(en))}</small></span></div>`).join('')}` : '<p>İlk ders bitince burada birlikte yapabileceğiniz kısa bir öneri çıkacak.</p>'}</section>
       <h3>Şu an nerede?</h3>${cur ? `<div class="yer hue-${cur.u.hue}">${art(WORDS[(cur.l || cur.u.lessons.at(-1)).words[0]].img)}<div><b>${cur.u.id[1]}. tema: ${esc(cur.u.tr)}</b><small>Sırada: ${esc(cur.k === 'lesson' ? cur.l.tr : { chest: 'Hediye sandığı', story: 'Hikâye, ' + cur.u.story.tr, exam: 'Bölüm sonu' }[cur.k])}</small><div class="bar"><i style="width:${nodes.filter(isDone).length / nodes.length * 100}%"></i></div></div></div>` : '<p>Bütün temaları bitirdi. Tekrar sekmesiyle pekiştirebilir.</p>'}`;
   },
   words() {
-    const r = Report.words(), S = Report.lines(), n = r.good.length + r.mid.length + r.hard.length, K = [['good', 'İyi biliyor'], ['mid', 'Pekişiyor'], ['hard', 'Zorlanıyor']]; if (!n) return '<h2>Henüz kelime yok</h2><p class="sub">İlk ders bitince öğrendiği kelimeler burada görünür.</p>';
+    const Y = Report.can(), r = Report.words(), S = Report.lines(), n = r.good.length + r.mid.length + r.hard.length, K = [['good', 'İyi biliyor'], ['mid', 'Pekişiyor'], ['hard', 'Zorlanıyor']]; if (!n) return '<h2>Henüz kelime yok</h2><p class="sub">İlk ders bitince öğrendiği kelimeler burada görünür.</p>';
     return `<h2>${n} kelimeyle tanıştı</h2><div class="uc" aria-hidden="true">${K.map(([k]) => r[k].length ? `<i class="k-${k}" style="flex:${r[k].length}"></i>` : '').join('')}</div><div class="lej">${K.map(([k, t]) => `<span class="k-${k}">${t} <b>${r[k].length}</b></span>`).join('')}</div>
       <p class="sub kck">Yeni kelimelerde “İyi biliyor” için en az iki farklı günde doğru cevap ve sonraki bir günde ipucusuz ilk seçim gerekir.</p>
+      ${Y.length ? `<h3>Artık şunları yapabiliyor</h3>${Y.map((x, i) => `<div class="yap hue-${x.hue}" ${i > 3 ? 'hidden' : ''}>${art(x.img)}<span>${esc(x.t[0].toLocaleUpperCase('tr') + x.t.slice(1))}</span><em class="${x.sure ? 'ok' : ''}">${x.sure ? 'Kalıcı' : 'Yeni'}</em></div>`).join('')}${Y.length > 4 ? `<button class="link" data-all>Hepsini göster (${Y.length})</button>` : ''}<p class="sub kck">“Kalıcı”: dersin kelimelerinin çoğunu başka bir günde de hatırladı.</p>` : ''}
       <h3>En çok zorlandığı kelimeler</h3>${r.hard.length ? r.hard.slice(0, 6).map(w => { const y = Report.why(w); return `<div class="zor">${art(WORDS[w].img)}<div><b lang="en">${esc(w)}</b> <em>${esc(WORDS[w].tr)}</em>${y ? `<p>${y}</p>` : ''}</div>${heard(w)}</div>`; }).join('') : '<p class="sub">Şu an zorlandığı bir kelime görünmüyor.</p>'}
       <h3>Zorlandığı cümleler</h3>${S.length ? S.slice(0, 4).map(en => `<div class="zor c"><div><b lang="en">${esc(en)}</b><br><em>${esc(lineTr(en))}</em><p>${Report.whyLine(en)}</p></div>${heard(en)}</div>`).join('') : `<p class="sub">${Object.keys(D.sen).length ? 'Şu an zorlandığı bir cümle görünmüyor.' : 'Cümleler yeni sayılmaya başladı, birkaç ders sonra burada görünür.'}</p>`}
       ${n > 3 && (r.hard.length || S.length) ? '<button class="btn go" data-work>BUNLARLA 5 DAKİKA ÇALIŞ</button>' : ''}`;
@@ -100,12 +143,14 @@ const VIEW = {
   set() {
     return `<h3>Günde kaç yeni ders?</h3><div class="seg" role="group" aria-label="Günde kaç yeni ders">${[[2, '2'], [3, '3'], [5, '5'], [0, 'Sınırsız']].map(([k, t]) => `<button data-day="${k}" aria-pressed="${D.set.daily === k}" aria-selected="${D.set.daily === k}">${t}</button>`).join('')}</div><p class="sub kck">Sınır dolunca Panda tekrar oynamayı önerir. Bitirilen dersler her zaman açıktır.</p>
       <h3>Oyun</h3><div class="setrow">${setSound()}${setRow('speak', 'Konuşma alıştırmaları', 'Mikrofon gerekir')}${setRow('unlock', 'Bütün dersleri aç', 'Okulda işlenen konuya atlamak için')}</div><div class="mikdene"><button class="btn" data-mik>${ICON.mic} MİKROFONU DENE</button><p class="sub kck" aria-live="polite">Dokun, “Hello” de. Duyup duymadığını burada gör.</p></div><h3>Görünüm</h3>${setTheme()}
+      <h3>İnternetsiz kullanım</h3><div class="indir" aria-live="polite"><p>Bakılıyor…</p></div>
+      <h3>İlerlemeyi koruma</h3><p class="sub">İlerleme yalnızca bu cihazda durur. Cihaz değişince ya da tarayıcı verileri silinince kaybolur. Ara sıra yedek alın. <span class="sonyedek">${lastBackup()}</span></p><div class="ikili"><button class="btn ak" data-yedek>YEDEK AL</button><button class="btn ak" data-yukle>YEDEKTEN YÜKLE</button></div>${Evde.ask ? '<button class="btn" data-ekle>ANA EKRANA EKLE</button>' : ''}
       <h3>MEB 2. sınıf temaları</h3>${UNITS.map(u => { const n = NODES.get(u), y = Math.floor(n.filter(isDone).length / n.length * 100); return `<div class="tema hue-${u.hue}"><span>${esc(u.tr)}</span><div class="bar"><i style="width:${y}%"></i></div><em>%${y}</em></div>`; }).join('')}
       <p class="fine">Bilgiler yalnızca bu cihazda durur, hiçbir yere gönderilmez. Telefon ve tablet ayrı ayrı sayar. Konuşmayı Panda’nın kulağı cihazın içinde dinler, çocuğunuzun sesi hiçbir yere gönderilmez. Bunun için bir kez 32 MB indirilir. İndirme bitene kadar konuşma soruları bekler ya da geçilir.</p><button class="link coral-t" data-reset>İlerlemeyi sıfırla</button>`;
   },
 };
 addEventListener('click', e => { const b = e.target.closest('[data-mik]'); if (b) tryMic(b); });
-const SURUM = 'v19'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
+const SURUM = 'v20'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
 /** Veli mikrofonu dener; sorun olursa alttaki küçük satır nedenini gösterir (cihazdan dışarı çıkmaz) */
 async function tryMic(b) {
   const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;
@@ -119,5 +164,5 @@ async function tryMic(b) {
 function hardLesson() {
   const ws = Report.words().hard.slice(0, 8), ls = new Set(); for (const w of Store.due()) { if (ws.length > 5) break; if (!ws.includes(w)) ws.push(w); } ws.forEach(w => ls.add(WORDS[w].lesson));
   let ss = Report.lines().slice(0, 5).map(e => LINES.get(e)); if (!ss.length) ss = UNITS.flatMap(u => u.lessons.filter(l => ls.has(l.id) && D.done[l.id]).flatMap(l => l.sentences.map(s => [s, u]))); [...new Set([...ws.map(w => WORDS[w].unit), ...ss.map(x => x[1].id)])].forEach(Sound.preload);
-  new Lesson({ steps: Make.mixed(ws, ss, 10, ['listen', 'build', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak']), reward: 10, onEnd: ended });
+  new Lesson({ steps: Make.mixed(ws, ss, 10, ['listen', 'build', 'name', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak']), reward: 10, onEnd: ended });
 }

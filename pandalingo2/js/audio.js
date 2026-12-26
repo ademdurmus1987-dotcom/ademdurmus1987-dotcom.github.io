@@ -17,7 +17,8 @@ const Sound = (() => {
   let sfxJob = null, sfxAt = 0; // yüklenemezse sonraki dokunuşta yeniden dener
   function loadSfx() { if (sfxJob || Date.now() - sfxAt < 3000) return; sfxAt = Date.now(); sfxJob = loadSfxNow().then(ok => { if (!ok) sfxJob = null; }); }
   async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
-  const bin = p => packs[p] ||= fetch(`audio/${p}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
+  // Paketin sürümü adresine yazılır: dizin ile paket hep aynı sürümden gelir (tools/pack-hash.js)
+  const bin = p => packs[p] ||= ready().catch(() => ({})).then(ix => fetch(`audio/${p}.bin${ix['#']?.[`audio/${p}.bin`] ? '?' + ix['#'][`audio/${p}.bin`][0] : ''}`)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
   let keys = null; const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).then(ix => { keys = new Set(Object.values(ix).flatMap(p => Object.keys(p))); return ix; }).catch(e => { index = null; throw e; });
   /** Panda bu Türkçe sözü kaydetmiş mi? Kaydı olmayan yazının yanına hoparlör konmaz */
   const has = t => !!t && (!keys || keys.has(clipKey('panda', 'tr', t, 0)));
@@ -33,8 +34,9 @@ const Sound = (() => {
   /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
     stop(); if (!ctx) return; let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
-    let buf = null; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))) || (who !== 'panda' && await buffer(clipKey('panda', lang, text, 0))); } catch (_) {}
+    let buf = null, lost = false; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))) || (who !== 'panda' && await buffer(clipKey('panda', lang, text, 0))); } catch (_) { lost = true; }
     if (voice !== v) return;
+    if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
     if (!buf) { // kayıt yoksa cihazın sesi; Türkçe yönergeyi robot sesle okumaktansa susar, yazısı zaten ekranda
       if (lang === 'tr' || !('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
       const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
@@ -45,7 +47,7 @@ const Sound = (() => {
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
-  return { boot, sfx, say, stop, preload, voiceOf, has, get ctx() { return ctx; }, get talking() { return !!voice; } };
+  return { boot, sfx, say, stop, preload, voiceOf, has, index: ready, get ctx() { return ctx; }, get talking() { return !!voice; } };
 })();
 const sfx = Sound.sfx;
 

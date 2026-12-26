@@ -3,7 +3,7 @@ python3 tools/trim-voices.py [dene]   (dene: yalnızca sayar)   level-voices.py'
 import json, os, subprocess, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
-OUT = os.path.dirname(os.path.abspath(__file__)) + '/../audio'; ix = json.load(open(OUT + '/index.json')); B = {p: open(f'{OUT}/{p}.bin', 'rb').read() for p in ix}
+OUT = os.path.dirname(os.path.abspath(__file__)) + '/../audio'; ix = json.load(open(OUT + '/index.json')); ix.pop('#', None); B = {p: open(f'{OUT}/{p}.bin', 'rb').read() for p in ix}
 RATE = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]; F = 1152 / 44100
 def frames(b):
     o, r = 0, []
