@@ -37,6 +37,12 @@ const MathSchool = (() => {
     if(!line) return;
     return Sound.say('panda','tr',line,{rig});
   }
+  // Haritadaki öneri ile matematik kartının gösterdiği başlık aynı kalır.
+  function focus(d=D.math){
+    const all=catalog(), last=lookup(d?.last), rec=d?.records||{};
+    return (last && d.runs[last.code] && last) ||
+      all.find(m=>rec[m.code]?.due<=Store.day()) || all.find(m=>!rec[m.code]) || last || all[0];
+  }
   function map(){window.MathMap();}
   // Yeni örneği iki görev sonra araya al, sonra kapanışa bir yeni örnek ekle.
   // Kuyruk yalnızca kalıcı adım kimliği ve sayısal tohum içerir.
@@ -58,6 +64,19 @@ const MathSchool = (() => {
     steps.splice(0,steps.length,...sequence(code,r));
   }
   const blank = i => ({i, attempts:0, helped:false, state:{}, value:null, correct:false});
+  function validRun(code,r){
+    if(!lookup(code)||!Number.isSafeInteger(r?.seed)||r.seed<0||!Array.isArray(r.answers)||
+       !Number.isInteger(r.step?.i)||r.step.i<0||!r.step.state||typeof r.step.state!=='object')return false;
+    const base=lessons(code,r.seed);
+    if(r.extra && (!Array.isArray(r.extra)||r.extra.length!==2||r.extra.some((x,i)=>
+        !x||x.seed!==r.seed+1||!base.some(a=>a.id===x.id)||!Number.isInteger(x.at)||x.at<1||x.at>base.length+i||
+        x.key!==x.id+(i?'-final':'-retry')))) return false;
+    const steps=sequence(code,r);
+    if(r.step.i>steps.length || r.step.practice && (!r.hold||r.hold.i!==r.step.i||!base.some(x=>x.id===r.step.alt)))return false;
+    // Yalnızca tamamlanmış bir soru dizisi kapanış ekranına gidebilir.
+    if(r.step.correct && !r.step.practice && !steps[r.step.i]?.check(r.step.value).ok)return false;
+    return steps.slice(0,r.step.i+Number(!!r.step.correct&&!r.step.practice)).every(s=>r.answers.some(x=>x?.id===s.id && s.check(x.answer).ok));
+  }
   function start(code,at){
     const d=data(), meta=lookup(code); if(!meta)return map();
     if(!d.records[code] && typeof full==='function' && full()){
@@ -68,7 +87,10 @@ const MathSchool = (() => {
     const steps=sequence(code,r); d.last=code;
     if(Number.isInteger(at)&&steps[at])r.step=blank(at);
     let i=r.step.i; if(!r.step.practice && r.step.id && steps[i]?.id!==r.step.id){i=steps.findIndex(x=>x.id===r.step.id);r.step=blank(Math.max(0,i));}
-    if(!steps[r.step.i])return finish(meta,r);
+    if(!steps[r.step.i]){
+      if(validRun(code,r))return finish(meta,r);
+      r.step=blank(0);r.answers=[];r.combo=0;
+    }
     play(meta,steps,r);
   }
   function play(meta,steps,r){
@@ -108,7 +130,7 @@ const MathSchool = (() => {
       if(step.correct)return;
       step.helped=true;step.level=n;
       response.help?.(n); const msg=(n>1?s.demo:s.hint)||s.hint||s.prompt; message(msg,'help');
-      speak(msg,'Şimdi birlikte bakalım. Renkleri izle.'); save();
+      speak(msg,'Olsun, birlikte öğreniyoruz!'); save();
     }
     function menu(){
       Sound.stop();
@@ -149,15 +171,18 @@ const MathSchool = (() => {
       const result=s.check(step.value);
       if(!result.ok){
         step.attempts++;if(s.id!=='pik-ilk')schedule(meta.code,r,s,steps);r.combo=0;updateBar();rig.play('think',1.35); sfx('wrong',1,.55);Haptic('bad');
-        const msg=(step.attempts>1?s.demo:result.hint)||s.hint||'Bir daha deneyelim mi?';
-        step.message=msg; response.wrong?.(step.value,step.attempts);
+        const msg=step.attempts>=3?'İstersen mola ver ya da benzer bir soruyu birlikte çözelim.':(step.attempts>1?s.demo:result.hint)||s.hint||'Bir daha deneyelim mi?';
+        step.message=msg; step.errors ||= [];
+        step.errors.push({value:step.value, hint:result.hint||s.hint});
+        if(step.errors.length>3)step.errors.shift();
+        response.wrong?.(step.value,step.attempts);
         if(step.attempts>1) {response.help?.(2);step.helped=true;}
-        message(msg,'help'); speak(msg,step.attempts>1?'Şimdi birlikte bakalım. Renkleri izle.':'Neredeyse oldu!');
+        message(msg,'help'); speak(msg,step.attempts>1?'Olsun, birlikte öğreniyoruz!':'Neredeyse oldu!');
         if(step.attempts>=3)help.textContent='Mola';
       } else {
         step.correct=true;step.message=result.success||s.success;
         const independent=!step.attempts&&!step.helped&&!step.deferred;
-        r.answers.push({id:s.id,rep:s.rep,transfer:!!s.transfer,test:!step.practice&&s.assessed!==false,independent,attempts:step.attempts,help:step.helped,deferred:!!step.deferred,answer:step.value,detail:step.message});
+        r.answers.push({id:s.id,rep:s.rep,transfer:!!s.transfer,test:!step.practice&&s.assessed!==false,independent,attempts:step.attempts,help:step.helped,deferred:!!step.deferred,errors:step.errors||[],answer:step.value,detail:step.message});
         r.combo=independent?r.combo+1:0;response.correct?.(step.value);
         done();rig.play('thumbs',1.35);sfx('correct',1,.68);Haptic('ok');
         if(!calm.matches)FX.burst(...center($('.mx-track',el)),10,{v:100,s:4});
@@ -166,26 +191,37 @@ const MathSchool = (() => {
       save();
     }
     let blocked=0;btn.onclick=check;
-    if(step.correct)done();
-    else if(step.message){message(step.message,'help');}
+    if(step.correct){response.correct?.(step.value);done();}
+    else if(step.deferred && !step.message){showHelp(1);}
+    else if(step.message){message(step.message,'help');if(step.attempts>=3)help.textContent='Mola';}
     else if(step.level)showHelp(step.level);
     else speak(s.prompt,step.i===0?'Şimdi sıra sende.':null);
     save();
   }
+  const rule=Object.freeze({min:5,correct:4,reps:2});
   function finish(meta,r){
-    const d=data(),old=d.records[meta.code],a=r.answers.filter(x=>x.test),good=a.filter(x=>x.independent);
-    const meets=good.length>=4 && a.length>=5 && good.length/a.length>=.8 && new Set(good.map(x=>x.rep)).size>=2 && good.some(x=>x.transfer);
+    const d=data();
+    if(!validRun(meta.code,r)){
+      r.step=blank(0);r.answers=[];r.combo=0;delete r.extra;delete r.hold;
+      Store.save();map();toast('Kayıt tamamlanmadı. Etkinliği yeniden deneyelim.');return;
+    }
+    const old=d.records[meta.code],a=r.answers.filter(x=>x.test),good=a.filter(x=>x.independent);
+    const meets=good.length>=rule.correct && a.length>=rule.min && good.length/a.length>=rule.correct/rule.min && new Set(good.map(x=>x.rep)).size>=rule.reps && good.some(x=>x.transfer);
     const day=Store.day(), learned=old?.learned||!!(meets&&old?.passed&&old.passed<day&&r.seed>0);
     const plan=(!meets||!old?.plan)?[1,3,7].map(n=>Store.day(n)):old.plan.filter(t=>t>day);
     const rec=d.records[meta.code]={count:r.seed+1, day, independent:good.length,total:a.length, learned, passed:old?.passed||(meets?day:null),plan,due:plan[0]||Store.day(14),answers:r.answers};
     if(!old){D.bamboo+=15; const t=Store.today(); t.mathN=(t.mathN||0)+1;}
     delete d.runs[meta.code];Store.save();
+    const transfer=a.filter(x=>x.transfer).at(-1)||good.at(-1)||a.at(-1);
+    const visual=meta.code===camp?'<div class="mx-example">'+MathCampProof(transfer?.answer)+'</div>':
+      meta.code===picnic&&Array.isArray(transfer?.answer)&&transfer.id==='pik-donus'?'<b class="mx-sum">'+transfer.answer[0]+' × '+transfer.answer[1]+' = '+transfer.answer[2]+'</b>':'';
     const el=draw(`<div class="mx-end"><div class="mx-panda"></div><h1>Bugün neler yaptım?</h1>
-      <h2>${esc(meta.name)}</h2><p>${esc(good.at(-1)?.detail||a.at(-1)?.detail||'Birlikte çalıştık.')}</p>
+      <h2>${esc(meta.name)}</h2>${visual}<p>${esc(transfer?.detail||'Birlikte çalıştık.')}</p>
       <div class="mx-reward">${old?'Tekrar tamamlandı':ICON.bamboo+' +15 bambu'}</div>
       <p><b>Evde dene</b><br>${esc(meta.home)}</p><button class="btn go" data-map>Haritaya dön</button></div>`);
+    el.querySelectorAll('.mx-example canvas').forEach(c=>MathCampPaint(c));
     rig.play('cheer',2);sfx('fanfare',1,.5);Haptic('win');speak('','Ders bitti! Seninle gurur duyuyorum!');
     $('[data-map]',el).onclick=map;
   }
-  return {start,close,draw,map,data,lookup,lessons,catalog,speak};
+  return {start,close,draw,map,data,lookup,lessons,catalog,speak,focus,validRun};
 })();

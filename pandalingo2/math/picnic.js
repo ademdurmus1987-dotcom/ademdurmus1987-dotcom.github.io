@@ -99,7 +99,7 @@
         d.firstElementChild.textContent=i<=k?value(i):'·';
         if(i<n) arcs[i].classList.toggle('arrived',i<k);
       });
-      if (!first && k!==last && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!first && k!==last && !calm.matches) {
         mark.getAnimations().forEach(a=>a.cancel());
         mark.animate([{left:(100*last/n)+'%',bottom:'0%'},{bottom:'80%',offset:.5},{left:(100*k/n)+'%',bottom:'0%'}],{duration:260,easing:'ease-out'});
       }
@@ -165,7 +165,7 @@
         set([...s.order,i]);api.say(String(s.order.length*m.size));
       }else{
         const tag=cell.querySelector('b');
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) tag.animate([{scale:1},{scale:1.25},{scale:1}],{duration:220});
+        if (!calm.matches) tag.animate([{scale:1},{scale:1.25},{scale:1}],{duration:220});
         api.say(String(m.size));
       }
     });
@@ -275,6 +275,7 @@
         
         const compact=()=>{
           const row=el.querySelector('.pik-sum');
+          if(row.querySelector('.pik-short'))return;
           row.innerHTML+=`<span class="pik-short">= <b>${m.count} × ${m.size}</b></span>`;
           row.classList.add('pik-reveal');
           api.state.reveal=true;
@@ -391,7 +392,7 @@
         function show(init=false){
           const n=left(), placed=[];
           const tray=el.querySelector('.pik-stock svg');
-          if(!init&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          if(!init&&!calm.matches){
             add.forEach((b,i)=>{
               if(Number(b.querySelector('b').textContent)<s.parts[i]){
                 const fruit=tray.querySelectorAll('use')[n+placed.length];
@@ -475,16 +476,16 @@
 
   function modelStep(m,seed) {
     const formula=(count,size)=>Array(count).fill(size).join(' + ');
-    const solution=formula(m.count,m.size), tally=m.count+' + '+m.size;
+    const solution=formula(m.count,m.size), tally=m.count===m.size ? formula(m.count,m.size+1) : m.count+' + '+m.size;
     const missing=formula(m.count-1,m.size);
     const options=[[tally,solution,missing],[solution,missing,tally],[missing,tally,solution]][seed%3];
     return {
       id:'pik-neden',title:'Nereden anladın?',prompt:'Her tabak için bir sayı seçsek, toplamı nasıl yazarız?',
-      rep:'toplama',assessed:true,transfer:true,solution,
+      rep:'toplama',assessed:true,transfer:true,solution,choices:options,
       hint:'Bir tabakta kaç tane var? Her tabak için aynı sayıyı yaz.',
       demo:'Her tabağa bir sayı koydum. Soldan sağa bu sayıları topla.',
       success:`Her tabak için bir ${m.size} yazdın. Toplam ${m.total} mandalina var.`,
-      check:v=>({ok:v===solution,hint:v===tally?`${number[m.count]}, tabak sayısı. Her tabağın meyvelerini ayrı ayrı toplayalım.`:'Bir tabak daha var. Her tabağa bir sayı düşüyor mu?'}),
+      check:v=>({ok:v===solution,hint:v===tally && m.count===m.size?'Bir tabağı yeniden say. Her tabakta aynı sayıda meyve olmalı.':v===tally?`${number[m.count]}, tabak sayısı. Her tabağın meyvelerini ayrı ayrı toplayalım.`:'Bir tabak daha var. Her tabağa bir sayı düşüyor mu?'}),
       mount(api){
         const s=api.state;
         const el=element(api,'pik-model',groups(m)+`<div class="pik-answers">${options.map((v,i)=>button(i,v,v)).join('')}</div>`);

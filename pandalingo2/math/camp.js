@@ -45,7 +45,7 @@
   const stills=new Map();
   function draw(canvas, id, yaw, pitch, moving = false) {
     const [,shape,color,skin,scale=1] = toys[id];
-    const side = moving ? 116 : clamp(Math.ceil(Math.min(canvas.clientWidth||110,canvas.clientHeight||110)*1.9),160,300);
+    const side = moving ? clamp(Math.round(canvas.clientWidth*.84),128,208) : clamp(Math.ceil(Math.min(canvas.clientWidth||110,canvas.clientHeight||110)*1.9),160,430);
     if (canvas.width !== side) canvas.width = canvas.height = side;
     const ctx=canvas.getContext('2d'), cacheKey=id+'-'+side;
     const cacheable=!moving&&yaw===(toys[id][5]??.57)&&pitch===(toys[id][6]??-.35);
@@ -251,7 +251,7 @@
   function board(api, step) {
     const {root,state,save,select,after,tick:tap} = api;
     const {ref,items,solution,basket:sort,example} = step;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = calm.matches;
     const multi=Array.isArray(solution), first=step.id==='bag';
     let selected=api.value ?? (multi?[]:null), picked=sort ? state.picked : null, done=false;
     const scene = sort ?
@@ -439,6 +439,11 @@
       correct(){done=true; refresh(); el.classList.add('cmp-solved');}
     };
   }
+  window.MathCampProof=value=>(Array.isArray(value)?value:[value]).filter(id=>Object.hasOwn(toys,id)).map(toy).join('');
+  window.MathCampPaint=canvas=>{
+    const id=canvas.parentElement.dataset.campToy, [, , , , , y=.57,p=-.35]=toys[id];
+    draw(canvas,id,y,p);
+  };
   function make(spec) {
     const step={rep:'nesneden-modele',assessed:true,transfer:false,items:[],...spec};
     const {solution}=step;

@@ -19,7 +19,7 @@ window.Subjects = (()=>{
   function home(){
     route('home');
     const n=ALL.find(x=>x.id===D.lastEnglish)||currentNode()||ALL.at(-1),
-      m=MathSchool.lookup(D.math?.last)||MathSchool.catalog()[0];
+      m=MathSchool.focus();
     const card=(kind,title,topic,progress)=>`<button data-subject="${kind}">${icon(kind==='math')}<span><b>${title}</b>
       <small>${esc(topic)}</small></span><strong>${progress?'Devam et':'Başla'}<svg viewBox="0 0 22 22"><path d="M5 11h12 M12 5l6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></strong></button>`;
     const el=MathSchool.draw(`<div class="choose">
@@ -56,9 +56,11 @@ const MathParent = (() => {
       <div data-plan></div></div>
       ${all.filter(x=>rec[x.code]||active[x.code]).map(m=>{
         const r=rec[m.code],run=active[m.code], a=run?.answers||r?.answers||[], mistakes=a.filter(x=>x.attempts),help=a.filter(x=>x.help||x.deferred), first=a.filter(x=>x.test&&x.independent);
+        const repeated=run?.step?.attempts>1?run.step:mistakes.filter(x=>x.attempts>1).at(-1), error=repeated?.errors?.[0]?.hint;
         const label=run?'Devam ediyor':r.learned?'Başka gün de başardı':r.passed?'Pekiştiriyor':'Birlikte çalışalım';
         return `<article class="mx-summary"><b>${m.name} · ${label}</b><p>İlk denemede yardımsız ${first.length} / ${a.filter(x=>x.test).length}. Düzelttiği adım ${mistakes.length}. Destek veya erteleme ${help.length}.</p>
-          ${mistakes.length?'<p>Tekrar bakılacak konu · '+esc(mistakes.map(x=>x.rep).filter((x,i,l)=>l.indexOf(x)===i).join(', '))+'</p>':''}
+          ${mistakes.length?'<p>Tekrar bakılacak konu · '+esc(mistakes.map(x=>x.rep.replaceAll('-',' ')).filter((x,i,l)=>l.indexOf(x)===i).join(', '))+'</p>':''}
+          ${error?'<p>Birden fazla denedi. Birlikte bakın · '+esc(error)+'</p>':''}
           ${run?'<p>Şu anda '+(run.step.i+1)+'. adımda. '+(run.step.deferred?'Daha sonra denemek istedi.':run.step.attempts?'İpucuyla çalışıyor.':'')+'</p>':''}
           <p><b>Evde</b> · ${esc(m.home)}</p>
           <button class="btn" data-school="${m.code}">Etkinliğe git</button></article>`;
@@ -103,7 +105,7 @@ const MathParent = (() => {
         if(a.math){
           if(!valid(a.math.runs)||!valid(a.math.records))throw Error();
           for(const [code,r] of Object.entries(a.math.runs)){
-            if(!MathSchool.lookup(code)||!Number.isInteger(r?.step?.i)||r.step.i<0||!valid(r.step.state)||!Array.isArray(r.answers)||r.step.i>MathSchool.lessons(code).length+2)throw Error();
+            if(!MathSchool.validRun(code,r))throw Error();
           }
           for(const [code,r] of Object.entries(a.math.records))if(!MathSchool.lookup(code)||!Array.isArray(r.answers))throw Error();
         }

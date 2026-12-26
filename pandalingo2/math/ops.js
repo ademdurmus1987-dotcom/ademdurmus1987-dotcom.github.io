@@ -26,7 +26,7 @@
     api.root.innerHTML=`<div class="op"><div class="op-body op-${kind}">${html}</div></div>`;
     return api.root.querySelector('.op-body');
   }
-  const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const motion=()=>!calm.matches;
   const by=(el,id)=>el.querySelector('[data-op="'+id+'"]');
   const star=`<svg viewBox="0 0 64 64" aria-hidden="true">
     <path d="M28 7Q32 0 36 7L43 19L57 21Q65 22 59 29L49 39L51 54Q52 63 44 58L32 52L19 58Q10 62 13 53L15 39L5 29Q-1 22 7 21L21 19Z" fill="#ffab1f" stroke="#a04b14" stroke-width="3.2" stroke-linejoin="round"/>
@@ -62,7 +62,7 @@
     const q=remove?calc(32,'−',8):calc(28,'+',7), saved=remove?2:8;
     return {
       id:remove?'op1-boz':'op1-elde',title:remove?'Bir onluğu açalım':'Onluk yapalım',
-      prompt:remove?'32 bambudan 8 tanesini verelim. İki birlik yetmedi. Önce bir onluk aç.':'28 bambu vardı. 7 daha geldi. On birliği tek bağ yapalım.',
+      prompt:remove?'32 bambudan 8 tanesini verelim. İki birlik yetmedi. Önce bir onluk aç.':'28 bambu vardı. 7 daha geldi. 10 çubuğu tek bağ yapalım.',
       hint:remove?'Bir bağda 10 bambu var. İpi çözünce hepsi birlik olur.':'8 birliğin yanına 2 tane daha gelirse tam bir onluk olur.',
       demo:remove?'3 onluk yerine 2 onluk ve 10 birlik kullanalım. 2 birliğimiz daha vardı.':'8 ile 7, 15 eder. 10 tanesini bağla. Kalanlar birlik olacak.',
       success:remove?'Bir onluk açtın. 12 birlikten 8 çıkınca 4 birlik kaldı.':'15 birliğin 10 tanesini bağladın. Şimdi 3 onluk ve 5 birlik var.',

@@ -33,10 +33,7 @@
       ${Array.from({length:90},(_,i)=>`<path fill="none" stroke="#5f9e45" stroke-width="4" stroke-linecap="round" opacity=".42" d="M${(i*91)%799} ${192+i*19%824}l4 6m6 0l5 -8"/>`).join('')}</g></svg>`;
   }
   window.MathMap=(wi)=>{
-    const d=MathSchool.data(), rec=d.records, last=MathSchool.lookup(d.last);
-    const due=all.find(m=>rec[m.code]&&rec[m.code].due<=Store.day());
-    const next=all.find(m=>!rec[m.code])||last||all[0];
-    const focus=d.runs[d.last]?last:due||next;
+    const d=MathSchool.data(), rec=d.records, focus=MathSchool.focus(d);
     wi=wi??focus.wi;const items=all.filter(m=>m.wi===wi),[name,main,edge]=worlds[wi];
     const night=document.documentElement.dataset.theme==='dark', answer=rec['MAT.2.3.2']?.answers.find(a=>a.id==='kamp-evim')?.answer;
     const xs=[34,51,65,52,35,49], route=items.map((m,i)=>[xs[i],65+i*126]);
