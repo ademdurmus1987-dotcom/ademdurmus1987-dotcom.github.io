@@ -235,7 +235,7 @@ const UNITS = [
   L('Paws and Tails', 'Pati ve kuyruk', [
     w('tail', 'kuyruk', 'neighbors7'), w('paw', 'pati', 'neighbors10'), w('beak', 'gaga', '@beak'), w('whiskers', 'hayvan bıyığı', 'neighbors8')],
     [['The cat has a long tail.', 'Kedinin uzun bir kuyruğu var.', 'neighbors7'], ['The bird has a yellow beak.', 'Kuşun sarı bir gagası var.', '@beak']]),
-  L('In and On', 'İçinde, üstünde', [w('on the bed', 'yatağın üstünde', 'home10'), w('in the bowl', 'kâsenin içinde', 'home11'), w('on the tree', 'ağacın üstünde', 'home12'), w('in the bag', 'çantanın içinde', 'home14')],
+  L('In and On', 'İçinde, üstünde', [w('on the bed', 'yatağın üstünde', 'home10'), w('in the bowl', 'kâsenin içinde', 'home11'), w('in the tree', 'ağaçta', 'home12'), w('in the bag', 'çantanın içinde', 'home14')],
     [['The cat is on the bed.', 'Kedi yatağın üstünde.', 'home10'], ['The fish is in the bowl.', 'Balık kâsenin içinde.', 'home11'], ['The ball is on the table.', 'Top masanın üstünde.', 'home13'], ['The book is in the bag.', 'Kitap çantanın içinde.', 'home14']],
     [['Where is the cat?', 'Kedi nerede?', 'The cat is on the bed.', 'Kedi yatağın üstünde.', 'The sofa is purple.', 'I am in the kitchen.']]),
   L('At the Door', 'Kapıda ve odada', [

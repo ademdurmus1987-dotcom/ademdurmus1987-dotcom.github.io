@@ -198,8 +198,8 @@ const Make = {
 
 /* ---------- Oynatıcı ---------- */
 const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur', name: 'Bu resmin İngilizcesi hangisi?', pop: 'Dinle, doğru balona dokun', move: 'Dinle ve yap!' };
-/** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş). YAKIN: yeni sözün kaydı üretilene kadar aynı işi gören eldeki kayıt */
-const YAKIN = { yesno: 'Resim ile cümle aynı mı?', move: 'dinle' }, TALK = k => [k === 'pop' ? PLAY.catch : SAY[k], YAKIN[k]].find(t => t && Sound.has(t)) || '';
+/** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş) */
+const TALK = k => { const t = k === 'pop' ? PLAY.catch : SAY[k]; return Sound.has(t) ? t : ''; };
 /** Anlamı bildiğini gösteren sorular. Başka bir günün ilk denemesi "hatırladı" sayılır */
 const PROBE = new Set(['pick', 'name', 'pop']);
 
@@ -510,9 +510,10 @@ const Step = {
     round(); L.voice = () => { busy = false; say(); };
   },
   move(L, s, box) { // kalk ve yap: söz okunur, çocuk bedeniyle yapar, sonra resmi görünür. Puanı yoktur
-    let k = 0, sc = null; const stage = h('<div class="moves"></div>'); box.append(stage);
+    let k = 0, sc = null; const stage = h('<div class="moves"></div>'), soru = () => h('<div class="mvpic"><i>?</i></div>'); box.append(stage);
+    speaker(L, stage, 'panda', '<span class="txt">Kalk bakalım!</span>', { big: true }); stage.append(soru()); L.rig.play('wave', 2.4); // yönerge okunurken ekran boş kalmasın
     const run = async () => {
-      const [en, tr, img, act] = s.go[k], who = WORDS[en] ? 'panda' : speakerOf(en), live = () => L.s === s && !L.dead && !L.locked && s.go[k][0] === en; stage.replaceChildren(); sc = speaker(L, stage, who, `<button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${bubbleWords(en)}</span>`, { big: true }); const pic = h(`<div class="mvpic"><i>?</i></div>`); stage.append(pic);
+      const [en, tr, img, act] = s.go[k], who = WORDS[en] ? 'panda' : speakerOf(en), live = () => L.s === s && !L.dead && !L.locked && s.go[k][0] === en; stage.replaceChildren(); sc = speaker(L, stage, who, `<button class="spk" aria-label="Dinle">${ICON.say}</button><span class="txt">${bubbleWords(en)}</span>`, { big: true }); const pic = soru(); stage.append(pic);
       const say = talkBtn(L, sc, who, en); L.setGo('YAPTIM!', false); await Promise.race([say(), wait(2600)]); if (!live()) return; L.rig.play(act, 3); await wait(1300); if (!live()) return;
       pic.replaceChildren(h(`<div>${art(img)}<small>${esc(tr)}</small></div>`)); if (!calm.matches) pic.firstElementChild.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: spring }); sfx('pop');
       L.setGo('YAPTIM!', true, 'sun'); L.onGo = () => { L.onGo = null; sfx('star', 1 + k * .12); Haptic('match'); FX.burst(...center(pic), 14, { k: ['star', 'leaf'], c: ['#ffc93d', '#8be36d', '#fff'] }); Sound.stop(); if (++k < s.go.length) run(); else L.pass(); };

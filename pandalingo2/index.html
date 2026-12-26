@@ -9,19 +9,34 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="PandaLingo">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
+<script>
+/* Zayıf internette bir kod dosyası inemezse yarım ya da boş oyun kalmasın: sayfa en çok üç kez kendini yeniler (inenler tarayıcıda durur), yine olmazsa söyler */
+(() => {
+  let eksik = 0; const kez = v => { try { if (v) sessionStorage.yarim = v; else if (v === 0) sessionStorage.removeItem('yarim'); return +sessionStorage.yarim || 0; } catch (_) { return 3; } };
+  addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' || e.target.rel === 'stylesheet') eksik = 1; }, true);
+  addEventListener('load', () => {
+    const k = kez(), son = k > 2; if (!eksik) return kez(0); kez(son ? 0 : k + 1);
+    document.body.innerHTML = '<div role="alert" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#fff8ec;color:#362d55;font:600 20px/1.4 system-ui,sans-serif"><img src="icons/icon-192.png" alt="" width="96" height="96" style="border-radius:24px"><div>İnternet zayıf.<br>' + (son ? 'Oyun tam inemedi.' : 'Yeniden deniyorum…') + '</div>' + (son ? '<button onclick="location.reload()" style="min-height:56px;padding:0 32px;border:0;border-radius:18px;background:#2ed3a0;color:#0d3a2c;font:inherit">YENİDEN DENE</button>' : '') + '</div>';
+    if (son) addEventListener('online', () => location.reload()); else setTimeout(() => location.reload(), 400 + k * 800);
+  });
+})();
+</script>
 <script>
 /* Yeni sürüm arka planda bütün hâlinde iner (sw.js). Gelince sayfa kendini yeniler; ama yalnızca açılışta çocuk daha bir şeye dokunmadıysa
-   ya da uygulama arka plandayken. Ders, oyun ya da pencere açıkken asla: o zaman bir sonraki açılışta gelir. */
+   ya da uygulama arka plandayken. Ders, oyun ya da pencere açıkken asla: o zaman bir sonraki açılışta gelir.
+   app.css'ten ÖNCE durmalı: tarayıcı onu beklerken yeni sürüm devreye girerse haberi kaçar. */
 if ('serviceWorker' in navigator && isSecureContext) (sw => {
   const t0 = Date.now(); let had = !!sw.controller, fresh = false, last = 0; // had: ilk kurulum güncelleme sayılmaz
   const free = () => !document.querySelector('section.lesson,.sheet,.vp,.kazan,.chestview,.welcome');
   const go = () => { if (fresh && free() && (document.hidden || Date.now() - t0 < 2e4 && !last)) { fresh = false; location.reload(); } };
   addEventListener('pointerdown', () => { last = 1; }, true); document.addEventListener('visibilitychange', go);
   sw.addEventListener('controllerchange', () => { fresh = had; had = true; go(); });
-  sw.register('sw.js').then(r => addEventListener('online', () => r.update().catch(() => {}))).catch(() => {});
 })(navigator.serviceWorker);
+</script>
+<link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script>
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(r => { if (!r) return; addEventListener('online', () => r.update().catch(() => {})); setInterval(() => r.waiting?.postMessage('geç'), 2e3); }).catch(() => {}); // geç: tarayıcının beklettiği yeni sürüm (sw.js)
 </script>
 </head>
 <body>

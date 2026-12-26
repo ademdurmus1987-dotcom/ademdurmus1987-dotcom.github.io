@@ -9,7 +9,9 @@ const Store = (() => {
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
   const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-  const read = raw => { try { const s = JSON.parse(raw); return isObj(s) && s.v === 1 ? s : null; } catch (_) { return null; } };
+  /** v21: “on the tree” sözü “in the tree” oldu. Eski kayıtta ve yedekte geçtiği her yerde yeni adını alır, emek kaybolmaz */
+  const ad = (_, v) => { if (v === 'on the tree') return 'in the tree'; if (isObj(v) && 'on the tree' in v) { v['in the tree'] ??= v['on the tree']; delete v['on the tree']; } return v; };
+  const read = raw => { try { const s = JSON.parse(raw, ad); return isObj(s) && s.v === 1 ? s : null; } catch (_) { return null; } };
   /** Eksik ya da türü bozuk alanlar varsayılanla tamamlanır */
   const fill = s => { const f = FRESH(), o = { ...f, ...s }; if (!('yl' in s)) o.yl = 0; for (const k in f) if (Array.isArray(f[k]) !== Array.isArray(o[k]) || typeof f[k] !== typeof o[k] || o[k] === null) o[k] = f[k]; o.set = { ...f.set, ...o.set }; o.wear = { ...f.wear, ...o.wear };
     // v20: yıldızlar artık günler sonra hatırlamaya bakar. Önceden kazanılmış yıldız geri alınmaz.
@@ -51,7 +53,7 @@ const Store = (() => {
     pack() { const { ears, ton, half, ...x } = d; return JSON.stringify({ oyun: 'pandalingo2', gun: day(), kayit: x }); },
     /** Yedeği yükler. Dosya bu oyunun değilse hiçbir şeye dokunmaz. → true: yüklendi */
     unpack(text) {
-      let o; try { o = JSON.parse(text); } catch (_) { return false; } if (!isObj(o) || o.oyun !== 'pandalingo2' || !isObj(o.kayit) || o.kayit.v !== 1) return false;
+      let o; try { o = JSON.parse(text, ad); } catch (_) { return false; } if (!isObj(o) || o.oyun !== 'pandalingo2' || !isObj(o.kayit) || o.kayit.v !== 1) return false;
       const F = FRESH(), ok = { ...F, dialogs: {} }, clean = x => typeof x === 'string' ? (/[<>&"`]/.test(x) || x.length > 80 ? undefined : x) : typeof x === 'number' ? (Number.isFinite(x) ? x : 0) : typeof x === 'boolean' ? x : Array.isArray(x) ? x.slice(0, 500).map(clean).filter(v => v !== undefined) : isObj(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !/[<>&"`]|__proto__/.test(k)).map(([k, v]) => [k, clean(v)]).filter(e => e[1] !== undefined)) : undefined;
       const x = {}; for (const k in ok) if (k in o.kayit) { const v = clean(o.kayit[k]); if (v !== undefined && typeof v === typeof ok[k]) x[k] = v; } x.v = 1; if (!('yl' in x)) x.yl = 0;
       try { if (seen) { localStorage.setItem(KEY + '-yedek', seen); localStorage.setItem(KEY + '-yedekgun', day()); } } catch (_) {} // yanlış dosya seçildiyse eskisi kenarda dursun
