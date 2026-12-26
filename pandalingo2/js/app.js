@@ -188,6 +188,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || pathDay === Store.day() || $('section.lesson,.sheet,.welcome,.vp,.game')) return;
   if (tab === 'path' || tab === 'again') { pathDay = Store.day(); render(); if (tab === 'path') focusNow(); }
 });
-applyTheme(); render(); requestAnimationFrame(() => focusNow()); if (!D.tips.hi) welcome();
+applyTheme();
+const mt = new URLSearchParams(location.search);
+if(mt.has('mathtest')) {
+ const code=mt.get('mathtest')==='camp'?'MAT.2.3.1':'MAT.2.2.4';
+ MathSchool.start(code,mt.has('step')?Number(mt.get('step')):null);
+} else {render(); requestAnimationFrame(() => focusNow()); if(!D.tips.hi) welcome();}
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.fonts?.ready.then(() => document.documentElement.classList.add('fonts'));

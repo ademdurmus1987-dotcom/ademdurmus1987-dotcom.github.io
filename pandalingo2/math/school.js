@@ -1,0 +1,169 @@
+/* PandaLingo Matematik. Harita ve ders, açık olan tek etkinliği yönetir.
+   Adımlar veri ve çizim sağlar. Burada yanıt, zaman ve puan kaydı tutulur. */
+const MathSchool = (() => {
+  const camp = 'MAT.2.3.1', picnic = 'MAT.2.2.4';
+  const catalog = () => window.MathWorlds || [
+    {code:camp, name:'Kamp Çantası', world:'Kamp Atölyesi', home:'Evde silindire benzeyen iki eşya bul.'},
+    {code:picnic, name:'Piknik Sepetleri', world:'Piknik Vadisi', home:'12 kaşığı 3 tabağa eşit dağıt.'}
+  ];
+  const lessons = (code,seed=0) => code===camp ? window.MathCamp(seed) : code===picnic ? window.MathPicnic(seed) :
+    code.startsWith('MAT.2.1.') ? window.MathNumbers(code,seed) : window.MathExplore(code,seed);
+  const data = () => D.math ||= {version:1, records:{}, runs:{}, seconds:0, last:camp};
+  const lookup = code => catalog().find(x=>x.code===code);
+  const host = () => $('#mx') || $('#app').appendChild(h('<section id="mx" aria-label="Matematik"></section>'));
+  let clean=[], started=null, turn=0, rig, task, input, feedback, activeCode;
+  const onCleanup = f => clean.push(f);
+  function after(fn,ms){const id=setTimeout(fn,ms);onCleanup(()=>clearTimeout(id));}
+  function account() {
+    if(started===null) return;
+    const s=Math.min(1800, Math.max(0,(Store.clock()-started)/1000));
+    started=Store.clock(); data().seconds+=s; const d=Store.today(); d.mathSecs=(d.mathSecs||0)+s; D.secs+=s; d.secs=(d.secs||0)+s;
+  }
+  function close(){
+    turn++; account(); started=null; activeCode=null; Store.save();
+    for(const f of clean.splice(0)) f();
+    Sound.stop(); Mic.stop(true); rig?.destroy(); rig=null;
+    $('#mx')?.remove(); document.body.classList.remove('mx-playing');
+  }
+  for(const ev of ['pagehide','visibilitychange']) (ev==='visibilitychange'?document:window).addEventListener(ev,()=>{
+    if(started!==null){account();Store.save();}
+  });
+  function draw(html){
+    close(); document.body.classList.add('mx-playing'); const el=host(); el.innerHTML=html;
+    const panda=$('.mx-panda',el); if(panda)rig=new Rig(panda,'panda',D.wear);
+    return el;
+  }
+  function speak(text,fallback){
+    if(!D.set.narrate && D.set.narrate!==undefined) return;
+    const number={'2':'iki','3':'üç','5':'beş','10':'on','12':'on iki','15':'on beş','16':'on altı','20':'yirmi'};
+    const line=number[text]||(window.MathClips?.[text]?text:fallback);
+    if(!line) return;
+    return Sound.say('panda','tr',line,{rig});
+  }
+  function map(){
+    if(window.MathMap)return window.MathMap();
+    const el=draw('<div class="mx-end"><div class="mx-panda"></div><h1>Matematik</h1>'+catalog().map(x=>'<button class="btn" data-code="'+x.code+'">'+x.name+'</button>').join('')+'</div>');
+    $$('[data-code]',el).forEach(b=>b.onclick=()=>start(b.dataset.code));
+  }
+  const blank = i => ({i, attempts:0, helped:false, state:{}, value:null, correct:false});
+  function start(code,at){
+    const d=data(), meta=lookup(code); if(!meta)return map();
+    if(!d.runs[code] && !d.records[code] && typeof full==='function' && full()){
+      return sheet('<h2>Bugünlük yeter!</h2><p>Eski etkinliklerini tekrar oynayabilirsin.</p>',[
+        ['Bir ders daha (büyüğünle)','go',()=>gate(()=>{const t=Store.today();t.free=(t.free||0)+1;Store.save();setTimeout(()=>start(code),250);})],['Kapat','link']]);
+    }
+    const r=d.runs[code] ||= {step:blank(0), answers:[], seed:d.records[code]?.count||0, combo:0};
+    const steps=lessons(code,r.seed); d.last=code;
+    if(Number.isInteger(at)&&steps[at])r.step=blank(at);
+    let i=r.step.i; if(r.step.id && steps[i]?.id!==r.step.id){i=steps.findIndex(x=>x.id===r.step.id);r.step=blank(Math.max(0,i));}
+    if(!steps[r.step.i])return finish(meta,r);
+    play(meta,steps,r);
+  }
+  function play(meta,steps,r){
+    const step=r.step, s=steps[step.i]; step.id=s.id;
+    const el=draw(`<div class="mx-frame">
+      <header class="mx-top"><button aria-label="Dersten çık" class="mx-icon" data-exit>${ICON.x}</button>
+        <div class="mx-meter"><div><b>${esc(meta.name)}</b><span>${step.i+1} / ${steps.length}</span></div>
+        <div class="mx-track" role="progressbar" aria-label="Ders" aria-valuenow="${step.i+1}" aria-valuemin="0" aria-valuemax="${steps.length}"><i style="width:${(step.i+1)*100/steps.length}%"></i></div></div>
+        <button class="mx-icon" aria-label="Tekrar dinle" data-repeat>${ICON.say}</button></header>
+      <div class="mx-play"><aside><div class="mx-panda"></div><div class="mx-talk"><b>${esc(s.title)}</b><h2>${esc(s.prompt)}</h2></div></aside>
+      <div class="mx-zone"></div></div>
+      <footer class="mx-foot"><div class="mx-feedback" role="status" hidden></div><div class="mx-actions">
+      <button data-help>İpucu</button><button class="btn go" data-check disabled>Kontrol et</button></div></footer></div>`);
+    activeCode=meta.code; started=Store.clock();
+    const my=turn, live=()=>my===turn, zone=$('.mx-zone',el), btn=$('[data-check]',el), help=$('[data-help]',el), panel=$('.mx-feedback',el);
+    const save=()=>{if(live()){account();Store.save();}};
+    let last=0, response, phrase=s.prompt;
+    const message=(txt,type)=>{
+      phrase=txt;panel.hidden=false;panel.className='mx-feedback '+type;
+      panel.innerHTML=(type==='won'?ICON.ok:ICON.target)+'<span>'+esc(txt)+'</span>';
+    };
+    const select=value=>{
+      if(!live()||step.correct)return;
+      step.value=value;btn.disabled=value===null||value===undefined||value==='';
+      if(!panel.hidden && step.attempts && !btn.disabled) {panel.hidden=true;phrase=s.prompt;}
+      save();
+    };
+    const tick=()=>{if(live()&&performance.now()-last>80){last=performance.now();sfx('tick');Haptic('tick');}};
+    const api={root:zone,state:step.state,save,select,get value(){return step.value},get attempts(){return step.attempts},
+      say:text=>live()&&speak(text),tick,after:(fn,ms)=>after(()=>live()&&fn(),ms),onCleanup};
+    input=api;task=s;feedback=panel;
+    btn.disabled=step.value==null||step.value==='';
+    response=s.mount(api)||{};
+    if(!calm.matches)zone.animate([{opacity:.3,translate:'30px 0'},{opacity:1,translate:'0 0'}],{duration:240,easing:out});
+    zone.addEventListener('pointerdown',e=>{if(rig)rig.look((e.clientX/innerWidth-.5)*2,(e.clientY/innerHeight-.5)*2);});
+    function showHelp(n){
+      if(step.correct)return;
+      step.helped=true;step.level=n;
+      response.help?.(n); const msg=(n>1?s.demo:s.hint)||s.hint||s.prompt; message(msg,'help');
+      speak(msg,'Şimdi birlikte bakalım. Renkleri izle.'); save();
+    }
+    function menu(){
+      Sound.stop();
+      sheet('<h2>Panda ile deneyelim</h2><p>'+esc(s.title)+'</p>',[
+        ['Göster','go',()=>showHelp(1)],['Birlikte yapalım','sun',()=>showHelp(2)],
+        ['Sonra dene','link',()=>leave(true)],['Geri dön','link']]);
+    }
+    function leave(defer){
+      if(defer){step.deferred=true;save();} map();
+    }
+    help.onclick=menu;
+    $('[data-exit]',el).onclick=()=>{Sound.stop();sheet('<h2>Ara verelim mi?</h2><p>Buradan devam edebilirsin.</p>',[
+      ['Devam et','go'],['Haritaya dön','sun',()=>leave(false)],...(window.Subjects?[['Ders değiştir','link',()=>Subjects.home()]]:[])])};
+    $('[data-repeat]',el).onclick=()=>speak(phrase,step.correct?'Birlikte başardık!':step.attempts?'Bir daha deneyelim mi?':'Şimdi sıra sende.');
+    const updateBar=()=>$('.mx-track',el).classList.toggle('hot',r.combo>=3);
+    updateBar();
+    function done(){
+      zone.inert=true;help.hidden=true; btn.disabled=false;btn.textContent='Devam et';
+      message(step.message||s.success||'Birlikte başardık!','won');updateBar();
+    }
+    function check(){
+      if(!live()||btn.disabled||performance.now()<blocked)return;
+      blocked=performance.now()+270;
+      if(step.correct){
+        r.step=blank(step.i+1); save();
+        return r.step.i<steps.length?play(meta,steps,r):finish(meta,r);
+      }
+      Sound.stop();
+      const result=s.check(step.value);
+      if(!result.ok){
+        step.attempts++;r.combo=0;updateBar();rig.play('think',1.35); sfx('wrong',1,.55);Haptic('bad');
+        const msg=(step.attempts>1?s.demo:result.hint)||s.hint||'Bir daha deneyelim mi?';
+        step.message=msg; response.wrong?.(step.value,step.attempts);
+        if(step.attempts>1) {response.help?.(2);step.helped=true;}
+        message(msg,'help'); speak(msg,step.attempts>1?'Şimdi birlikte bakalım. Renkleri izle.':'Neredeyse oldu!');
+        if(step.attempts>=3)help.textContent='Mola';
+      } else {
+        step.correct=true;step.message=result.success||s.success;
+        const independent=!step.attempts&&!step.helped&&!step.deferred;
+        r.answers.push({id:s.id,rep:s.rep,transfer:!!s.transfer,test:s.assessed!==false,independent,attempts:step.attempts,help:step.helped,deferred:!!step.deferred,answer:step.value,detail:step.message});
+        r.combo=independent?r.combo+1:0;response.correct?.(step.value);
+        done();rig.play('thumbs',1.35);sfx('correct',1,.68);Haptic('ok');
+        if(!calm.matches)FX.burst(...center($('.mx-track',el)),10,{v:100,s:4});
+        speak(step.message,step.attempts?'Birlikte başardık!':r.combo===3?'Çok iyi!':null);
+      }
+      save();
+    }
+    let blocked=0;btn.onclick=check;
+    if(step.correct)done();
+    else if(step.message){message(step.message,'help');}
+    else if(step.level)showHelp(step.level);
+    else speak(s.prompt,step.i===0?'Şimdi sıra sende.':null);
+    save();
+  }
+  function finish(meta,r){
+    const d=data(),old=d.records[meta.code],a=r.answers.filter(x=>x.test),good=a.filter(x=>x.independent);
+    const meets=good.length>=4 && a.length>=5 && good.length/a.length>=.8 && new Set(good.map(x=>x.rep)).size>=2 && good.some(x=>x.transfer);
+    const day=Store.day(), learned=old?.learned||!!(meets&&old?.passed&&old.passed<day&&r.seed>0);
+    const rec=d.records[meta.code]={count:r.seed+1, day, independent:good.length, total:a.length, learned, passed:old?.passed||(meets?day:null), due:Store.day(learned?7:meets?3:1), answers:r.answers};
+    if(!old){D.bamboo+=15; const t=Store.today(); t.mathN=(t.mathN||0)+1;}
+    delete d.runs[meta.code];Store.save();
+    const el=draw(`<div class="mx-end"><div class="mx-panda"></div><h1>Bugün neler yaptım?</h1>
+      <h2>${esc(meta.name)}</h2><p>${esc(good.at(-1)?.detail||a.at(-1)?.detail||'Birlikte çalıştık.')}</p>
+      <div class="mx-reward">${old?'Tekrar tamamlandı':ICON.bamboo+' +15 bambu'}</div>
+      <p><b>Evde dene</b><br>${esc(meta.home)}</p><button class="btn go" data-map>Haritaya dön</button></div>`);
+    rig.play('cheer',2);sfx('fanfare',1,.5);Haptic('win');speak('','Ders bitti! Seninle gurur duyuyorum!');
+    $('[data-map]',el).onclick=map;
+  }
+  return {start,close,draw,map,data,lookup,lessons,catalog,speak};
+})();

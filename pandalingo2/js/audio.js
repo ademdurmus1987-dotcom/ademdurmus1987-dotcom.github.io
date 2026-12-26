@@ -25,7 +25,21 @@ const Sound = (() => {
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
   /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
   async function voiceOf(en) { try { for (const c of [speakerOf(en), ...FRIENDS, 'panda']) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
-  async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
+  const pieces = {
+    'panda|tr|Merhaba! Ben Panda!':['Merhaba! Ben Panda! Hadi birlikte İngilizce öğrenelim!',0,2.13],
+    'panda|tr|Şimdi sıra sende.':['Şimdi sıra sende. Tekrar et!',0,1.32],
+    'panda|tr|beş':['Beşte beş! İnanılmazsın!',.455,1.02]
+  };
+  async function buffer(key) {
+    if (pieces[key] && !cache.has(key)) {
+      const [phrase,a,z]=pieces[key], b=await buffer(clipKey('panda','tr',phrase,0));
+      if (!b) return null;
+      const start=Math.floor(a*b.sampleRate), n=Math.floor(z*b.sampleRate)-start;
+      const sub=ctx.createBuffer(b.numberOfChannels,n,b.sampleRate);
+      for(let i=0;i<b.numberOfChannels;i++) sub.copyToChannel(b.getChannelData(i).subarray(start,start+n),i);
+      cache.set(key,sub);
+    }
+     if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
     cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
   function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
   /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */

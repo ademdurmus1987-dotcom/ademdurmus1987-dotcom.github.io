@@ -1,0 +1,146 @@
+/* Kamp Çantası • Çalışma alanı tek başına da derse gömülü de ölçüsünü kökten alır. */
+.pcamp {
+  height:100%; width:100%; position:relative; display:grid; grid-template-rows:1.2fr 1fr;
+  min-height:0; gap:clamp(9px,1.7vh,18px); isolation:isolate; container-type:size;
+  padding:0 3px 7px; touch-action:none; user-select:none; -webkit-user-select:none;
+}
+.pcamp .cmp-show {
+  position:relative; display:flex; justify-content:center; align-items:center;
+  gap:min(2cqw,12px); background:linear-gradient(#87dbff,#d5fbff 73%,#e9f6ed);
+  border-radius:clamp(1rem,5cqw,1.65rem); overflow:hidden; isolation:isolate;
+  min-height:0; width:100%; box-shadow:inset 0 2px #fff6,0 3px 0 #54a76a;
+}
+.pcamp .cmp-sky { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+:root[data-theme=dark] .pcamp .cmp-show { background:linear-gradient(#37428a,#777db2 73%) }
+:root[data-theme=dark] .pcamp .cmp-sky { filter:saturate(.65) brightness(.68) }
+.pcamp button {
+  display:grid; padding:0; align-items:center; justify-items:center; color:var(--ink);
+  position:relative; min-height:48px; min-width:48px; touch-action:none;
+}
+.pcamp .cmp-pack { height:94%; max-width:39%; transform:rotate(-6deg); overflow:visible }
+.pcamp .cmp-model {
+  height:100%; max-width:55%; aspect-ratio:1; background:none;
+  filter:drop-shadow(0 2px 1px #3f385922);
+}
+.pcamp .cmp-toy {
+  position:relative; width:100%; height:100%; display:grid; place-items:center;
+  isolation:isolate; pointer-events:none; min-height:0;
+}
+.pcamp .cmp-toy canvas { position:absolute; object-fit:contain; inset:0; width:100%; height:100%; pointer-events:none }
+.pcamp .cmp-toy::before {
+  content:""; position:absolute; left:12%; right:10%; bottom:0; height:17%; opacity:.65;
+  background:radial-gradient(ellipse closest-side, #55332e57 2%,#55332e33 50%, transparent);
+}
+.pcamp .cmp-show .cmp-toy::before { bottom:2% }
+.pcamp .cmp-turn {
+  position:absolute; right:5%; bottom:9%; width:clamp(23px,10cqh,40px); aspect-ratio:1;
+  background:var(--card); color:var(--say); padding:3%; border-radius:50%; box-shadow:0 2px 0 #35294c40;
+  display:grid; place-content:center; pointer-events:none;
+}
+.pcamp .cmp-turn svg { width:100%; height:100% }
+.pcamp .cmp-deck {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); min-height:0;
+  gap:clamp(6px,2.3cqw,18px); justify-content:center; width:100%; max-width:162cqh; margin:auto; height:100%;
+}
+.pcamp [data-camp-item] {
+  width:100%; max-height:100%; height:100%; align-self:center;
+  border:clamp(2px,.56cqw,4px) solid var(--line);
+  border-radius:clamp(14px,4cqw,27px);
+  background:linear-gradient(to bottom,var(--card) 48%,color-mix(in srgb,var(--card),var(--bg) 60%));
+  box-shadow:0 clamp(3px,1.4cqh,6px) var(--edge);
+  transition:background .18s,border-color .14s,box-shadow .14s,transform .28s cubic-bezier(.3,1.5,.45,1);
+}
+.pcamp [data-camp-item] .cmp-toy { height:96%; width:96% }
+.pcamp [data-camp-item] .cmp-toy::before { bottom:max(0px,calc(50% - 18cqh)) }
+.pcamp [data-camp-item]:active {
+  transform:translateY(3px) scale(.97); box-shadow:0 1px var(--edge); transition-duration:65ms;
+}
+.pcamp [data-camp-item][aria-pressed=true] {
+  color:var(--say); background:var(--sel); border-color:var(--selb);
+  box-shadow:0 clamp(3px,1.4cqh,6px) var(--say);
+}
+.pcamp [data-camp-item].cmp-good {color:var(--okt);background:var(--okbg);border-color:var(--go);box-shadow:0 4px var(--go2)}
+.pcamp .cmp-tick {
+  position:absolute; width:clamp(20px,min(7.2cqw,9cqh),38px); right:2%; top:3%;
+  opacity:0; transform:scale(.4); transition:opacity .14s,transform .24s cubic-bezier(.2,1.6,.4,1);
+}
+.pcamp .cmp-tick svg { width:100% }
+.pcamp [aria-pressed=true] .cmp-tick { opacity:1; transform:scale(1) }
+.pcamp.cmp-example { grid-template-rows:1fr clamp(48px,19cqh,78px) }
+.pcamp.cmp-example .cmp-model { max-width:38%; height:91%; transition:transform .85s ease }
+.pcamp.cmp-align .cmp-model:first-of-type { transform:translateX(12%) }
+.pcamp.cmp-align .cmp-model:last-of-type { transform:translateX(-12%) }
+.pcamp .cmp-becomes {
+  font:600 clamp(1.6rem,7cqw,3rem)/1 Fredoka,system-ui; color:#235966;
+  opacity:0; transition:opacity .24s; pointer-events:none;
+}
+.pcamp.cmp-align .cmp-becomes { opacity:1 }
+.pcamp button.cmp-spin {
+  display:flex; justify-content:center; height:100%; gap:12px; width:min(95%,310px);
+  justify-self:center; color:var(--ink); font:600 clamp(1rem,5cqw,1.1rem) Fredoka,sans-serif;
+}
+.pcamp .cmp-spin svg { width:30px; color:var(--say) }
+.pcamp .cmp-bin {
+  height:100%; aspect-ratio:1.85; max-width:78%; position:relative; background:none;
+  display:flex; align-items:center; justify-content:center;
+}
+.pcamp .cmp-bin::before {
+  content:""; position:absolute; background:#85472d; inset:47% 3% 28%; border-radius:50%;
+}
+.pcamp .cmp-wicker { width:97%; position:absolute; bottom:4%; left:1.5%; height:50%; pointer-events:none }
+.pcamp .cmp-bin>.cmp-toy,.pcamp .cmp-space { width:44%; height:80%; bottom:10%; position:relative; pointer-events:none }
+.pcamp .cmp-space {
+  border:3px dashed #357485; background:#fff8; border-radius:100%; transform:scale(.81);
+}
+.pcamp.cmp-inside .cmp-space { border:0; background:transparent; transform:none }
+.pcamp.cmp-ready .cmp-space,.pcamp.cmp-dragging .cmp-space {
+  border-color:#6342cb; background:#efeaff; box-shadow:0 0 0 5px #fff;
+}
+.pcamp canvas.cmp-flying {
+  position:absolute; width:min(27cqw,45cqh); transform:translate(-50%,-50%);
+  filter:drop-shadow(3px 6px 5px #14154e42); pointer-events:none; z-index:4;
+}
+.pcamp button.cmp-peek { outline:3px dashed var(--sun2); outline-offset:1px }
+.pcamp .cmp-bin.cmp-peek { outline-offset:-6px; border-radius:30% }
+@container (max-height:240px) {
+  .pcamp .cmp-deck { max-width:unset; gap:min(2.2cqw,12px) }
+  .pcamp .cmp-turn { width:24px }
+  .pcamp .cmp-toy canvas { width:100%; height:100% }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .pcamp.cmp-first .cmp-flap { transform-origin:50% 44%; animation:cmp-open .48s cubic-bezier(.2,1.28,.4,1) both }
+  .pcamp.cmp-first .cmp-model .cmp-toy { animation:cmp-roll .66s cubic-bezier(.18,.84,.42,1.18) both }
+  .pcamp.cmp-first .cmp-deck .cmp-toy { animation:cmp-pop .37s cubic-bezier(.13,1.38,.49,1) both }
+  .pcamp.cmp-first .cmp-deck button:nth-child(2) .cmp-toy { animation-delay:.05s }
+  .pcamp.cmp-first .cmp-deck button:nth-child(3) .cmp-toy { animation-delay:.1s }
+  .pcamp.cmp-inside .cmp-space .cmp-toy { animation:cmp-put .38s cubic-bezier(.21,.99,.45,1.25) }
+  .pcamp button.cmp-good .cmp-toy { animation:cmp-pop .32s cubic-bezier(.18,1.7,.3,1) }
+}
+@keyframes cmp-open { from { transform:translateY(25%) scaleY(.1) } }
+@keyframes cmp-roll { from { transform:translate(-95%,-18%) scale(.2) rotate(-140deg) } 55% { transform:translate(-27%,-16%) scale(.86) rotate(-26deg) } }
+@keyframes cmp-pop { from { transform:translateY(7px) scale(.7) } }
+@keyframes cmp-put { from { transform:translateY(-44%) scale(.7) } }
+.pcamp .cmp-show::before {
+  content:""; position:absolute; top:8%; right:4%; width:clamp(20px,min(9cqw,12cqh),67px);
+  aspect-ratio:1; background:#ffd767; border-radius:50%; z-index:-1;
+  box-shadow:0 0 0 3px #fff39c,0 0 23px #fff398c2;
+}
+:root[data-theme=dark] .pcamp .cmp-show::before { background:#fffbcc; box-shadow:0 0 18px #c6ddff }
+.pcamp .cmp-model { height:min(100%,55cqw) }
+.pcamp.cmp-first .cmp-model { max-width:51% }
+.pcamp.cmp-example .cmp-model { height:min(90%,38cqw) }
+.pcamp .cmp-bin { height:min(100%,46cqw) }
+.pcamp.cmp-align .cmp-model:first-of-type { transform:translateX(8%) }
+.pcamp.cmp-align .cmp-model:last-of-type { transform:translateX(-8%) }
+@container (aspect-ratio < 1/1) {
+  .pcamp .cmp-show .cmp-sky { height:min(100%,61cqw); top:auto }
+  .pcamp .cmp-show .cmp-pack { height:min(94%,41cqw) }
+  .pcamp .cmp-show { align-items:flex-end; padding-bottom:min(4cqw,2cqh) }
+  .pcamp.cmp-example .cmp-show { align-items:center }
+  .pcamp .cmp-deck:not(:has(>:nth-child(4))) { height:min(100%,47cqw) }
+  .pcamp .cmp-deck:has(>:nth-child(4)) {
+    grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; grid-auto-flow:row; gap:12px;
+  }
+  .pcamp .cmp-deck:has(>:nth-child(4)) .cmp-toy::before { bottom:0 }
+  .pcamp .cmp-deck:not(:has(>:nth-child(4))) .cmp-toy::before { bottom:max(0px,calc(50% - 14cqw)) }
+}
