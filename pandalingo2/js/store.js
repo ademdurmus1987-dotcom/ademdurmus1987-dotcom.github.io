@@ -22,7 +22,7 @@ const Store = (() => {
   const d = fill(s0 || {}); if (!s0) d.yl = 1;
   if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
   /** İki sekme birden açıksa hiçbirinin çalışması kaybolmasın. a: ortak başlangıç, m: bu sekme, t: öteki sekme */
-  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|sen\..+\.(b|t)|badge\..+|streak)$/;
+  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|sen\..+\.(b|t|g)|badge\..+|streak)$/;
   const merge = (a, m, t, k = '') => {
     if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
     if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli
@@ -86,8 +86,8 @@ const Store = (() => {
     /** Resme bakıp, ipucu almadan kendisi söyledi (p: kaç kez). Tanımaktan güçlü kanıttır; cümle de olabilir */
     said(en) { const x = d.w[en], D = day(); if (!x) { const y = d.sen[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }; y.p = (y.p || 0) + 1; return; } const gap = x.t ? gapOf(dateKey(new Date(x.t)), D) : 0; x.p = (x.p || 0) + 1; x.st = Math.max(x.st || 0, gap > 2 ? 3 : gap > 0 ? 2 : 1); if (firstDay(x) < D) x.recallDay = D; },
     skill(en, kind, ok) { const x = d.w[en]; if (!x) return; const k = (x.s ||= {})[kind] ||= [0, 0]; k[ok ? 0 : 1]++; },
-    /** cümle hafızası — ok/no: ilk denemede doğru/yanlış; b: son yanlıştan beri doğru; k: yanlışın nedeni → sayı */
-    line(en, ok, why) { const x = (d.sen ||= {})[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }; if (ok) { x.ok++; x.b++; } else { x.no++; x.b = 0; x.k[why] = (x.k[why] || 0) + 1; } x.t = Date.now(); },
+    /** cümle hafızası — ok/no: ilk denemede doğru/yanlış; b: son yanlıştan beri doğru; k: yanlışın nedeni → sayı; g: doğru yaptığı farklı gün, qd: sonuncusu */
+    line(en, ok, why) { const x = (d.sen ||= {})[en] ||= { ok: 0, no: 0, b: 0, t: 0, k: {} }, D = day(); if (ok) { x.ok++; x.b++; if (x.qd !== D) { x.g = (x.g || 0) + 1; x.qd = D; } } else { x.no++; x.b = 0; x.k[why] = (x.k[why] || 0) + 1; } x.t = Date.now(); },
     /** Uygulama arkadayken durmuş sayılan saat; süre hem toplama hem güne yazılır */
     clock() { return (hid || Date.now()) - away; },
     spend(t0, most = 1800) { const s = Math.max(0, Math.min(most, (this.clock() - t0) / 1000)), T = this.today(); d.secs += s; T.secs = (T.secs || 0) + s; },

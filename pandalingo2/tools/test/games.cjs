@@ -47,5 +47,5 @@ const { chromium } = require('playwright'), OUT = process.env.OUT, URL = process
     await basla(p, 'catch'); await T(p, 1100); r = await tas('.hava .kop,.emir'); ok(`${ad} yakala`, !r.length, r.join()); await shot(p, ad + '-yakala'); await p.locator('.game [data-x]').click(); await T(p, 400);
     await p.evaluate(() => go('again')); await T(p, 300); r = await p.evaluate(() => { const v = document.querySelector('#view'); return v.scrollWidth > v.clientWidth + 1; }); ok(`${ad} tekrar sekmesi`, !r); await shot(p, ad + '-tekrar'); await p.evaluate(() => { D.badge = {}; D.spoken = 100; ended(true); }); await p.waitForSelector('.kazan'); await T(p, 1200); r = await tas('.kazan h1,.kazan .btn,.kazan .madalya'); ok(`${ad} rozet ekranı`, !r.length, r.join()); await shot(p, ad + '-rozet');
   }));
-  console.log('hatalar', errs.length ? [...new Set(errs)] : 'yok', '| sorun', bad); await b.close();
+  console.log('hatalar', errs.length ? [...new Set(errs)] : 'yok', '| sorun', bad); await b.close(); process.exit(bad || errs.length ? 1 : 0);
 })();

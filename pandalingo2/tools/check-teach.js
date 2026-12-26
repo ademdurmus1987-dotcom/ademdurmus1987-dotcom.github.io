@@ -11,10 +11,10 @@ for (const [w, x] of Object.entries(ALSO)) { if (!WORDS[w]) no('ALSO bilinmeyen 
 FEEL.forEach(w => { if (!WORDS[w]) no('FEEL', w); if (FEEL.filter(x => x !== w && !(ALSO[w] || new Set()).has(x)).length < 3) no('duyguya üç çeldirici kalmıyor:', w); });
 
 // 2. Kelime sırası: ALT'taki her cümle gerçekten var ve yalnızca kendi sözcüklerini kullanıyor. Orada yazmayan hiçbir yer değişikliği kabul edilmiyor
-const tr = new Map(S.map(s => [Orders.low(s[1]), s])), en = new Map(S.map(s => [partKey(s[0]), s])), bos = /^(ben|benim|onun|bir)$/;
+const tr = new Map(S.map(s => [Orders.low(s[1]), s])), en = new Map(S.map(s => [partKey(s[0]), s])), bos = /^(ben|benim|onun|bizim|bir)$/;
 for (const [k, L] of Object.entries(ALT.tr)) { if (!tr.has(k)) { no('ALT.tr kullanılmayan cümle:', k); continue; } L.forEach(x => { const left = k.split(' '); Orders.low(x).split(' ').forEach(w => { const i = left.indexOf(w); i < 0 ? no('ALT.tr fazladan söz:', k, '→', w) : left.splice(i, 1); }); }); }
 for (const [k, L] of Object.entries(ALT.en)) { const s = en.get(k); if (!s) { no('ALT.en kullanılmayan cümle:', k); continue; } L.forEach(x => bag(x) === bag(s[0]) || no('ALT.en sözcükleri farklı (I ile i ayrı sayılır):', s[0], '→', x)); }
-/** x, normal cümlenin kendisi mi? En çok "ben, benim, onun, bir" düşmüş olabilir; hiçbir söz yer değiştiremez */
+/** x, normal cümlenin kendisi mi? En çok "ben, benim, onun, bizim, bir" düşmüş olabilir; hiçbir söz yer değiştiremez */
 const normal = (T, x) => { let i = 0; for (const w of x.split(' ')) { while (T[i] !== w) if (i >= T.length || !bos.test(T[i++])) return false; i++; } return T.slice(i).every(w => bos.test(w)); };
 let yer = 0; for (const s of S) for (const toEn of [false, true]) { const k = Orders.low(toEn ? s[0] : s[1]), L = ((toEn ? ALT.en[partKey(s[0])] : ALT.tr[k]) || []).map(Orders.low), all = Orders.of(s[0], s[1], toEn); if (all[0] !== k) no('ilk sıra öğretilen cümle değil:', k); all.forEach(x => { if (toEn ? x === k : normal(k.split(' '), x)) return; L.includes(x) ? yer++ : no('normal olmayan sıra kabul ediliyor:', k, '←', x); }); }
 if (liste) S.forEach(s => { const T = Orders.of(s[0], s[1], false), E = Orders.of(s[0], s[1], true); console.log(s[0].padEnd(40), T.join(' / '), E.length > 1 ? '\n' + ' '.repeat(41) + E.join(' / ') : ''); });

@@ -6,16 +6,20 @@ const HOME = [
   ['u1l2', 'Sırayla adınızı sorun. Panda yerine kendi adını söylesin.', ['What is your name?', 'My name is Panda.']],
   ['u1l3', 'Okuldan gelince hâlini sorun. Sonra o size sorsun.', ['How are you?', 'I am fine, thank you.']],
   ['u1l7', 'Kahvaltıda takvime birlikte bakın. Bugünün adını İngilizce söylesin.', ['What day is it today?', 'Today is Monday.']],
+  ['u1l12', 'Evin iki ucunda durun, birbirinizi İngilizce çağırın.', ['Come here, please.']],
   ['u2l1', 'Çantasından bir eşya çıkarıp sorun.', ['What is this?', 'This is a pencil.']],
   ['u2l5', 'Öğretmencilik oynayın. Siz söyleyin, o yapsın. Sonra yer değiştirin.', ['Stand up, please.']],
   ['u2l6', 'Siz söyleyin, o yapsın. Sonra o söylesin, siz yapın.', ['Open the book.', 'Close the door, please.']],
   ['u2l8', 'Yaşını sorun. Cevabı bütün cümleyle versin.', ['How old are you?', 'I am seven years old.']],
   ['u2l12', 'Birlikte resim yaparken yapıştırıcıyı sizden İngilizce istesin.', ['Can I have the glue, please?', 'Yes, here you are.']],
+  ['u2l15', 'Boya kalemlerinden birini gösterip sorun. Sonra o size sorsun.', ['What colour is it?', "It's yellow."]],
+  ['u2l16', 'Öğretmencilik oynayın. Öğretmen siz olun, sizden İngilizce izin istesin.', ['Can I go to the bathroom, please?', 'Yes, you can.']],
   ['u3l3', 'Elini yüzünü yıkama zamanı gelince İngilizce söyleyin.', ['Wash your face.']],
   ['u3l4', 'Dokunma oyunu oynayın. Hızlı hızlı söyleyin, şaşıran gülsün.', ['Touch your nose.', 'Touch your ear.']],
   ['u3l6', 'Dışarı çıkarken montunu uzatıp söyleyin.', ['Put on your coat.']],
   ['u3l8', 'Akşam günün nasıl geçtiğini konuşurken sorun.', ['How do you feel?', 'I am happy.']],
   ['u3l11', 'Pencereden birlikte bakıp sorun. Cevabı havaya göre değiştirsin.', ["How's the weather?", "It's cold."]],
+  ['u3l13', 'Kitaptaki bir çocuğun yüzünü gösterip sorun.', ['Is he happy?', 'Yes, he is.']],
   ['u4l1', 'Bir aile fotoğrafına birlikte bakın, birini gösterip sorun.', ['Who is she?', 'She is my mother.']],
   ['u4l2', 'Yatmadan önce birbirinize söyleyin.', ['I love my family.']],
   ['u4l5', 'Sevdiği bir oyuncağı gösterip sorun. Robot yerine onun adını söyleyebilir.', ['What is this?', 'This is my robot.']],
@@ -24,11 +28,14 @@ const HOME = [
   ['u5l3', 'Evdeki bir eşyayı gösterip rengini sorun.', ['What colour is the sofa?', 'The sofa is purple.']],
   ['u5l4', 'Evcil hayvanlardan konuşun. Hayvanı yoksa hayalindekini söyleyebilir.', ['Do you have a pet?', 'Yes, I have a dog.']],
   ['u5l7', 'Bir topu masaya, bir kitabı çantaya koyun. Nerede olduklarını söylesin.', ['The ball is on the table.', 'The book is in the bag.']],
+  ['u5l11', 'Kitaptaki hayvanları birlikte sayın. Önce siz sorun, sonra o sorsun.', ['How many cats are there?', 'There are five cats.']],
   ['u6l1', 'Meyve yerken sorun. Muz yerine başka meyve de söyleyebilirsiniz.', ['Do you like bananas?', 'Yes, I like bananas.']],
   ['u6l4', 'Kahvaltıda iki içecek gösterin, İngilizce seçsin.', ['Tea or milk?', 'Milk, please.']],
   ['u6l6', 'Akşam sofraya otururken söyleyin.', ['Dinner is ready!', 'Enjoy your meal!']],
   ['u6l7', 'Dışarı çıkarken siz teklif edin, o cevap versin.', ["Let's go to the park!", 'Great idea!']],
   ['u6l10', 'Sofrada ekmeği gösterip sorun. Cevabı kendisi seçsin.', ['Do you like bread?', 'Yes, I do.', "No, I don't."]],
+  ['u6l13', 'Mutfağa girince sorun. Sonra o size başka bir şey sorsun.', ['Is there an elephant in the kitchen?', "No, there isn't."]],
+  ['u6l15', 'Sofrada istediğini sizden İngilizce istesin.', ['Can I have bread?', 'Yes, you can.']],
 ];
 /** Oyundaki bütün cümleler → [İngilizce, Türkçe, resim], bölümü */
 const LINES = new Map(UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(s => [s[0], [s, u]]))));
@@ -59,8 +66,9 @@ const Report = {
   memory() { const s = k => { let a = 0; for (let i = 0; i < 28; i++) a += D.days[Store.day(-i)]?.[k] || 0; return a; }, h = s('hok'), u = s('uok'); return { near: [h, h + s('hno')], far: [u, u + s('uno')] }; },
   /** Bu hafta ilk kez karşılaşıp en az bir kez doğru bildiği kelimeler */
   fresh() { const a = Store.day(-((new Date().getDay() + 6) % 7)); return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0 && (D.w[w].firstDay || '') >= a); },
-  /** Bitirdiği derslerden, en yeni başta. does: "söyleyebiliyor" demeye kanıt var (kelimelerinin çoğunu resme bakıp kendisi söyledi; anlama derslerinde başka gün hatırladı) · sure: çoğunu başka bir gün de bildi */
-  can() { return UNITS.flatMap(u => u.lessons.map(l => ({ l, u }))).filter(x => D.done[x.l.id] && CAN[x.l.id]).map(x => { const W = x.l.words, most = f => W.filter(w => D.w[w] && f(D.w[w])).length >= W.length * .6, t = CAN[x.l.id], sure = most(y => (y.st || 0) > 1), own = most(y => y.p) || x.l.sentences.some(s => D.sen[s[0]]?.p); return { t, tr: x.l.tr, ws: W, img: WORDS[W[0]].img, hue: x.u.hue, sure, own, does: /anlayabiliyor$/.test(t) ? sure : own }; }).reverse(); },
+  /** Bitirdiği derslerden, en yeni başta. does: "söyleyebiliyor" demeye kanıt var (kelimelerinin çoğunu resme bakıp kendisi söyledi; anlama derslerinde başka gün hatırladı) · sure: çoğunu başka bir gün de bildi.
+      Kalıp dersinde kelimeler eskidir: kanıt cümlelerden aranır, en az ikisini kendisi söylemiş olmalı */
+  can() { return UNITS.flatMap(u => u.lessons.map(l => ({ l, u }))).filter(x => D.done[x.l.id] && CAN[x.l.id]).map(x => { const S = x.l.sentences, P = isPattern(x.l), W = P ? S.map(s => s[0]) : x.l.words, K = P ? D.sen : D.w, most = f => W.filter(w => K[w] && f(K[w])).length >= W.length * .6, t = CAN[x.l.id], sure = most(y => (P ? y.g : y.st) > 1), said = S.filter(s => D.sen[s[0]]?.p).length, own = P ? said > 1 : most(y => y.p) || said > 0; return { t, tr: x.l.tr, ws: W, img: P ? S[0][2] : WORDS[W[0]].img, hue: x.u.hue, sure, own, does: /anlayabiliyor$/.test(t) ? sure : own }; }).reverse(); },
   /** Resme bakıp, ipucu almadan kendisinin söylediği kelimeler */
   said() { return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].p).length; },
   time(s) { const m = Math.round(s / 60); return !s ? '–' : m < 1 ? '1 dakikadan az' : m < 60 ? `${m} dakika` : `${m / 60 | 0} saat${m % 60 ? ` ${m % 60} dakika` : ''}`; },
@@ -137,8 +145,8 @@ const VIEW = {
     const Y = Report.can(), r = Report.words(), S = Report.lines(), n = r.good.length + r.mid.length + r.hard.length, K = [['good', 'İyi biliyor'], ['mid', 'Pekişiyor'], ['hard', 'Zorlanıyor']], list = (h, A, f, note) => A.length ? `<div class="yaplar"><h3>${h}</h3>${A.map((x, i) => `<div class="yap hue-${x.hue}" ${i > 3 ? 'hidden' : ''}>${art(x.img)}${f(x)}</div>`).join('')}${A.length > 4 ? `<button class="link" data-all>Hepsini göster (${A.length})</button>` : ''}<p class="sub kck">${note}</p></div>` : ''; if (!n) return '<h2>Henüz kelime yok</h2><p class="sub">İlk ders bitince öğrendiği kelimeler burada görünür.</p>';
     return `<h2>${n} kelimeyle tanıştı</h2><div class="uc" aria-hidden="true">${K.map(([k]) => r[k].length ? `<i class="k-${k}" style="flex:${r[k].length}"></i>` : '').join('')}</div><div class="lej">${K.map(([k, t]) => `<span class="k-${k}">${t} <b>${r[k].length}</b></span>`).join('')}</div>
       <p class="sub kck">Yeni kelimelerde “İyi biliyor” için en az iki farklı günde doğru cevap ve sonraki bir günde ipucusuz ilk seçim gerekir.</p>
-      ${list('Artık şunları yapabiliyor', Y.filter(x => x.does), x => `<span>${esc(x.t[0].toLocaleUpperCase('tr') + x.t.slice(1))}</span><em class="ok">${x.own ? 'Söyledi' : 'Hatırladı'}</em>`, '“Söyledi”: kelimelerinin çoğunu resme bakıp, ipucu almadan kendisi söyledi.')}
-      ${list('Bunları tanıyor', Y.filter(x => !x.does), x => `<span>${esc(x.tr)}<small lang="en">${esc(x.ws.join(', '))}</small></span><em class="${x.sure ? 'ok' : ''}">${x.sure ? 'Hatırladı' : 'Yeni'}</em>`, 'Duyunca ya da görünce biliyor. “Hatırladı”: çoğunu başka bir gün de bildi. Söylemesi için birlikte “Ailene göster” oynayın.')}
+      ${list('Artık şunları yapabiliyor', Y.filter(x => x.does), x => `<span>${esc(x.t[0].toLocaleUpperCase('tr') + x.t.slice(1))}</span><em class="ok">${x.own ? 'Söyledi' : 'Hatırladı'}</em>`, '“Söyledi”: sözlerinin çoğunu resme bakıp, ipucu almadan kendisi söyledi.')}
+      ${list('Bunları tanıyor', Y.filter(x => !x.does), x => `<span>${esc(x.tr)}<small lang="en">${esc(x.ws.join(/[.!?]$/.test(x.ws[0]) ? ' ' : ', '))}</small></span><em class="${x.sure ? 'ok' : ''}">${x.sure ? 'Hatırladı' : 'Yeni'}</em>`, 'Duyunca ya da görünce biliyor. “Hatırladı”: çoğunu başka bir gün de bildi. Söylemesi için birlikte “Ailene göster” oynayın.')}
       <h3>En çok zorlandığı kelimeler</h3>${r.hard.length ? r.hard.slice(0, 6).map(w => { const y = Report.why(w); return `<div class="zor">${art(WORDS[w].img)}<div><b lang="en">${esc(w)}</b> <em>${esc(WORDS[w].tr)}</em>${y ? `<p>${y}</p>` : ''}</div>${heard(w)}</div>`; }).join('') : '<p class="sub">Şu an zorlandığı bir kelime görünmüyor.</p>'}
       <h3>Zorlandığı cümleler</h3>${S.length ? S.slice(0, 4).map(en => `<div class="zor c"><div><b lang="en">${esc(en)}</b><br><em>${esc(lineTr(en))}</em><p>${Report.whyLine(en)}</p></div>${heard(en)}</div>`).join('') : `<p class="sub">${Object.keys(D.sen).length ? 'Şu an zorlandığı bir cümle görünmüyor.' : 'Cümleler yeni sayılmaya başladı, birkaç ders sonra burada görünür.'}</p>`}
       ${n > 3 && (r.hard.length || S.length) ? '<button class="btn go" data-work>BUNLARLA 5 DAKİKA ÇALIŞ</button>' : ''}`;
@@ -148,12 +156,12 @@ const VIEW = {
       <h3>Oyun</h3><div class="setrow">${setSound()}${setRow('speak', 'Konuşma alıştırmaları', 'Mikrofon gerekir')}${setRow('unlock', 'Bütün dersleri aç', 'Okulda işlenen konuya atlamak için')}</div><div class="mikdene"><button class="btn" data-mik>${ICON.mic} MİKROFONU DENE</button><p class="sub kck" aria-live="polite">Dokun, “Hello” de. Duyup duymadığını burada gör.</p></div><h3>Görünüm</h3>${setTheme()}
       <h3>İnternetsiz kullanım</h3><div class="indir" aria-live="polite"><p>Bakılıyor…</p></div>
       <h3>İlerlemeyi koruma</h3><p class="sub">İlerleme yalnızca bu cihazda durur. Cihaz değişince ya da tarayıcı verileri silinince kaybolur. Ara sıra yedek alın. <span class="sonyedek">${lastBackup()}</span></p><div class="ikili"><button class="btn ak" data-yedek>YEDEK AL</button><button class="btn ak" data-yukle>YEDEKTEN YÜKLE</button></div>${Evde.ask ? '<button class="btn" data-ekle>ANA EKRANA EKLE</button>' : ''}
-      <h3>MEB 2. sınıf temaları</h3>${UNITS.map(u => { const n = NODES.get(u), y = Math.floor(n.filter(isDone).length / n.length * 100); return `<div class="tema hue-${u.hue}"><span>${esc(u.tr)}</span><div class="bar"><i style="width:${y}%"></i></div><em>%${y}</em></div>`; }).join('')}<p class="sub kck">240 sözün 200 tanesi programdan, kalanı oyunun eki (duygular, taşıtlar, oyuncaklar gibi). Oyun okuldaki dersi destekler; MEB onayı almış değildir.</p>
+      <h3>MEB 2. sınıf temaları</h3>${UNITS.map(u => { const n = NODES.get(u), y = Math.floor(n.filter(isDone).length / n.length * 100); return `<div class="tema hue-${u.hue}"><span>${esc(u.tr)}</span><div class="bar"><i style="width:${y}%"></i></div><em>%${y}</em></div>`; }).join('')}<p class="sub kck">240 sözün 200 tanesi programdan, kalanı oyunun eki (duygular, taşıtlar, oyuncaklar gibi). Programdaki 57 cümle kalıbının hepsi derslerde geçer. Oyun okuldaki dersi destekler; MEB onayı almış değildir.</p>
       <p class="fine">Bilgiler yalnızca bu cihazda durur, hiçbir yere gönderilmez. Telefon ve tablet ayrı ayrı sayar. Konuşmayı Panda’nın kulağı cihazın içinde dinler, çocuğunuzun sesi hiçbir yere gönderilmez. Bunun için bir kez 32 MB indirilir. İndirme bitene kadar konuşma soruları bekler ya da geçilir. <a href="gizlilik.html">Gizlilik sayfası</a></p><button class="link coral-t" data-reset>İlerlemeyi sıfırla</button>`;
   },
 };
 addEventListener('click', e => { const b = e.target.closest('[data-mik]'); if (b) tryMic(b); });
-const SURUM = 'v21'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
+const SURUM = 'v22'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
 /** Veli mikrofonu dener; sorun olursa alttaki küçük satır nedenini gösterir (cihazdan dışarı çıkmaz) */
 async function tryMic(b) {
   const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;

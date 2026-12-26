@@ -3,11 +3,14 @@
    Resim kodları: 'vocab5' → art/vocab.webp 5. kare · '@pets-1' → tek resim
    'n:7' sayı · 'c:red' renk · 'd:Mon' takvim · 'z:big:touch9' büyük/küçük çifti
    'x:3:schoolkit4' aynı nesneden üç tane · 'x:2:vocab5:0' çift, 0. olan aynalı (göz, kol)
+   'i:home4:family0' oturma odasında anne · 'i:home4:@pets-1:5' oturma odasında beş kedi
    Resim sözle çelişmemeli (sayı, renk, yer): denetim tools/test/resim.cjs */
 const WORDS = {};
 const w = (en, tr, img, extra) => { WORDS[en] = { en, tr, img, ...extra }; return en; };
 const L = (en, tr, words, sentences, dialogs = []) => ({ en, tr, words, sentences, dialogs });
 // cümle: [İngilizce, Türkçe, resim]   ·   diyalog: [soru, sorunun Türkçesi, doğru yanıt, yanıtın Türkçesi, yanlış yanıt, makul ama yanlış yanıt]
+const ask = (img, ...d) => Object.assign(d, { img }); // resimli diyalog: aynı sorunun doğru yanıtı resme göre değişir, çocuk resme bakmadan bilemez
+// Kalıp dersi: bütün kelimeleri eski, yalnızca cümleleri yeni (akışı lesson.js → Make.pattern). İlk diyalog ilk iki cümleyle, ötekiler hepsiyle çözülebilmeli
 
 const UNITS = [
 { id: 'u1', en: 'School Life', tr: 'Okul Hayatı', hue: 'leaf', deco: 'school', host: 'cat', lessons: [
@@ -46,6 +49,14 @@ const UNITS = [
     w('kid', 'çocuk', 'moves9'), w('lunch hall', 'yemekhane', 'supplies1'), w('read a book', 'kitap okumak', 'moves6'), w('write', 'yazmak', 'moves7')],
     [['The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'moves15'], ['I read a book.', 'Ben kitap okurum.', 'moves6'], ['I write my name.', 'Ben adımı yazarım.', 'moves7']],
     [['Where are the kids?', 'Çocuklar nerede?', 'The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'I am fine, thank you.', 'She is my teacher.']]), no: 10 }, // 9 numara kaldırılan bir dersindi; eski kayıtlarda bitmiş görünür
+  { ...L('Who Is This?', 'Bu kim?', ['student', 'teacher', 'principal', 'friend'],
+    [['This is Mrs Hopkins.', 'Bu, Bayan Hopkins.', '@school-0'], ['She is a teacher.', 'O bir öğretmen.', '@school-0'], ['This is Mr Hopkins.', 'Bu, Bay Hopkins.', 'neighbors14'], ['He is a student.', 'O bir öğrenci.', '@school-1']],
+    [ask('@school-0', 'Who is she?', 'O kim?', 'She is a teacher.', 'O bir öğretmen.', 'Today is Friday.', 'I am a student.'), ask('@school-0', 'Who is this?', 'Bu kim?', 'This is Mrs Hopkins.', 'Bu, Bayan Hopkins.', 'This is my school.', 'This is Mr Hopkins.'),
+      ask('@school-1', 'Who is he?', 'O kim?', 'He is a student.', 'O bir öğrenci.', 'Today is Monday.', 'She is a teacher.'), ask('neighbors14', 'Who is this?', 'Bu kim?', 'This is Mr Hopkins.', 'Bu, Bay Hopkins.', 'This is my school.', 'This is Mrs Hopkins.')]), no: 11 },
+  { ...L('Come Here!', 'Buraya gel!', ['friend', 'fine', 'thank you', 'Good morning'],
+    [['I am fine. And you?', 'İyiyim. Ya sen?', '@intro-3'], ['Come here, please.', 'Buraya gel, lütfen.', 'family11'], ['I am fine, thank you. And you?', 'İyiyim, teşekkür ederim. Ya sen?', '@intro-3'], ['Come here, Panda!', 'Buraya gel, Panda!', 'family11']],
+    [['How are you?', 'Nasılsın?', 'I am fine. And you?', 'İyiyim. Ya sen?', 'Today is Monday.', 'My name is Panda.'], ['Come here, please.', 'Buraya gel, lütfen.', 'Yes, teacher!', 'Evet, öğretmenim!', 'I am a teacher.', 'Goodbye!'],
+      ['I am fine. And you?', 'İyiyim. Ya sen?', 'I am fine, thank you.', 'İyiyim, teşekkür ederim.', 'This is my school.', 'Goodbye!']]), no: 12 },
 ], story: { en: 'The New Friend', tr: 'Yeni Arkadaş', cast: ['rabbit', 'fox'], lines: [
     ['rabbit', 'Hello! Good morning!', 'Merhaba! Günaydın!'],
     ['?', 'Good morning!', 'Günaydın!', 'Goodbye!', 'She is my teacher.'],
@@ -108,6 +119,14 @@ const UNITS = [
     w('coloured pencils', 'boya kalemleri', 'supplies6'), w('chalk', 'tebeşir', 'supplies11'), w('black', 'siyah', 'c:black'), w('white', 'beyaz', 'c:white'), w('draw', 'çizmek', 'moves8')],
     [["Let's draw!", 'Hadi çizelim!', 'moves8'], ['The chalk is white.', 'Tebeşir beyaz.', 'supplies11'], ['I have coloured pencils.', 'Benim boya kalemlerim var.', 'supplies6']],
     [["Let's draw!", 'Hadi çizelim!', 'Great idea!', 'Harika fikir!', 'I am fifteen.', 'The clock is on the wall.']]),
+  L('What Colour Is It?', 'O ne renk?', ['yellow', 'pencil', 'eraser', 'pink'],
+    [["It's a pencil.", 'O bir kurşun kalem.', 'schoolkit4'], ["It's yellow.", 'O sarı.', 'schoolkit4'], ['What colour is it?', 'O ne renk?', 'schoolkit4'], ["It's an eraser.", 'O bir silgi.', 'schoolkit8']],
+    [ask('schoolkit4', 'What is it?', 'O nedir?', "It's a pencil.", 'O bir kurşun kalem.', "It's a book.", "It's yellow."), ask('schoolkit4', 'What colour is it?', 'O ne renk?', "It's yellow.", 'O sarı.', "It's blue.", "It's a pencil."),
+      ask('schoolkit8', 'What is it?', 'O nedir?', "It's an eraser.", 'O bir silgi.', "It's a pencil.", "It's pink."), ask('schoolkit8', 'What colour is it?', 'O ne renk?', "It's pink.", 'O pembe.', "It's yellow.", "It's an eraser.")]),
+  L('Can I Go?', 'Gidebilir miyim?', ['garden', 'library', 'canteen', 'playground'],
+    [['Can I go to the garden?', 'Bahçeye gidebilir miyim?', '@room-3'], ['Yes, you can.', 'Evet, olur.'], ['Can I go to the bathroom, please?', 'Tuvalete gidebilir miyim, lütfen?', 'home3'], ['Can I go to the library?', 'Kütüphaneye gidebilir miyim?', '@room-0']],
+    [ask('@room-3', 'Can I go to the garden?', 'Bahçeye gidebilir miyim?', 'Yes, you can.', 'Evet, olur.', 'Yes, I am a garden.', 'I am seven years old.'), ask('home3', 'Yes, Panda?', 'Evet, Panda?', 'Can I go to the bathroom, please?', 'Tuvalete gidebilir miyim, lütfen?', 'Can I go to the garden?', 'Can I go to the library?'),
+      ask('@room-0', 'Can I go to the library?', 'Kütüphaneye gidebilir miyim?', 'Yes, you can.', 'Evet, olur.', 'This is my bag.', 'Yes, I can.'), ask('@room-0', 'Yes, Panda?', 'Evet, Panda?', 'Can I go to the library?', 'Kütüphaneye gidebilir miyim?', 'Can I go to the bathroom, please?', 'Can I go to the garden?')]),
 ], story: { en: 'The Lost Pencil', tr: 'Kayıp Kalem', cast: ['fox', 'cat'], lines: [
     ['cat', 'Good morning! Open the book, please.', 'Günaydın! Kitabı aç, lütfen.'],
     ['fox', 'Oh no! My pencil!', 'Olamaz! Kalemim!'],
@@ -161,6 +180,10 @@ const UNITS = [
     w('run', 'koşmak', 'moves0'), w('jump', 'zıplamak', 'moves1'), w('swim', 'yüzmek', 'moves2'), w('play', 'oynamak', 'moves4')],
     [['I can run.', 'Ben koşabilirim.', 'moves0'], ['I can jump.', 'Ben zıplayabilirim.', 'moves1'], ["Let's play!", 'Hadi oynayalım!', 'moves4']],
     [['Can you swim?', 'Yüzebilir misin?', 'Yes, I can.', 'Evet, yapabilirim.', 'Yes, I am a hat!', 'Yes, it is red.']]),
+  L('Is He Happy?', 'O mutlu mu?', ['sad', 'happy', 'angry', 'hungry'],
+    [['Is he happy?', 'O mutlu mu?', 'feel0'], ['Yes, he is.', 'Evet, öyle.', 'feel0'], ['Is she sad?', 'O üzgün mü?', '@school-5'], ["No, she isn't.", 'Hayır, değil.', '@school-5']],
+    [ask('feel0', 'Is he happy?', 'O mutlu mu?', 'Yes, he is.', 'Evet, öyle.', 'Yes, I am a hat!', 'Yes, I can.'), ask('@school-5', 'Is she sad?', 'O üzgün mü?', "No, she isn't.", 'Hayır, değil.', 'No, I am happy.', 'Yes, she is.'),
+      ask('feel1', 'Is he happy?', 'O mutlu mu?', "No, he isn't.", 'Hayır, değil.', 'Yes, I can.', 'Yes, he is.'), ask('feel5', 'Is he angry?', 'O kızgın mı?', 'Yes, he is.', 'Evet, öyle.', 'No, I am happy.', "No, he isn't.")]),
 ], story: { en: 'A Snowy Day', tr: 'Karlı Bir Gün', cast: ['rabbit', 'turtle'], lines: [
     ['turtle', 'Hello, Pamuk! How are you?', 'Merhaba Pamuk! Nasılsın?'],
     ['rabbit', 'I am sad. Where is my hat?', 'Üzgünüm. Şapkam nerede?'],
@@ -194,7 +217,7 @@ const UNITS = [
   L('Family Party', 'Aile kutlaması', [
     w('balloon', 'balon', 'play4'), w('cake', 'pasta', 'play13'), w('gift', 'hediye', 'play12'), w('puzzle', 'yapboz', 'play5')],
     [['Happy birthday!', 'Doğum günün kutlu olsun!', 'play13'], ['This gift is for you.', 'Bu hediye senin için.', 'play12']],
-    [['This gift is for you.', 'Bu hediye senin için.', 'Thank you!', 'Teşekkür ederim!', 'I am tall.', 'Yes, here you are.']]),
+    [['This gift is for you.', 'Bu hediye senin için.', 'Thank you!', 'Teşekkür ederim!', 'I am tall.', 'Yes, here you are.'], ask('play13', 'Is it your birthday?', 'Senin doğum günün mü?', 'Yes, it is.', 'Evet, öyle.', 'This is my robot.', "No, it isn't.")]),
   L('Dad, Son, Daughter', 'Baba, oğul, kız', [
     w('dad', 'baba', 'moves10'), w('son', 'oğul', 'closet14'), w('daughter', 'kız evlat', 'closet15')],
     [['I love my dad.', 'Babamı seviyorum.', 'moves10'], ['He is my son.', 'O benim oğlum.', 'closet14'], ['She is my daughter.', 'O benim kızım.', 'closet15']],
@@ -202,6 +225,10 @@ const UNITS = [
   L('Blond or Dark?', 'Sarı mı, koyu mu?', [
     w('blond hair', 'sarı saç', 'moves12'), w('dark hair', 'koyu saç', 'moves13'), w('handsome', 'yakışıklı', 'moves11')],
     [['She has blond hair.', 'Onun sarı saçı var.', 'moves12'], ['She has dark hair.', 'Onun koyu saçı var.', 'moves13'], ['He is handsome.', 'O yakışıklı.', 'moves11']]),
+  L('What Colour Are Her Eyes?', 'Gözleri ne renk?', ['eye', 'blue', 'brown', 'mother'],
+    [['She has got blue eyes.', 'Onun mavi gözleri var.', 'moves12'], ['My mother has got brown eyes.', 'Annemin kahverengi gözleri var.', 'family0'], ['The cat has got green eyes.', 'Kedinin yeşil gözleri var.', '@pets-1']],
+    [ask('moves12', 'What colour are her eyes?', 'Onun gözleri ne renk?', 'She has got blue eyes.', 'Onun mavi gözleri var.', 'She has blond hair.', 'She has got brown eyes.'), ask('neighbors12', 'What colour are his eyes?', 'Onun gözleri ne renk?', 'He has got blue eyes.', 'Onun mavi gözleri var.', 'He has short hair.', 'He has got brown eyes.'),
+      ask('family0', 'What colour are her eyes?', 'Onun gözleri ne renk?', 'She has got brown eyes.', 'Onun kahverengi gözleri var.', 'She has long hair.', 'She has got blue eyes.'), ask('@short', 'Is he tall?', 'O uzun boylu mu?', "No, he isn't.", 'Hayır, değil.', 'I am tall.', 'Yes, he is.')]),
 ], story: { en: 'Birthday Surprise', tr: 'Doğum Günü Sürprizi', cast: ['turtle', 'rabbit'], lines: [
     ['rabbit', 'Look! Who is she?', 'Bak! O kim?'],
     ['turtle', 'She is my grandmother.', 'O benim büyükannem.'],
@@ -244,6 +271,14 @@ const UNITS = [
   L("Let's Dance!", 'Hadi dans edelim', [w('dance', 'dans etmek', 'moves3'), w('sing', 'şarkı söylemek', 'moves5'), 'jump', 'play'],
     [["Let's dance!", 'Hadi dans edelim!', 'moves3'], ['I can sing.', 'Ben şarkı söyleyebilirim.', 'moves5']],
     [['Can you dance?', 'Dans edebilir misin?', 'Yes, I can.', 'Evet, yapabilirim.', 'Yes, I am a sofa.', 'Yes, I have a dog.']]),
+  L("We've Got a House", 'Bizim evimiz var', ['garden', 'house', 'cat', 'pet'],
+    [["We've got a house.", 'Bizim bir evimiz var.', 'home0'], ["We've got two cats.", 'Bizim iki kedimiz var.', 'x:2:@pets-1'], ["We've got a big garden.", 'Bizim büyük bir bahçemiz var.', '@room-3']],
+    [ask('x:2:@pets-1', 'How many cats have you got?', 'Kaç kediniz var?', "We've got two cats.", 'Bizim iki kedimiz var.', "We've got a house.", "We've got five cats."), ask('x:2:@pets-1', 'Do you have a pet?', 'Evcil hayvanın var mı?', "Yes, we've got two cats.", 'Evet, iki kedimiz var.', 'Yes, I am a sofa.', 'Yes, I can.'),
+      ask('@room-3', 'Do you have a garden?', 'Bahçeniz var mı?', "Yes, we've got a big garden.", 'Evet, büyük bir bahçemiz var.', 'Yes, I am a sofa.', "Yes, we've got two cats."), ask('x:5:@pets-1', 'How many cats have you got?', 'Kaç kediniz var?', "We've got five cats.", 'Bizim beş kedimiz var.', "We've got a big garden.", "We've got two cats.")]),
+  L('How Many Cats?', 'Kaç kedi var?', ['bird', 'cat', 'dog', 'living room'],
+    [['There are five cats in the living room.', 'Oturma odasında beş kedi var.', 'i:home4:@pets-1:5'], ['There are two birds in the tree.', 'Ağaçta iki kuş var.', 'i:touch10:@pets-2:2'], ['There is a dog in the garden.', 'Bahçede bir köpek var.', 'i:@room-3:@pets-0']],
+    [ask('i:home4:@pets-1:5', 'How many cats are there?', 'Kaç kedi var?', 'There are five cats.', 'Beş kedi var.', 'The cat is on the bed.', 'There are two cats.'), ask('i:touch10:@pets-2:2', 'How many birds are there?', 'Kaç kuş var?', 'There are two birds.', 'İki kuş var.', 'The bird is blue.', 'There are five birds.'),
+      ask('i:@room-3:@pets-0', 'How many dogs are there?', 'Kaç köpek var?', 'There is one dog.', 'Bir köpek var.', 'I have a dog.', 'There are two dogs.'), ask('i:home4:@pets-1:3', 'How many cats are there?', 'Kaç kedi var?', 'There are three cats.', 'Üç kedi var.', 'There are five cats.', 'There are two cats.')]),
 ], story: { en: 'Where Is the Cat?', tr: 'Kedi Nerede?', cast: ['fox', 'rabbit'], lines: [
     ['fox', 'Oh no! Where is my cat?', 'Olamaz! Kedim nerede?'],
     ['rabbit', 'Is it in the kitchen?', 'Mutfakta mı?'],
@@ -300,6 +335,18 @@ const UNITS = [
     w('spinach', 'ıspanak', 'market8'), w('broccoli', 'brokoli', 'food8'), w('garlic', 'sarımsak', 'food9'), w('cauliflower', 'karnabahar', 'market9'), w('courgette', 'kabak', 'market10')],
     [['The broccoli is green.', 'Brokoli yeşil.', 'food8'], ["I've got some spinach.", 'Biraz ıspanağım var.', 'market8'], ['The cauliflower is white.', 'Karnabahar beyaz.', 'market9']],
     [['Do you like broccoli?', 'Brokoli sever misin?', 'Yes, I do.', 'Evet, severim.', 'Yes, I am a lamp.', 'Yes, I can.']]),
+  L('Is There a Banana?', 'Bir muz var mı?', ['elephant', 'banana', 'kitchen', 'lion'],
+    [['Is there a banana in the kitchen?', 'Mutfakta bir muz var mı?', 'i:@room-5:vocab12'], ['Yes, there is.', 'Evet, var.', 'i:@room-5:vocab12'], ['Is there an elephant in the kitchen?', 'Mutfakta bir fil var mı?', 'i:@room-5:out6'], ["No, there isn't.", 'Hayır, yok.', '@room-5']],
+    [ask('i:@room-5:vocab12', 'Is there a banana in the kitchen?', 'Mutfakta bir muz var mı?', 'Yes, there is.', 'Evet, var.', 'Yes, I am a banana.', 'Yes, I do.'), ask('i:@room-5:vocab12', 'Is there an elephant in the kitchen?', 'Mutfakta bir fil var mı?', "No, there isn't.", 'Hayır, yok.', "No, I don't.", 'Yes, there is.'),
+      ask('@room-5', 'Is there a banana in the kitchen?', 'Mutfakta bir muz var mı?', "No, there isn't.", 'Hayır, yok.', 'Yes, I like bananas.', 'Yes, there is.'), ask('i:@room-5:out6', 'Is there an elephant in the kitchen?', 'Mutfakta bir fil var mı?', 'Yes, there is.', 'Evet, var.', "No, I don't.", "No, there isn't.")]),
+  L('Are There Any Bananas?', 'Hiç muz var mı?', ['monkey', 'banana', 'kitchen', 'zoo'],
+    [['Are there any bananas in the kitchen?', 'Mutfakta hiç muz var mı?', 'i:@room-5:vocab12:3'], ['Yes, there are.', 'Evet, var.', 'i:@room-5:vocab12:3'], ['Are there any monkeys in the kitchen?', 'Mutfakta hiç maymun var mı?', 'i:@room-5:out7:2'], ["No, there aren't.", 'Hayır, yok.', '@room-5']],
+    [ask('i:@room-5:vocab12:3', 'Are there any bananas in the kitchen?', 'Mutfakta hiç muz var mı?', 'Yes, there are.', 'Evet, var.', 'Yes, I am a banana.', 'Yes, I do.'), ask('i:@room-5:vocab12:3', 'Are there any monkeys in the kitchen?', 'Mutfakta hiç maymun var mı?', "No, there aren't.", 'Hayır, yok.', 'Yes, I like monkeys.', 'Yes, there are.'),
+      ask('i:@room-5:out7:2', 'Are there any bananas in the kitchen?', 'Mutfakta hiç muz var mı?', "No, there aren't.", 'Hayır, yok.', 'Yes, I like bananas.', 'Yes, there are.'), ask('i:@room-5:out7:2', 'Are there any monkeys in the kitchen?', 'Mutfakta hiç maymun var mı?', 'Yes, there are.', 'Evet, var.', "No, I don't.", "No, there aren't.")]),
+  L('Can I Have Bread?', 'Ekmek alabilir miyim?', ['milk', 'bread', 'coffee', 'water'],
+    [['Can I have bread?', 'Ekmek alabilir miyim?', 'food11'], ['Can I have milk?', 'Süt alabilir miyim?', 'vocab13'], ['Can I have coffee?', 'Kahve alabilir miyim?', 'market2'], ["No, you can't.", 'Hayır, olmaz.', 'market2']],
+    [ask('food11', 'Can I have bread?', 'Ekmek alabilir miyim?', 'Yes, you can.', 'Evet, olur.', 'Yes, I am a bus.', 'Yes, I do.'), ask('market2', 'Can I have coffee?', 'Kahve alabilir miyim?', "No, you can't.", 'Hayır, olmaz.', 'No, I am in the kitchen.', "No, I don't."),
+      ask('vocab13', 'Can I have milk?', 'Süt alabilir miyim?', 'Yes, you can.', 'Evet, olur.', 'Goodbye, milk!', 'Yes, I can.'), ask('vocab13', 'Yes, Panda?', 'Evet, Panda?', 'Can I have milk?', 'Süt alabilir miyim?', 'Can I have bread?', 'Can I have coffee?')]),
 ], story: { en: 'At the Picnic', tr: 'Piknikte', cast: ['turtle', 'fox'], lines: [
     ['turtle', "Let's go to the park!", 'Hadi parka gidelim!'],
     ['fox', 'Great idea! I am hungry.', 'Harika fikir! Karnım aç.'],

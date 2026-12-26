@@ -51,7 +51,7 @@ const runs = Number(process.env.N || 10);
           older.call(this, steps, l, busy);
           l.words.forEach((w, i) => { const n = seen(steps, w); if (n < 2 && n < before[i]) thin++; });
         };
-        let max = 0, count = 0, length = 0, late = 0, missing = 0, tail = 0, far = 0, week = 0, span = 0, thin = 0, round = 0; const kinds = {};
+        let max = 0, sozlu = 0 /* yeni kelimesi olan dersler: çeşit ölçüsü onlardan */, count = 0, length = 0, late = 0, missing = 0, tail = 0, far = 0, week = 0, span = 0, thin = 0, round = 0; const kinds = {};
         for (let seed = 1; seed <= runs; seed++) {
           Math.random = rand(seed);
           const answer = rand(7109 * seed), taught = new Map(), asked = new Set(), last = new Map(), gap3 = new Set(), gap7 = new Set(), span7 = new Set();
@@ -81,23 +81,23 @@ const runs = Number(process.env.N || 10);
               testTime = +new Date(2027, 0, 4 + day, 10, (n % daily) * 10);
               const steps = Make.lesson(l, u, false);
               max = Math.max(max, steps.length); length += steps.length; count++;
-              new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1);
+              if (!isPattern(l)) { sozlu++; new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1); }
               for (const w of l.words) {
                 if (!taught.has(w)) taught.set(w, day);
-                if (!steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w);
+                if (!isPattern(l) && !steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w); // kalıp dersinde kelimeler eskidir
               }
               for (const [i, s] of steps.entries()) {
                 if (s.type === 'meet' && steps[i+1]?.en !== s.en) throw Error('Tanıtım kopuk: ' + s.en);
                 if (s.review && ['pick','name'].includes(s.type) && (new Set(s.opts).size !== 4 || !s.opts.includes(s.w))) throw Error('Çeldirici: ' + s.w);
-                if (s.type === 'pop' && s.review) { // balon turu: dünden kalanlar da girer, hepsi önceki derslerden ve birbirinden ayrı
-                  if (new Set(s.ws).size !== 5 || s.ws.some(w => l.words.includes(w) || !taught.has(w)) || s.sets.some((o, k) => new Set(o).size !== 4 || !o.includes(s.ws[k]))) throw Error('Balon: ' + s.ws);
+                if (s.type === 'chat') { if (s.review && (l.dialogs.includes(s.d) || !UNITS.some(v => v.lessons.some(m => m !== l && isPattern(m) && m.dialogs.includes(s.d))))) throw Error('Eski soru-cevap: ' + s.d[0]); } else if (s.type === 'pop' && s.review) { // balon turu: dünden kalanlar da girer, hepsi önceki derslerden ve birbirinden ayrı
+                  if ((isPattern(l) && !i ? new Set(s.ws).size !== l.words.length || s.ws.some(w => !l.words.includes(w)) /* kalıp dersi kendi eski sözleriyle ısınır */ : new Set(s.ws).size !== 5 || s.ws.some(w => l.words.includes(w) || !taught.has(w))) || s.sets.some((o, k) => new Set(o).size !== 4 || !o.includes(s.ws[k]))) throw Error('Balon: ' + s.ws);
                 } else if (s.review && !['pick','name'].includes(s.type)) { // uzun aralık: eski söz, son üç günde sorulmamış
                   const ws = s.ws || [s.w || s.en];
                   if (new Set(ws).size !== (s.ws ? 4 : 1) || ws.some(w => l.words.includes(w) || day - last.get(w) < 3)) throw Error('Erken tekrar: ' + ws);
                   if (s.type === 'yesno' && s.yes !== (s.show === s.w)) throw Error('Resim: ' + s.w);
                 }
                 if (s.rest) { // söz turu: önceki derslerin sözleri, bu derste başka yerde sorulmuyor. Konuşma kapalı da olabileceği için aşağıdaki tekrar sayılarına katılmaz
-                  const other = steps.flatMap(x => x === s ? [] : x.ws || x.w || []); if (s.rest.length > 3 || new Set(s.rest).size !== s.rest.length || s.rest.some(w => l.words.includes(w) || !taught.has(w) || other.includes(w))) throw Error('Söz turu: ' + s.rest); round++;
+                  const other = steps.flatMap(x => x === s ? [] : x.ws || x.w || []); if (s.rest.length > 3 || new Set(s.rest).size !== s.rest.length || s.rest.some(w => l.words.includes(w) || !taught.has(w) || other.includes(w))) throw Error('Söz turu: ' + s.rest); if (!isPattern(l)) round++;
                 }
               }
               play(steps);
@@ -114,12 +114,12 @@ const runs = Number(process.env.N || 10);
           far += gap3.size / runs; week += gap7.size / runs; span += span7.size / runs;
         }
         Math.random = oldRandom; if (older) Make.older = older;
-        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), span: Math.round(span), thin, round: +(round / count).toFixed(2),
-          yesno: +(kinds.yesno / count).toFixed(2), name: +((kinds.name || 0) / count).toFixed(2), pop: +((kinds.pop || 0) / count).toFixed(2), first: +(kinds.first / count).toFixed(2), audio: +(kinds.audio / count).toFixed(2) };
+        return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), span: Math.round(span), thin, round: +(round / sozlu).toFixed(2),
+          yesno: +(kinds.yesno / sozlu).toFixed(2), name: +((kinds.name || 0) / sozlu).toFixed(2), pop: +((kinds.pop || 0) / sozlu).toFixed(2), first: +(kinds.first / sozlu).toFixed(2), audio: +(kinds.audio / sozlu).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 240);
-      assert.equal(stats.count, 64 * runs);
+      assert.equal(stats.count, 75 * runs);
       assert.equal(stats.late, 0);
       assert.equal(stats.missing, 0);
       assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2

@@ -105,6 +105,8 @@ I have~Benim … var|a teddy bear~bir oyuncak ayım
 The train~Tren|is red~kırmızı
 This is~Bu|my robot~benim robotum
 Happy~kutlu olsun|birthday~Doğum günün
+Is it~mü|your birthday~Senin doğum günün
+Yes~Evet|it is~öyle
 This gift~Bu hediye|is for you~senin için
 Thank you~Teşekkür ederim
 This is~Bu|my house~benim evim
@@ -200,12 +202,78 @@ Tea~Çay|please~lütfen
 The broccoli~Brokoli|is green~yeşil
 I've got~var|some~Biraz|spinach~ıspanağım
 The cauliflower~Karnabahar|is white~beyaz
-Do you like~sever misin|broccoli~Brokoli`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
+Do you like~sever misin|broccoli~Brokoli
+This is~Bu|Mrs Hopkins~Bayan Hopkins
+This is~Bu|Mr Hopkins~Bay Hopkins
+She is~O|a teacher~bir öğretmen
+He is~O|a student~bir öğrenci
+Who is~kim|this~Bu
+I am fine~İyiyim|And you~Ya sen
+I am fine~İyiyim|thank you~teşekkür ederim|And you~Ya sen
+Come here~Buraya gel|please~lütfen
+Come here~Buraya gel|Panda~Panda
+Yes~Evet|teacher~öğretmenim
+What is~nedir|it~O
+What colour~ne renk|is it~O
+It's~O|a pencil~bir kurşun kalem
+It's~O|an eraser~bir silgi
+It's~O|yellow~sarı
+It's~O|pink~pembe
+Can I go~gidebilir miyim|to the garden~Bahçeye
+Can I go~gidebilir miyim|to the library~Kütüphaneye
+Can I go~gidebilir miyim|to the bathroom~Tuvalete|please~lütfen
+Yes~Evet|you can~olur
+No~Hayır|you can't~olmaz
+Yes~Evet|Panda~Panda
+Is he~O … mu|happy~mutlu
+Is he~O … mı|angry~kızgın
+Is he~O … mu|tall~uzun boylu
+Is she~O … mü|sad~üzgün
+Yes~Evet|he is~öyle
+No~Hayır|he isn't~değil
+No~Hayır|she isn't~değil
+She has got~Onun … var|blue eyes~mavi gözleri
+She has got~Onun … var|brown eyes~kahverengi gözleri
+He has got~Onun … var|blue eyes~mavi gözleri
+My mother has got~Annemin … var|brown eyes~kahverengi gözleri
+The cat has got~Kedinin … var|green eyes~yeşil gözleri
+What colour are~ne renk|her eyes~Onun gözleri
+What colour are~ne renk|his eyes~Onun gözleri
+We've got~Bizim … var|a house~bir evimiz
+We've got~Bizim … var|a big garden~büyük bir bahçemiz
+We've got~Bizim … var|two~iki|cats~kedimiz
+We've got~Bizim … var|five~beş|cats~kedimiz
+Yes~Evet|we've got~var|two~iki|cats~kedimiz
+Yes~Evet|we've got~var|a big garden~büyük bir bahçemiz
+How many~Kaç|cats~kediniz|have you got~var
+Do you have~var mı|a garden~Bahçeniz
+There are~var|five~beş|cats~kedi|in the living room~Oturma odasında
+There are~var|two~iki|birds~kuş|in the tree~Ağaçta
+There is~var|a dog~bir köpek|in the garden~Bahçede
+There are~var|five~Beş|cats~kedi
+There are~var|three~Üç|cats~kedi
+There are~var|two~İki|birds~kuş
+There is~var|one dog~Bir köpek
+How many~Kaç|cats~kedi|are there~var
+How many~Kaç|birds~kuş|are there~var
+How many~Kaç|dogs~köpek|are there~var
+Is there~var mı|a banana~bir muz|in the kitchen~Mutfakta
+Is there~var mı|an elephant~bir fil|in the kitchen~Mutfakta
+Are there any~hiç … var mı|bananas~muz|in the kitchen~Mutfakta
+Are there any~hiç … var mı|monkeys~maymun|in the kitchen~Mutfakta
+Yes~Evet|there is~var
+Yes~Evet|there are~var
+No~Hayır|there isn't~yok
+No~Hayır|there aren't~yok
+Can I have~alabilir miyim|bread~Ekmek
+Can I have~alabilir miyim|milk~Süt
+Can I have~alabilir miyim|coffee~Kahve`.split('\n').forEach(r => { const p = r.split('|').map(x => x.split('~')); PARTS[partKey(p.map(x => x[0]).join(' '))] = p; });
 // Taşa/parçaya dokununca söylenecek sözler ('a' ve 'an' tek başına yanlış okunduğu için sessiz)
 for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en, ...en.split(' ')]) if (!/^an?$/i.test(t)) PART_SAY[partKey(t)] ||= t;
 /* Cevap seçeneklerinin anlamları (şaşırtma cevaplar dahil) */
 const MEAN = {}; UNITS.forEach(u => { u.lessons.forEach(l => { l.sentences.forEach(s => MEAN[partKey(s[0])] = s[1]); l.dialogs.forEach(d => { MEAN[partKey(d[0])] ||= d[1]; MEAN[partKey(d[2])] ||= d[3]; }); }); u.story.lines.forEach(l => { if (l[0] !== 'q') MEAN[partKey(l[1])] ||= l[2]; }); });
-Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'I am fifteen': 'Ben on beş yaşındayım.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
+Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'I am fifteen': 'Ben on beş yaşındayım.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.',
+  "It's a book": 'O bir kitap.', "It's blue": 'O mavi.', 'Yes she is': 'Evet, öyle.', "No it isn't": 'Hayır, değil.', 'Yes I am a garden': 'Evet, ben bir bahçeyim.', 'He has got brown eyes': 'Onun kahverengi gözleri var.', 'There are two cats': 'İki kedi var.', 'There are five birds': 'Beş kuş var.', 'There are two dogs': 'İki köpek var.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
 const mean = en => MEAN[partKey(en)] || '';
 const GUIDE = { meet: 'Yeni bir cümle! Parçalara dokun, ne demek öğren.', help: 'Bilmediğin söze dokun, sana anlamını göstereyim.' };
 Object.assign(SAY, GUIDE);
@@ -214,7 +282,7 @@ const TEACH = {
   split: 'Çok yaklaştın! Bu kelimeler ayrılmaz, yan yana durur.',
   extra: 'Bir kelime fazla olmuş. Hepsini kullanmak zorunda değilsin.',
   missing: 'Güzel gidiyorsun! Ama bir parça eksik kaldı.',
-  first: 'Önce kimden ya da neden söz ettiğimizi söyleyelim.',
+  first: 'Önce kimi ya da neyi anlattığımızı söyleyelim.',
   order: 'Kelimeler doğru, sıraları karışmış. Yeşil olanlar yerinde.',
   mixed: 'Kelimeler doğru ama sıraları karışmış. Baştan bir daha dene.',
   glow: 'Bak, doğrusu bu. Parlayana dokun.',
@@ -229,6 +297,6 @@ const TEACH = {
   limit: 'Bugün çok güzel çalıştın! Yeni kelimeler yarını beklesin. İstersen öğrendiklerimizle oynayalım.',
 };
 /** Parçanın anlamı: cümle başı büyük harfi düzeltilmiş */
-const gloss = p => /^Panda/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
+const gloss = p => /^(Panda|Bay|Bayan)\b/.test(p[1]) ? p[1] : p[1][0].toLocaleLowerCase('tr') + p[1].slice(1);
 const PART_TR = new Set(Object.values(PARTS).flat().filter(p => !p[1].includes('…') && p[0] !== p[1]).map(gloss));
 const partClips = () => [...Object.values(TEACH).map(t => ['teach', 'panda', 'tr', t, 0]), ...[...PART_TR].map(t => ['teach', 'panda', 'tr', t, 0]), ...Object.values(GUIDE).map(t => ['parts', 'panda', 'tr', t, 0]), ...Object.values(PART_SAY).map(t => ['parts', 'panda', 'en', t, 0])];

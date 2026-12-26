@@ -7,7 +7,7 @@ Bu tablo oyunun kendi değerlendirmesidir, MEB onayı değildir. PandaLingo prog
 `node tools/check-meb.js` programdaki bütün listeyi sayar. Buradaki sayılar eskirse denetim hata verir.
 
 - 180 söz: 174 ders kelimesi, 4 yalnızca cümlede, 2 yok. Cümlede geçenler: birthday, nice, beautiful, some. Olmayanlar: ayran (bilerek) ve alfabe şarkısı.
-- 57 dil kalıbı: 36 var. Olmayanların başlıcaları: It's a…, What colour is it?, Is she tall? Yes, she is., We've got…, There are…, Is there a…? Yes, there is., Are there any…?, Yes, you can. / No, you can't., Come here.
+- 57 dil kalıbı: 57 var. Hepsi derslerde, öğretilen cümlede ya da soru-cevapta geçer; yalnızca hikâyede duyulan sayılmaz. Son 21'i v22'nin soru-cevap dersleriyle eklendi (aşağıdaki tablo).
 - 53 günlük söz: 12 var. Olmayanlardan bazıları: Excuse me!, Sorry!, Bye!, See you tomorrow!, Well done!, Let's start!, Come on!, Time for lunch!
 - 32 sınıf yönergesi: 7 var. Program bunları öğretmenin derste sürekli kullanacağı sözler olarak verir.
 - 240 ders kelimesinin 40 tanesi programda yok; oyunun ekidir (duygular, taşıtlar, oyuncaklar, vahşi hayvanlar, koşmak ve zıplamak gibi fiiller). Veli panelinde de yazar.
@@ -29,12 +29,24 @@ Millî ve dinî günler bilerek yok. Alfabe şarkısı yok; harf çalışması y
 | R3 Anlayarak okuma | Türkçeye çevirme, boşluk doldurma, diyalog tamamlama | Kısmen: cümle düzeyinde; metinden çıkarım yapma ve sınıflandırma yok |
 | R4 Okuduğunu aktarma | Yok | Yok |
 | V1 Sözcükleri kullanma | Tanıtma, resim, eşleştirme, söyleme, harfle dizme; başka bir gün ve günler sonra yeniden sorma | Var (yeni ortamda kendiliğinden kullanma hariç) |
-| G1 Kalıpları kullanma | Kuralsız öğretme, cümle dizme, diyalog, market oyunu | Kısmen: hareketle canlandırma yok, kalıpların bir bölümü eksik |
+| G1 Kalıpları kullanma | Kuralsız öğretme, cümle dizme, resme bakıp cevap verme, diyalog, market oyunu | Kısmen: programdaki kalıpların hepsi var, hareketle canlandırma yok |
 | W1–W2 Yazmaya hazırlanma, örneğe bakarak yazma | Harf dizerek yazma, ilk harfi bulma | Kısmen: kalemle yazma yok |
 | W3–W6 Kendi yazısını oluşturma ve paylaşma | Yok | Yok |
 | S1–S2 Örneği taklit ederek söyleme | Dinleyip söyleme; resme bakıp eski ve yeni sözleri ipucusuz söyleme | Var |
 | S3–S4 Yeni söz oluşturma | Diyalogda cevap verme | Kısmen: cevap hazır seçeneklerden |
 | S5–S6 Başka ortamda kullanma, paylaşma | “Ailene göster” yalnızca öğrenilen sözü bir büyüğe söyletir | Yok: çocuk kendi konuşmasını kurmuyor |
+
+## v22 soru-cevap derslerinin karşılığı
+Bu derslerde yeni kelime yoktur: çocuk bildiği kelimelerle soru sormayı ve cevap vermeyi öğrenir.
+
+| Tema | Ders | Kalıp |
+|---|---|---|
+| 1 Okul | Who Is This?, Come Here! | This is Mr / Mrs…, He is / She is a…, Come here, And you? |
+| 2 Sınıf | What Colour Is It?, Can I Go? | It's a…, What colour is it? It's…, Can I go to…? Yes, you can. |
+| 3 Kişisel | Is He Happy? | Is he / Is she…? Yes, he is. / No, she isn't. |
+| 4 Aile | What Colour Are Her Eyes?, Family Party (yeni soru) | … has got … eyes, Is it your birthday? Yes, it is. |
+| 5 Ev | We've Got a House, How Many Cats? | We've got…, How many…? There are… / There is… |
+| 6 Şehir | Is There a Banana?, Are There Any Bananas?, Can I Have Bread? | Is there a…?, Are there any…?, Can I have…? Yes, you can. / No, you can't. |
 
 ## v19 derslerinin karşılığı
 | Tema | Ders | Söz |

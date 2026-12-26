@@ -8,5 +8,5 @@ const { chromium } = require('playwright'), L = JSON.parse(require('fs').readFil
     const r = await p.evaluate(async ([pack, key]) => { const ix = await (window.__ix ||= fetch('audio/index.json', { cache: 'no-store' }).then(r => r.json())), B = await ((window.__b ||= {})[pack] ||= fetch(`audio/${pack}.bin`, { cache: 'no-store' }).then(r => r.arrayBuffer())), [o, len] = ix[pack][key], a = await Sound.ctx.decodeAudioData(B.slice(o, o + len)); return Ears.check(a.getChannelData(0), a.sampleRate, key.split('|')[2]); }, [pack, key]).catch(e => ({ heard: [e.message] }));
     if (r.ok) ok++; else console.log('ANLAŞILMADI', pack, key, '→', r.heard.join(' / '));
   }
-  console.log('parça', i, 'anlaşılan', ok + '/' + l.length); await b.close();
+  console.log(ok === l.length ? 'TAMAM' : 'SORUN', 'parça', i, 'anlaşılan', ok + '/' + l.length); await b.close(); process.exit(ok === l.length ? 0 : 1);
 })();

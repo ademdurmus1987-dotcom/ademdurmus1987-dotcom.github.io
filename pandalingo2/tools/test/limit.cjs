@@ -29,5 +29,5 @@ const { chromium } = require('playwright'), OUT = process.env.OUT || '.'; let ba
   // 5) Sayaç yalnızca biten YENİ derste artıyor (v20: ders bitiş ekranı açılınca onSave ile sayılır)
   p = await open({ v: 1, tips: { hi: 1 } }); const say = await p.evaluate(async () => { const O = Lesson.prototype.next, R = []; let cur; Lesson.prototype.next = function () { cur = this; return O.call(this); }; for (const r of [undefined, { gain: 1, acc: 90 }, { gain: 1, acc: 95 }]) { startLesson(ALL[0]); if (r) cur.onSave(r); cur.close(r); await wait(400); R.push(Store.today().n || 0); } return R.join(); });
   ok('yarım bırakılan ve tekrar edilen ders sayılmıyor (0,1,1)', say === '0,1,1', say);
-  console.log('hatalar', errs.length ? errs : 'yok', '| sorun', bad); await b.close();
+  console.log('hatalar', errs.length ? errs : 'yok', '| sorun', bad); await b.close(); process.exit(bad || errs.length ? 1 : 0);
 })();

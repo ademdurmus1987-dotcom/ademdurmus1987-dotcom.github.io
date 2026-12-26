@@ -13,7 +13,8 @@ const { chromium } = require('playwright'); const [, , W = '392', H = '760', th 
       pick: () => ({ type: 'pick', w: 'cat', audio: false, opts: ['dog', 'cat', 'bird', 'fish'] }), hear: () => ({ type: 'pick', w: 'cat', audio: true, opts: ['dog', 'cat', 'bird', 'fish'] }),
       blank: () => Make.blank(F('the book is red')[0], F('the book is red')[1].words), first: () => ({ type: 'first', w: 'cat' }), spell: () => ({ type: 'spell', w: 'cat' }), spelllong: () => ({ type: 'spell', w: 'Wednesday' }),
       build: () => B('the pencil case', 'en', ['glue', 'scissors'], { whole: false, extra: 1 }), buildtr: () => B('the pencil case', 'tr', ['glue', 'scissors'], { whole: false, extra: 1 }), parts: () => B('i have twenty', 'en', ['glue'], { whole: true, extra: 0 }),
-      dictate: () => ({ ...B('the pencil case', 'en', [], { whole: false, extra: 0 }), type: 'dictate' }), yesno: () => ({ type: 'yesno', w: 'cat', show: 'dog', yes: false }), chat: () => ({ type: 'chat', d: UNITS[0].lessons[0].dialogs[0], who: UNITS[0].host }) };
+      dictate: () => ({ ...B('the pencil case', 'en', [], { whole: false, extra: 0 }), type: 'dictate' }), yesno: () => ({ type: 'yesno', w: 'cat', show: 'dog', yes: false }), chat: () => ({ type: 'chat', d: UNITS[0].lessons[0].dialogs[0], who: UNITS[0].host }),
+      chatresim: () => { const u = UNITS[5]; return Make.talk(u.lessons.flatMap(l => l.dialogs).find(d => d.img), u); }, kalip: () => Make.build(F('are there any bananas')[0], 'en', F('are there any bananas')[1].words, { from: F('are there any bananas')[1].sentences }) };
   });
   const q = '.step:not(.leaving) ', only = process.env.TUR && process.env.TUR.split(',');
   for (const k of await p.evaluate(() => Object.keys(STEPS))) {
@@ -44,5 +45,5 @@ const { chromium } = require('playwright'); const [, , W = '392', H = '760', th 
     }
     const end = await p.evaluate(() => ({ dead: LL.dead, i: LL.i, r: LL.right, w: LL.wrong, d: LL.done + '/' + LL.total })); if (!end.dead) errs.push(k + ' BİTMEDİ'); console.log(k, 'bitti:', end.dead, 'soru', end.i, 'doğru', end.r, 'yanlış', end.w, 'ilerleme', end.d); console.log(log.join('\n'));
   }
-  console.log('hatalar', errs.length ? errs : 'yok'); await b.close();
+  console.log('hatalar', errs.length ? errs : 'yok'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();
