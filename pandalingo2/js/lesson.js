@@ -495,7 +495,7 @@ const Step = {
     const missed = new Set(), sc = speaker(L, box, 'panda', onlyAudio), air = h('<div class="popair"></div>'), dots = h(`<div class="dots" aria-hidden="true">${s.ws.map(() => '<i></i>').join('')}</div>`); box.append(air, dots); L.go.hidden = true; let k = 0, busy = true, bad = 0;
     const live = () => L.s === s && !L.dead && !L.locked, say = slow => { const w = s.ws[k]; L.rig.play('listen', 1.6); return Sound.say(speakerOf(w), 'en', w, { slow: slow ? 1 : 0 }); };
     $('.spk', sc).onclick = () => !busy && say(); $('.slow', sc).onclick = () => !busy && say(1);
-    const round = () => { bad = 0; $$('i', dots).forEach((d, i) => d.classList.toggle('now', i === k)); air.replaceChildren(...s.sets[k].map((o, i) => { const e = h(`<button class="kop" style="--i:${i}" data-w="${esc(o)}" aria-label="Balon ${i + 1}">${art(WORDS[o].img)}</button>`); e.onclick = () => tap(e, o); if (!calm.matches) e.animate([{ transform: 'translateY(60vh)' }, { transform: 'none' }], { duration: 480 + i * 70, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); return e; })); };
+    const round = () => { bad = 0; $$('i', dots).forEach((d, i) => d.classList.toggle('now', i === k)); air.replaceChildren(...s.sets[k].map((o, i) => { const e = h(`<button class="kop" style="--i:${i}" data-w="${esc(o)}" aria-label="Balon ${i + 1}">${art(WORDS[o].img)}</button>`); e.onclick = () => tap(e, o); return e; })); };
     const tap = async (e, o) => {
       if (busy || !live() || e.classList.contains('gone')) return; const w = s.ws[k]; busy = true; e.append(h(`<b lang="en">${esc(o)}</b>`));
       if (o === w) {

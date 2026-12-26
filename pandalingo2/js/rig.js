@@ -105,7 +105,7 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
     constructor(el, kind = 'panda', o = {}) {
       this.el = el; this.kind = kind; this.k = SKIN[kind]; this.level = 0; this.t = 0; this.state = 'idle'; this.after = 'idle'; this.p = { ...REST }; this.v = {}; KEYS.forEach(x => this.v[x] = 0);
       this.blink = 1 + Math.random() * 2; this.glance = 2; this.gx = this.gy = 0; this.seed = Math.random() * 9;
-      this.dress(o); live.add(this); if (live.size === 1) requestAnimationFrame(loop);
+      this.dress(o); live.add(this); run();
     }
     dress(o = {}) {
       this.el.innerHTML = build(this.kind, { hat: o.hat && o.hat !== 'none' ? o.hat : '', specs: o.specs && o.specs !== 'none' ? o.specs : '', back: o.back, scarf: o.scarf }); if (o.scarf && o.scarf[0] === '#') this.el.style.setProperty('--scarf', o.scarf);
@@ -162,11 +162,14 @@ ${brow(-1)}${brow(1)}${k.nose ? `<path d="M${-k.noseW} 11 Q0 7 ${k.noseW} 11 Q${
       else { n.mline.style.display = 'none'; n.mfill.style.display = n.tongue.style.display = n.teeth.style.display = ''; const d = `M${f(-wd)} ${f(-c * .3)} Q0 ${f(c * .35)} ${f(wd)} ${f(-c * .3)} C${f(wd * 1.02)} ${f(o * 17)} ${f(wd * .55)} ${f(o * 23)} 0 ${f(o * 23)} C${f(-wd * .55)} ${f(o * 23)} ${f(-wd * 1.02)} ${f(o * 17)} ${f(-wd)} ${f(-c * .3)}Z`; n.mfill.setAttribute('d', d); n.mclip.setAttribute('d', d); n.tongue.setAttribute('transform', `translate(0 ${f(o * 23)})`); n.teeth.style.opacity = o > .3 ? 1 : 0; }
     }
   }
-  let last = 0;
+  // Tek döngü: biri giderken öteki gelince ikinci bir döngü başlarsa karakterler iki kat hızlı oynar, pil boşa gider.
+  // Ana sayfadaki karakter ders açıkken durur (sayfa o sırada gizli, app.css), boş dururken yarı hızda çizilir: yavaş tablet yorulmasın.
+  let last = 0, raf = 0; const run = () => { raf ||= requestAnimationFrame(loop); };
   function loop(now) {
-    if (!live.size) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-    for (const r of live) { if (!r.el.isConnected) { live.delete(r); continue; } r.step(dt); }
-    requestAnimationFrame(loop);
+    raf = 0; if (!live.size) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    const ders = document.body.classList.contains('in-lesson');
+    for (const r of live) { if (!r.el.isConnected) { live.delete(r); continue; } if (r.home ??= !!r.el.closest('#view')) { if (ders) continue; r.wait = (r.wait || 0) + dt; if (r.state === 'idle' && r.wait < .028) continue; r.step(Math.min(.05, r.wait)); r.wait = 0; } else r.step(dt); }
+    run();
   }
   Rig.HATS = HATS; Rig.SPECS = SPECS; return Rig;
 })();
