@@ -77,14 +77,17 @@ const SORTS = {
 };
 /** Birbirinin yerine konunca da doğru olabilecek sözler: soldaki cevapta varsa sağdaki fazladan taş olmaz (tersi de) */
 const SAME = [...[/^(I have|I've got|There is)$/, /^(I like|I love)$/].map(r => [r, r]), [/^I have$/, /^I (eat|drink)$/], [/^I am$/, /^I'm$/], [/^(Today is|The number is|This is|He is|She is)$/, /^It's$/],
-  [/^Hello$/, /^Hi$/], [/^(is )?beautiful$/, /^handsome$/], [/^(my )?son$/, /^boy$/], [/^(my )?daughter$/, /^girl$/], [/^(meal|Enjoy your meal)$/, /^(breakfast|lunch|dinner)$/i]];
+  [/^Hello$/, /^Hi$/], [/^(is )?beautiful$/, /^handsome$/], [/^(my )?son$/, /^(boy|kid)$/], [/^(my )?daughter$/, /^(girl|kid)$/], [/^(meal|Enjoy your meal)$/, /^(breakfast|lunch|dinner)$/i]];
 /** Türkçede "görüyorum" ayrı bir taştır, İngilizcede "I see" cümleyi açan kalıplardan biridir */
-const sortOf = (en, dir) => { const k = Object.keys(SORTS).find(k => SORTS[k].test(en)) || 'şey'; return dir === 'en' ? (k === 'fiil' ? 'kalıp' : k) : k === 'kalıp' ? 'kim' : k; };
-/** Konu, parçanın son sözünden bulunur: 'a yellow beak' → vücut */
+const sortOf = (en, dir) => { const x = en.replace(/[.,!?]+$/, ''), k = Object.keys(SORTS).find(k => SORTS[k].test(x)) || 'şey'; return dir === 'en' ? (k === 'fiil' ? 'kalıp' : k) : k === 'kalıp' ? 'kim' : k; };
+/** Konu, parçanın son sözünden bulunur: 'a yellow beak' → vücut. Her kelimenin ve cümlenin konusu olmalı: yoksa fazladan taşlar ilgisiz gelir (soru.cjs denetler) */
 const TOPICS = ['mother father sister brother grandmother grandfather baby family dad son daughter teacher friend student principal boy girl kid', 'eye nose ear mouth hand foot arm leg head hair face body tail beak claw paw whiskers', 't-shirt trousers shoe hat dress sock coat scarf glasses glove umbrella',
-  'pencil bag book chair eraser desk ruler board notebook crayon case sharpener scissors glue computer tablet bookcase chalk clock', 'ball train bear kite robot balloon gift puzzle dollhouse cake', 'house sofa lamp table bed balcony door window wall bowl', 'cat dog bird fish rabbit turtle goldfish pet lion elephant monkey butterfly', 'school classroom library garden canteen playground gym hall kitchen bathroom bedroom room park zoo', 'car bus bike', 'sun flower tree cloud',
-  'apple banana oranges strawberry pear grape watermelon cherry carrot potato tomato cucumber water milk tea coffee bread egg chicken meat breakfast lunch dinner meal pepper bean lettuce spinach broccoli garlic cauliflower courgette', 'red blue yellow green pink orange purple brown black white', 'big small tall short beautiful handsome ready', 'run jump swim play dance sing draw write read', 'happy sad tired hungry sleepy angry surprised thirsty hot cold'].map(x => x.split(' '));
-const topicOf = en => { for (const w of en.toLowerCase().replace(/[.,!?]/g, '').split(' ').reverse()) { const i = TOPICS.findIndex(T => [w, w.replace(/s$/, ''), w.replace(/es$/, '')].some(x => T.includes(x))); if (i >= 0) return i; } return -1; };
+  'pencil bag book chair eraser desk ruler board notebook crayon case sharpener scissors glue computer tablet bookcase chalk clock', 'ball train bear kite robot balloon gift puzzle dollhouse cake', 'house sofa lamp table bed balcony door doorbell window wall bowl', 'cat dog bird fish rabbit turtle goldfish pet lion elephant monkey butterfly', 'school classroom library garden canteen playground gym hall kitchen bathroom bedroom room park zoo', 'car bus bike', 'sun flower tree cloud raining snowing',
+  'apple banana oranges strawberry pear grape watermelon cherry carrot potato tomato cucumber water milk tea coffee bread egg chicken meat breakfast lunch dinner meal pepper bean lettuce spinach broccoli garlic cauliflower courgette yummy delicious', 'red blue yellow green pink orange purple brown black white', 'big small tall short beautiful handsome ready', 'run jump swim play dance sing draw write read', 'happy sad tired hungry sleepy angry surprised thirsty hot cold',
+  'monday tuesday wednesday thursday friday saturday sunday', 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty', 'listen look open close touch wash stand sit', 'hello hi goodbye welcome name fine how nice meet morning thank'].map(x => x.split(' '));
+const topicOf = (seen => en => { if (seen.has(en)) return seen.get(en); let r = -1; for (const w of en.toLowerCase().replace(/[.,!?]/g, '').split(' ').reverse()) { r = TOPICS.findIndex(T => [w, w.replace(/s$/, ''), w.replace(/es$/, '')].some(x => T.includes(x))); if (r >= 0) break; } seen.set(en, r); return r; })(new Map());
+/** Konunun sözcük türü: fiilin yanına fiil, sıfatın yanına sıfat gelsin. Anahtar, konunun ilk sözüdür */
+const KINDS = { red: 'sıfat', big: 'sıfat', happy: 'sıfat', run: 'fiil', listen: 'fiil', monday: 'gün', one: 'sayı', hello: 'selam' }, kindOf = w => KINDS[TOPICS[topicOf(w)]?.[0]] || 'ad';
 
 /* ---------- Ne yapabiliyor? ---------- */
 const CAN = {
@@ -102,4 +105,4 @@ const MOVES = [
   ['stand up', 'Ayağa kalk', 'feel13', 'cheer'], ['sit down', 'Otur', 'feel12', 'idle'], ['listen', 'Dinle', 'feel14', 'listen'], ['look', 'Bak', 'feel15', 'think'], ['jump', 'Zıpla', 'moves1', 'happy'], ['run', 'Koş', 'moves0', 'happy'], ['dance', 'Dans et', 'moves3', 'dance'],
   ['Touch your nose.', 'Burnuna dokun', 'touch1', 'point'], ['Touch your head.', 'Başına dokun', 'touch0', 'point'], ['Touch your ear.', 'Kulağına dokun', 'touch2', 'point'], ['Touch your mouth.', 'Ağzına dokun', 'touch4', 'point'],
 ];
-if (typeof module !== 'undefined') module.exports = { ALSO, TWIN, CLASH, ALT, Orders, SORTS, SAME, sortOf, TOPICS, topicOf, CAN, MOVES, FEEL };
+if (typeof module !== 'undefined') module.exports = { ALSO, TWIN, CLASH, ALT, Orders, SORTS, SAME, sortOf, TOPICS, topicOf, kindOf, CAN, MOVES, FEEL };

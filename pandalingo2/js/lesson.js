@@ -49,7 +49,7 @@ const Make = {
     const low = Orders.low, words = t => low(t.replace(/…/g, ' ')).split(' '), me = this.cut(s, dir), W = { en: words(s[0]), tr: words(s[1]) }, SOFT = /^(please|hello|hi|goodbye|good morning|thank you|yummy|panda|teacher|great idea|today|lütfen|merhaba|selam|günaydın|öğretmenim|hoşça kal|teşekkür ederim|nefis|harika fikir|bugün)$/;
     const small = /^(ı|the|and|you|your|my|are|is|am|this|it|it's|in|on|at|to|for|has|have|got|can|see|some|two|var|bir|biraz|ben|benim|senin|onun|bu|o|ne|çok|üstünde|içinde)$/, soft = me.every(x => SOFT.test(low(x.t))), kin = (a, b) => !small.test(a) && (a === b || (a.length > 1 && b.startsWith(a)) || (b.length > 1 && a.startsWith(b)) || (a.length > 3 && b.length > 3 && a.slice(0, 4) === b.slice(0, 4))); // göz · gözüm, arm · arms
     const K = (PARTS[partKey(s[0])] || [[s[0]]]).map(p => p[0]), near = SAME.flatMap(([a, b]) => [K.some(k => a.test(k)) && b, K.some(k => b.test(k)) && a].filter(Boolean)); // "sevmem" yanına "severim" gelebilir: olumsuzu fark ettirir
-    return x => { const t = low(x.t); return TINY.test(t) || ` ${W[dir].join(' ')} `.includes(` ${t} `) || (!soft && SOFT.test(t)) || near.some(r => r.test(x.en)) || me.some(m => low(m.t) === t || low(m.tr) === low(x.tr) || low(m.en) === low(x.en)) || (not(s[0]) === not(x.en) || !/^I (don't )?like$/.test(x.en) ? words(x.en).some(a => W.en.some(b => kin(a, b))) : false) || words(x.tr).some(a => W.tr.some(b => kin(a, b))); };
+    return x => { const t = low(x.t); return TINY.test(t) || (x.en === 'one' && W.en.some(a => a === 'a' || a === 'an')) || /* "bir cetvelim var" yanına "one" gelirse "one ruler" da doğru olur */ ` ${W[dir].join(' ')} `.includes(` ${t} `) || (!soft && SOFT.test(t)) || near.some(r => r.test(x.en)) || me.some(m => low(m.t) === t || low(m.tr) === low(x.tr) || low(m.en) === low(x.en)) || (not(s[0]) === not(x.en) || !/^I (don't )?like$/.test(x.en) ? words(x.en).some(a => W.en.some(b => kin(a, b))) : false) || words(x.tr).some(a => W.tr.some(b => kin(a, b))); };
   },
   /** Fazladan parçalar başka cümlelerden gelir. İngilizcede yalnızca tanıştığı cümlelerden (from: bu derste daha önce geçenler).
       Her biri cevaptaki bir taşa benzer: önce aynı tür ve aynı konu, sonra aynı tür, yoksa bu dersten bir parça */
@@ -82,8 +82,18 @@ const Make = {
   },
   /** Hiçbir cümle öğretilmeden sorulmaz: ilk kullanımından hemen önce tanıtılır */
   teach(steps, fresh) { const seen = new Set(); return steps.flatMap(s => { const k = s.en && partKey(s.en); if (!k || !PARTS[k] || WORDS[s.en] || seen.has(k)) return [s]; seen.add(k); return fresh || !Store.d.met[k] ? [{ type: 'meet', en: s.en, tr: s.tr, img: s.img }, s] : [s]; }); },
-  blank(s, words) { const T = s[0].split(' '); for (const w of shuffle(words)) { const i = T.findIndex(t => same(t, w)); if (i >= 0 && !w.includes(' ')) { const cap = x => /^[A-Z]/.test(x), grp = x => (WORDS[x].img.match(/^@?[a-z]+/) || [''])[0], fit = x => !x.includes(' ') && x !== w && cap(x) === cap(w) && !alsoRight(x, w) && !alsoRight(w, x); // çeldirici aynı türden olsun: önce aynı ders, sonra aynı resim takımı
-      const near = this.others(w, 12, words, 'both').filter(fit), more = shuffle(Object.keys(WORDS).filter(x => fit(x) && WORDS[x].unit === WORDS[w].unit)), o = [...new Set([...near.filter(x => words.includes(x)), ...more.filter(x => grp(x) === grp(w)), ...near, ...more])].sort((a, b) => (words.includes(b) || !!Store.d.w[b]) - (words.includes(a) || !!Store.d.w[a])).slice(0, 2); if (o.length < 2) continue; return { type: 'blank', en: s[0], tr: s[1], img: s[2], at: i, w, opts: shuffle([w, ...o]) }; } } return null; },
+  /** Boşluk doldurma: cümlenin Türkçesi ekranda yazar, bu yüzden seçenekler resme göre değil anlama göre ayrılır.
+      Tanıştığı sözlerden, önce aynı konu, sonra aynı tür: "Let's dance!" yanına "jump" ve "sing" */
+  blank(s, words) {
+    const T = s[0].split(' '), no = this.foe(s, 'en'), cap = x => /^[A-Z][a-z]/.test(x); let any = null; // "T-shirt" cümle başı sayılmaz
+    for (const w of shuffle(words)) {
+      const i = T.findIndex(t => same(t, w)); if (i < 0 || w.includes(' ')) continue;
+      const rank = x => (words.includes(x) || Store.d.w[x] ? 0 : 8) + (topicOf(x) === topicOf(w) ? 0 : kindOf(x) === kindOf(w) ? 2 : 4) + !words.includes(x), o = shuffle(Object.keys(WORDS)).map(x => [rank(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      const opts = []; for (const x of o) { if (opts.length > 1) break; if (x !== w && !x.includes(' ') && cap(x) === cap(w) && !no({ t: x, en: x, tr: WORDS[x].tr })) opts.push(x); }
+      if (opts.length < 2) continue; const q = { type: 'blank', en: s[0], tr: s[1], img: s[2], at: i, w, opts: shuffle([w, ...opts]) }; if (opts.every(x => topicOf(x) === topicOf(w))) return q; any ||= q;
+    }
+    return any; // cümlede seçenekleri aynı konudan olan bir söz varsa o sorulur
+  },
   spellable: w => /^[a-zA-Z]{3,9}$/.test(w),
   pick(w, audio, pool) { return { type: 'pick', w, audio, opts: shuffle([w, ...this.others(w, 3, pool)]) }; },
   /** Resimden söze: resmi görüp İngilizcesini bulmak, sözü duyup resmi bulmaktan zordur */
@@ -431,12 +441,12 @@ function single(L, els, val, right, res, why, undo) {
 /** Son satırın ekranın altına taşan payı. Karakterin hareketi hesaba girmez. */
 const overflow = box => Math.max(...[...box.children].map(c => c.offsetTop + c.offsetHeight)) + 6 - box.clientHeight;
 /** Soru ekrana sığmıyorsa önce karakter, sonra resimler küçülür. Son satır ve düğmeler kesilmesin. */
-const FIT = [['.scene .who', 72], ['.ask .bpic', 104], ['.pic .bpic', 88], ['.picsay', 96], ['.ynpic .art', 64], ['.card .art', 72]];
+const FIT = [['.scene .who', 72], ['.ask .bpic', 104], ['.pic .bpic', 88], ['.picsay', 84], ['.ynpic .art', 64], ['.card .art', 72]];
 const refit = box => { FIT.forEach(([q]) => $$(q, box).forEach(e => e.style.width = '')); fitStep(box); };
 function fitStep(box) {
   if (/t-(pairs|intro|pop|move)\b/.test(box.className)) return; box.classList.remove('tight', 'sigdi'); box.classList.add('still'); // geçişler sürerken eski boy ölçülmesin
-  const shrink = () => { for (const [q, least] of FIT) {
-    const els = $$(q, box);
+  const shrink = () => { for (const [q, min] of FIT) {
+    const els = $$(q, box), least = innerHeight < 350 ? Math.max(44, min * .6) : min; // yan çevrilmiş küçük telefon
     for (let i = 0; els.length && i < 40; i++) {
       const over = overflow(box), w = els[0].offsetWidth;
       if (over <= 0) return;
@@ -626,7 +636,7 @@ function tileStep(L, s, box, hear) {
   const cur = () => $$('.tile', line).map(x => T[x.dataset.i]);
   const move = (t, dest) => { const olds = new Map(tiles.map(x => [x, x.getBoundingClientRect()])); dest.append(t); if (!calm.matches) tiles.forEach(x => { const a = olds.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (dx || dy) { x.style.zIndex = x === t ? 6 : 1; x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: x === t ? 250 : 180, easing: x === t ? 'cubic-bezier(.2,.85,.25,1.1)' : out }).onfinish = () => x.style.zIndex = ''; } }); };
   const upd = () => { const c = cur(); holes.forEach((x, k) => x.classList.toggle('empty', tiles[k].parentNode === line)); tiles.forEach((t, i) => t.classList.toggle('glow', !!guide && t.parentNode !== line && T[i] === ans[c.length])); L.ready(!c.length || (guide && c.length < ans.length) ? null : check); };
-  const mount = (t, a, g) => { T = t; ans = a; guide = g; line.replaceChildren(); bank.innerHTML = T.map((t, i) => `<span class="hole"><button class="tile" data-i="${i}">${esc(t)}</button></span>`).join(''); holes = $$('.hole', bank); tiles = $$('.tile', bank); requestAnimationFrame(() => holes.forEach(x => { x.style.width = x.offsetWidth + 'px'; x.style.height = x.offsetHeight + 'px'; }));
+  const mount = (t, a, g) => { T = t; ans = a; guide = g; line.replaceChildren(); bank.innerHTML = T.map((t, i) => `<span class="hole"><button class="tile" data-i="${i}">${esc(t)}</button></span>`).join(''); holes = $$('.hole', bank); tiles = $$('.tile', bank); requestAnimationFrame(() => holes.map(x => { const c = getComputedStyle(x); return [x, c.width, c.height]; }).forEach(([x, w, y]) => { x.style.width = w; x.style.height = y; })); /* tam sayıya yuvarlanırsa sınırdaki satır alta kayar */
     tiles.forEach((t, i) => t.onclick = () => { if (L.locked) return; const back = t.parentNode === line; if (guide && (back || T[i] !== ans[cur().length])) return; move(t, back ? holes[i] : line); if (!back && toEn) sayPart(T[i]); upd(); }); };
   const check = () => {
     const bag = t => t.split(' ').sort().join(' '), A = cur().map(Orders.low), said = A.join(' '), all = Orders.of(s.en, s.tr, toEn, hear), ok = all.includes(said), twin = all.filter(x => bag(x) === bag(said)), aim = twin.length ? twin : all; // sözler tamamsa yalnızca o sözlerin doğru sırasına bakılır
