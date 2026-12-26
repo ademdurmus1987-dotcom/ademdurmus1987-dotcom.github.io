@@ -1,9 +1,13 @@
-/** Ses paketlerinin ve resimlerin sürümünü ve boyunu audio/index.json içindeki "#" bölümüne yazar: { dosya: [sürüm, bayt] }.
- *  Ses paketi ya da resim değişince EN SON çalıştırılır:  node tools/pack-hash.js      (--bak: yalnızca denetler) */
-const fs = require('fs'), R = __dirname + '/../', F = R + 'audio/index.json', ix = JSON.parse(fs.readFileSync(F, 'utf8')), old = JSON.stringify(ix['#']);
-const art = /const ART = (\d+)/.exec(fs.readFileSync(R + 'js/ui.js', 'utf8'))[1], out = {}, hash = b => require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 8);
-fs.readdirSync(R + 'art').filter(f => /\.webp$/.test(f)).sort().forEach(f => out['art/' + f] = [art, fs.statSync(R + 'art/' + f).size]); // resimler sayfada ?ART ile istenir (js/ui.js)
-fs.readdirSync(R + 'audio').filter(f => /\.bin$/.test(f)).sort().forEach(f => { const b = fs.readFileSync(R + 'audio/' + f); out['audio/' + f] = [hash(b), b.length]; });
-const same = old === JSON.stringify(out), mb = k => (Object.entries(out).filter(([f]) => f.startsWith(k)).reduce((a, x) => a + x[1][1], 0) / 1048576).toFixed(1);
-if (process.argv.includes('--bak')) { console.log(same ? 'TAMAM paket sürümleri güncel' : 'SORUN paket sürümleri eski: node tools/pack-hash.js çalıştır'); process.exit(same ? 0 : 1); }
-delete ix['#']; fs.writeFileSync(F, JSON.stringify({ ...ix, '#': out })); console.log(same ? 'değişmedi' : 'yazıldı', Object.keys(out).length, 'dosya · resim', mb('art/'), 'MB · ses', mb('audio/'), 'MB');
+/** Sürüm damgaları. HERHANGİ bir dosya değişince (kod, yazı, ses, resim) EN SON çalıştırılır:  node tools/pack-hash.js      (--bak: yalnızca denetler, eskiyse 1 ile çıkar)
+ *  1) audio/index.json "#" bölümü: ses paketleri ve resimler { dosya: [sürüm, bayt] }
+ *  2) sw.js SHELL satırı: sayfa ve kod dosyaları { dosya: özet }. Özet tutmazsa cihazlar yeni sürümü kurmaz, eskisinde kalır. */
+const fs = require('fs'), R = (process.argv.slice(2).find(a => !a.startsWith('--')) || __dirname + '/..') + '/', BAK = process.argv.includes('--bak'), hash = b => require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 8), ls = (d, re) => fs.readdirSync(R + d).filter(f => re.test(f)).sort().map(f => `${d}/${f}`); let bad = 0;
+const say = (ad, same) => { if (BAK && !same) bad++; console.log(BAK ? (same ? 'TAMAM' : 'SORUN') : same ? 'değişmedi' : 'yazıldı', ad, BAK && !same ? '→ node tools/pack-hash.js çalıştır' : ''); };
+// 1) ses paketleri ve resimler; resimler sayfada ?ART ile istenir (js/ui.js)
+const F = R + 'audio/index.json', ix = JSON.parse(fs.readFileSync(F, 'utf8')), art = /const ART = (\d+)/.exec(fs.readFileSync(R + 'js/ui.js', 'utf8'))[1], out = {}; ls('art', /\.webp$/).forEach(f => out[f] = [art, fs.statSync(R + f).size]); ls('audio', /\.bin$/).forEach(f => { const b = fs.readFileSync(R + f); out[f] = [hash(b), b.length]; });
+const packs = JSON.stringify(ix['#']) === JSON.stringify(out), mb = k => (Object.entries(out).filter(([f]) => f.startsWith(k)).reduce((a, x) => a + x[1][1], 0) / 1048576).toFixed(1); if (!BAK && !packs) { delete ix['#']; fs.writeFileSync(F, JSON.stringify({ ...ix, '#': out })); } say(`ses ve resim sürümleri: ${Object.keys(out).length} dosya, resim ${mb('art/')} MB, ses ${mb('audio/')} MB`, packs);
+// 2) kabuk: index.json yazıldıktan sonra
+const S = R + 'sw.js', sw = fs.readFileSync(S, 'utf8'), files = ['./', 'gizlilik.html', 'app.css', 'manifest.webmanifest', 'icons/icon-192.png', ...ls('js', /\.js$/), ...ls('fonts', /\.woff2$/), 'audio/index.json', 'audio/sfx.json'], shell = Object.fromEntries(files.map(f => [f, hash(fs.readFileSync(R + (f === './' ? 'index.html' : f)))])); shell['#'] = hash(JSON.stringify(shell));
+const line = `const SHELL = ${JSON.stringify(shell)}; // tools/pack-hash.js yazar`, yeni = sw.replace(/^const SHELL = .*$/m, () => line); if (!yeni.includes(line)) throw Error('sw.js içinde SHELL satırı yok'); if (!BAK && yeni !== sw) fs.writeFileSync(S, yeni); say(`kabuk: ${files.length} dosya, takım ${shell['#']}`, yeni === sw);
+const yok = [...fs.readFileSync(R + 'index.html', 'utf8').matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1]).filter(f => !shell[f] && !/^icons\//.test(f)); if (yok.length) { bad++; console.log('SORUN index.html içinde olup kabukta olmayan dosya:', yok.join(', ')); }
+process.exit(bad ? 1 : 0);

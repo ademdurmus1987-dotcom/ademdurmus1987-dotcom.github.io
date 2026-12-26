@@ -240,5 +240,4 @@ addEventListener('click', () => Back.arm(), true);
 addEventListener('popstate', e => { if (e.state?.panda) { Back.on = true; return; } Back.on = false; if (Back.press() !== false) Back.arm(); });
 
 applyTheme(); render(); requestAnimationFrame(() => focusNow()); if (!D.tips.hi) welcome();
-if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.fonts?.ready.then(() => document.documentElement.classList.add('fonts'));

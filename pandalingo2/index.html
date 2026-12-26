@@ -11,6 +11,18 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
+<script>
+/* Yeni sürüm arka planda bütün hâlinde iner (sw.js). Gelince sayfa kendini yeniler; ama yalnızca açılışta çocuk daha bir şeye dokunmadıysa
+   ya da uygulama arka plandayken. Ders, oyun ya da pencere açıkken asla: o zaman bir sonraki açılışta gelir. */
+if ('serviceWorker' in navigator && isSecureContext) (sw => {
+  const t0 = Date.now(); let had = !!sw.controller, fresh = false, last = 0; // had: ilk kurulum güncelleme sayılmaz
+  const free = () => !document.querySelector('section.lesson,.sheet,.vp,.kazan,.chestview,.welcome');
+  const go = () => { if (fresh && free() && (document.hidden || Date.now() - t0 < 2e4 && !last)) { fresh = false; location.reload(); } };
+  addEventListener('pointerdown', () => { last = 1; }, true); document.addEventListener('visibilitychange', go);
+  sw.addEventListener('controllerchange', () => { fresh = had; had = true; go(); });
+  sw.register('sw.js').then(r => addEventListener('online', () => r.update().catch(() => {}))).catch(() => {});
+})(navigator.serviceWorker);
+</script>
 </head>
 <body>
 <div id="app">

@@ -14,6 +14,8 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  const cnt=await p.evaluate(()=>document.querySelector('.lesson main').children.length);if(cnt>1)errs.push('üst üste '+t+cnt);if(t==='intro')await p.waitForTimeout(700);await shot(t);const q='.step:not(.leaving) ';
  if(t==='intro'){await p.click('.go');continue}
  if(t==='meet'){const n=await p.locator(q+'.part').count();for(let i=0;i<n;i++){await p.click(q+`.part >> nth=${i}`,{force:true});await p.waitForTimeout(90)}await p.waitForTimeout(350);await shot('meet-ok');await p.click('.go');continue}
+ if(t==='move'){for(let i=0;i<s.go.length;i++){await p.waitForFunction(()=>!__L.go.disabled,{timeout:9000});await shot('move-ok');await p.click('.go');await p.waitForTimeout(400)}continue}
+ if(t==='pop'){for(let k=0;k<s.ws.length;k++){await p.waitForFunction(k=>[...document.querySelectorAll('.step:not(.leaving) .dots i')].findIndex(x=>x.classList.contains('now'))===k,k,{timeout:6000});await p.waitForTimeout(700);if(bad&&!k){await p.click(q+`.kop:not([data-w="${s.ws[k]}"]) >> nth=0`);await p.waitForTimeout(2400);await shot('pop-no')}await p.click(q+`.kop[data-w="${s.ws[k]}"]`)}if(bad)w--}
  if(t==='build'&&!seen['ipucu-'+s.dir]&&await p.$(q+'.wd')){await p.waitForTimeout(700);await p.click(q+'.wd >> nth=0');await p.waitForTimeout(260);await shot('ipucu-'+s.dir)}
  if(t==='pick')await p.click(q+`.card >> nth=${bad?s.opts.findIndex(x=>x!==s.w):s.opts.indexOf(s.w)}`);
  else if(t==='build'||t==='dictate'){const used=[];for(const a of (bad?s.ans.slice(1):s.ans)){const i=s.tiles.findIndex((x,j)=>x===a&&!used.includes(j));used.push(i);await p.click(q+`.tile[data-i="${i}"]`);await p.waitForTimeout(290)}}
@@ -23,9 +25,10 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  else if(t==='first'){const L=await p.$$eval(q+'.key',e=>e.map(x=>x.textContent));await p.click(q+`.key >> nth=${bad?L.findIndex(x=>x!==s.w[0]):L.indexOf(s.w[0])}`)}
  else if(t==='yesno')await p.click(q+(s.yes!==bad?'.yes':'.no'));
  else if(t==='chat')await p.click(q+`.opt:has-text("${s.d[bad?4:2]}")`);
+ else if(t==='name')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
  else if(t==='blank')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
- await p.waitForTimeout(150);if(!['pairs','speak'].includes(t))await p.click('.go');await p.waitForFunction(()=>__L.locked,{timeout:6000}).catch(()=>errs.push('kilitlenmedi '+t+' '+JSON.stringify(s)));await p.waitForTimeout(620);
- const r=await p.evaluate(()=>__L.el.className);if(bad&&/coaching/.test(r)){w--;await shot(t+'-yardim');await p.waitForTimeout(400);await p.click('.go');await p.waitForTimeout(300);last=-1;yardim++;yar=true;continue}yar=false;const good=/res-ok/.test(r);if(good===bad)errs.push('BEKLENMEYEN '+t+' '+r+JSON.stringify(s));if(bad)w--;await shot(t+(good?'-ok':'-no'));const cb=await p.evaluate(()=>__L.combo);if(good&&cb%5===0){await shot('combo'+cb)}
+ await p.waitForTimeout(150);if(!['pairs','speak','pop'].includes(t))await p.click('.go');await p.waitForFunction(()=>__L.locked,{timeout:6000}).catch(()=>errs.push('kilitlenmedi '+t+' '+JSON.stringify(s)));await p.waitForTimeout(620);
+ const r=await p.evaluate(()=>__L.el.className);if(bad&&/coaching/.test(r)){w--;await shot(t+'-yardim');await p.waitForTimeout(400);await p.click('.go');await p.waitForTimeout(300);last=-1;yardim++;yar=true;continue}yar=false;const good=/res-ok/.test(r);if(t==='pop'?!good:good===bad)errs.push('BEKLENMEYEN '+t+' '+r+JSON.stringify(s));if(bad&&t!=='pop')w--;await shot(t+(good?'-ok':'-no'));const cb=await p.evaluate(()=>__L.combo);if(good&&cb%5===0){await shot('combo'+cb)}
  await p.waitForTimeout(160);await p.click('.go')}
 await p.waitForTimeout(3600);await shot('end');await p.waitForTimeout(1200);await p.click('.go').catch(()=>{});await p.waitForTimeout(2300);await shot('sun');await p.click('.go',{timeout:1500}).catch(()=>{});await p.waitForTimeout(2300);await shot('map');
 console.log(lid,dev,theme,'adım',n,'yardım',yardim,'hatalar',errs.length?errs:'yok',await p.evaluate(()=>JSON.stringify({b:Store.d.bamboo,done:Object.keys(Store.d.done),s:Store.d.streak,w:Object.keys(Store.d.w).length})));await b.close()})()

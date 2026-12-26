@@ -26,8 +26,8 @@ const { chromium } = require('playwright'), OUT = process.env.OUT || '.'; let ba
   // 4) Veli panelindeki ayar: panele girmek onay ister, içeride yeniden sorulmaz
   await p.locator('.gear').click(); await p.waitForTimeout(400); ok('dişlide ders sayısı yok', !await p.locator('[data-day]').count()); await p.getByText('VELİ PANELİ').click(); await p.waitForTimeout(400); await gate(p, false); ok('ders sayısı onaysız değişmiyor', !await p.locator('[data-day]').count() && await p.evaluate(() => D.set.daily === 3)); await gate(p, true); await p.getByRole('tab', { name: 'Ayarlar' }).click();
   await p.locator('[data-day="2"]').click(); ok('azaltılabiliyor', await p.evaluate(() => D.set.daily === 2)); await p.screenshot({ path: OUT + '/veli.png' }); await p.locator('[data-day="0"]').click(); ok('onayla sınırsız', await p.evaluate(() => { Store.today().n = 9; return D.set.daily === 0 && !full(); })); await p.reload(); await p.waitForTimeout(500); ok('ayar kalıcı', await p.evaluate(() => D.set.daily === 0));
-  // 5) Sayaç yalnızca biten YENİ derste artıyor
-  p = await open({ v: 1, tips: { hi: 1 } }); const say = await p.evaluate(async () => { const O = Lesson.prototype.next, R = []; let cur; Lesson.prototype.next = function () { cur = this; return O.call(this); }; for (const r of [undefined, { gain: 1, acc: 90 }, { gain: 1, acc: 95 }]) { startLesson(ALL[0]); cur.close(r); await wait(400); R.push(Store.today().n || 0); } return R.join(); });
+  // 5) Sayaç yalnızca biten YENİ derste artıyor (v20: ders bitiş ekranı açılınca onSave ile sayılır)
+  p = await open({ v: 1, tips: { hi: 1 } }); const say = await p.evaluate(async () => { const O = Lesson.prototype.next, R = []; let cur; Lesson.prototype.next = function () { cur = this; return O.call(this); }; for (const r of [undefined, { gain: 1, acc: 90 }, { gain: 1, acc: 95 }]) { startLesson(ALL[0]); if (r) cur.onSave(r); cur.close(r); await wait(400); R.push(Store.today().n || 0); } return R.join(); });
   ok('yarım bırakılan ve tekrar edilen ders sayılmıyor (0,1,1)', say === '0,1,1', say);
   console.log('hatalar', errs.length ? errs : 'yok', '| sorun', bad); await b.close();
 })();

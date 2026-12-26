@@ -198,8 +198,8 @@ const Make = {
 
 /* ---------- Oynatıcı ---------- */
 const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur', name: 'Bu resmin İngilizcesi hangisi?', pop: 'Dinle, doğru balona dokun', move: 'Dinle ve yap!' };
-/** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş) */
-const TALK = k => { const t = k === 'pop' ? PLAY.catch : SAY[k]; return Sound.has(t) ? t : ''; };
+/** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş). YAKIN: yeni sözün kaydı üretilene kadar aynı işi gören eldeki kayıt */
+const YAKIN = { yesno: 'Resim ile cümle aynı mı?', move: 'dinle' }, TALK = k => [k === 'pop' ? PLAY.catch : SAY[k], YAKIN[k]].find(t => t && Sound.has(t)) || '';
 /** Anlamı bildiğini gösteren sorular. Başka bir günün ilk denemesi "hatırladı" sayılır */
 const PROBE = new Set(['pick', 'name', 'pop']);
 
@@ -427,7 +427,7 @@ const overflow = box => Math.max(...[...box.children].map(c => c.offsetTop + c.o
 const FIT = [['.scene .who', 72], ['.ask .bpic', 104], ['.pic .bpic', 88], ['.picsay', 96], ['.ynpic .art', 64], ['.card .art', 72]];
 const refit = box => { FIT.forEach(([q]) => $$(q, box).forEach(e => e.style.width = '')); fitStep(box); };
 function fitStep(box) {
-  if (/t-(pairs|intro|pop|move)\b/.test(box.className)) return; box.classList.remove('tight'); box.classList.add('still'); // geçişler sürerken eski boy ölçülmesin
+  if (/t-(pairs|intro|pop|move)\b/.test(box.className)) return; box.classList.remove('tight', 'sigdi'); box.classList.add('still'); // geçişler sürerken eski boy ölçülmesin
   const shrink = () => { for (const [q, least] of FIT) {
     const els = $$(q, box);
     for (let i = 0; els.length && i < 40; i++) {
@@ -437,7 +437,9 @@ function fitStep(box) {
       els.forEach(e => { e.style.transition = 'none'; e.style.width = Math.max(least, w - Math.max(4, over / 2)) + 'px'; }); // geçiş açıkken eski genişlik okunur
     }
   } };
-  shrink(); if (overflow(box) > 0) { box.classList.add('tight'); if (overflow(box) > 0) shrink(); } overflow(box); box.classList.remove('still');
+  shrink(); if (overflow(box) > 0) { box.classList.add('tight'); if (overflow(box) > 0) shrink(); }
+  if (overflow(box) <= 0 && box.scrollHeight > box.clientHeight) box.classList.add('sigdi'); // sığan soru birkaç piksel kaymasın: kayan sayfada çocuğun dokunuşu kaydırma sanılıp boşa gider
+  overflow(box); box.classList.remove('still');
 }
 // İlk tanışmada Türkçe açık. Bilinen sözde seçim yapmak çeviriyi açmaz.
 function offerTranslation(L, s, box, step = s) {

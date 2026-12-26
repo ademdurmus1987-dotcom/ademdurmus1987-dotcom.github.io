@@ -1,14 +1,25 @@
-/* Kabuk (V) her sürümde yenilenir. Resimler ve ses paketleri (MEDIA) sürümler arasında kalır: adreslerinde sürümleri yazar,
-   yalnızca değişen yeniden iner. Onları js/offline.js indirir. Kodda ağ önceliklidir, böylece güncelleme hemen görünür. */
+/* Kabuk = sayfa, kod, yazı tipleri, ses dizini. SHELL her dosyanın içeriğinin özetini yazar (tools/pack-hash.js; elle değiştirme).
+   Yeni sürüm arka planda iner; ancak HEPSİ inmiş ve özeti tutuyorsa birlikte devreye girer. Ağ yarıda koparsa eski sürüm bozulmadan sürer,
+   inenler boşa gitmez. Sayfa her zaman cihazdaki takımdan açılır: ağ zayıfken de hemen gelir, eski dosya ile yenisi hiç karışmaz.
+   Yeni sürüm gelince sayfayı index.html yeniler. Resimler ve ses paketleri (MEDIA) sürümler arasında kalır: adreslerinde sürümleri yazar,
+   yalnızca değişen yeniden iner. Onları js/offline.js indirir. */
 const V = 'pandalingo2-v20', MEDIA = 'pandalingo2-media-v3';
-const SHELL = ['./', 'gizlilik.html', 'app.css', 'manifest.webmanifest', 'icons/icon-192.png', ...['data', 'parts', 'teach', 'match', 'store', 'audio', 'offline', 'rig', 'ui', 'lesson', 'parent', 'games', 'scene', 'closet', 'show', 'app'].map(f => `js/${f}.js`), ...['fredoka-latin-wght-normal', 'nunito-latin-ext-wght-normal', 'nunito-latin-wght-normal', 'panda-tr-500', 'panda-tr-600', 'panda-tr-700'].map(f => `fonts/${f}.woff2`), 'audio/index.json', 'audio/sfx.json'];
+const SHELL = {"./":"6e065c61","gizlilik.html":"c513bc83","app.css":"7c95fb1e","manifest.webmanifest":"f14434a8","icons/icon-192.png":"40766462","js/app.js":"a179dfd2","js/audio.js":"13267939","js/closet.js":"51af01f0","js/data.js":"9f8147a6","js/games.js":"3beea35a","js/lesson.js":"743e9283","js/match.js":"0caeae76","js/offline.js":"f4fe1ea6","js/parent.js":"a2e2b978","js/parts.js":"17adcef6","js/rig.js":"6c169c2a","js/scene.js":"1cfb645f","js/show.js":"782ab69a","js/store.js":"bb1eff4d","js/teach.js":"6989867d","js/ui.js":"f990f407","fonts/fredoka-latin-wght-normal.woff2":"6438e7de","fonts/nunito-latin-ext-wght-normal.woff2":"4fcdc09b","fonts/nunito-latin-wght-normal.woff2":"76388dbf","fonts/panda-tr-500.woff2":"d387b812","fonts/panda-tr-600.woff2":"57648e39","fonts/panda-tr-700.woff2":"f8f64bc8","audio/index.json":"bea184ba","audio/sfx.json":"5dfb8d56","#":"1096dfa2"}; // tools/pack-hash.js yazar
+const SET = V + '-' + SHELL['#'], FILES = Object.keys(SHELL).filter(f => f !== '#'), at = f => `${f}?${SHELL[f]}`, HOME = new URL('./', location).pathname;
+const sum = async b => self.crypto?.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].slice(0, 4).map(x => x.toString(16).padStart(2, '0')).join('') : null;
+/** Dosyayı indirir; özeti tutmuyorsa (dağıtım sürerken eskisi gelebilir) kabul etmez */
+async function load(f, url, o) { const r = await fetch(url, o); if (!r.ok) throw Error(f); const b = await r.arrayBuffer(), k = await sum(b); if (k ? k !== SHELL[f] : url === f) throw Error('sürümü tutmuyor: ' + f); return new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } }); }
+async function build() { const c = await caches.open(SET); await Promise.all(FILES.map(async f => { if (await c.match(at(f))) return; // önceki denemede inmiş
+  const x = await caches.match(at(f)) || await load(f, f, { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => load(f, at(f), { cache: 'no-cache' })); await c.put(at(f), x); })); } // değişmeyen dosya eski sürümden, sayfanın az önce indirdiği tarayıcıdan alınır
 const keep = (e, r, x) => { const c = x.clone(); e.waitUntil(caches.open(MEDIA).then(k => k.put(r, c).then(() => k.keys(r, { ignoreSearch: true })).then(o => Promise.all(o.filter(q => q.url !== r.url).map(q => k.delete(q)))))); return x; }; // yenisi gelince eskisi silinir
-addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' }))))); });
-addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('pandalingo2') && n !== V && n !== MEDIA).map(n => caches.delete(n)))).then(() => clients.claim())));
+addEventListener('install', e => { skipWaiting(); e.waitUntil(build()); });
+addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('pandalingo2') && n !== SET && n !== MEDIA).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (/\/ears\/model/.test(u.pathname) || r.headers.get('x-indir')) return; // model tarayıcının veritabanında saklanır; x-indir: js/offline.js indiriyor, kendisi saklar
+  const f = (u.pathname.startsWith(HOME) ? u.pathname.slice(HOME.length) : '?').replace(/^(index\.html)?$/, './');
+  if (SHELL[f]) return e.respondWith(caches.match(at(f)).then(m => m || fetch(r))); // kabuk: hep aynı takım
   if (/\/audio\/\w+\.bin$/.test(u.pathname) && u.search) return e.respondWith(caches.match(r).then(m => m || fetch(r).then(x => x.ok ? keep(e, r, x) : x))); // eski sürüm verilmez: dizini tutmaz
-  if (/\/(art|fonts|icons|ears)\//.test(u.pathname)) return e.respondWith(caches.match(r).then(m => m || fetch(r).then(x => x.ok ? keep(e, r, x) : x).catch(() => caches.match(r, { ignoreSearch: true }).then(o => o || Response.error())))); // çevrimdışıyken yeni resim yoksa eskisi gösterilir
-  e.respondWith(fetch(r, { cache: 'no-cache' }).then(x => { if (x.ok && !/\.bin$/.test(u.pathname)) { const c = x.clone(); e.waitUntil(caches.open(V).then(k => k.put(r, c))); } return x; }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
+  if (/\/(art|icons|ears)\//.test(u.pathname)) return e.respondWith(caches.match(r).then(m => m || fetch(r).then(x => x.ok ? keep(e, r, x) : x).catch(() => caches.match(r, { ignoreSearch: true }).then(o => o || Response.error())))); // çevrimdışıyken yeni resim yoksa eskisi gösterilir
+  e.respondWith(fetch(r, { cache: 'no-cache' }).then(x => { if (x.ok && !/\.bin$/.test(u.pathname)) { const c = x.clone(); e.waitUntil(caches.open(SET).then(k => k.put(r, c))); } return x; }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match(at('./')) : Response.error())))); // kabukta olmayan sayfalar (deneme/)
 });
