@@ -164,18 +164,30 @@ const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resm
 
 class Lesson {
   /** need: geçmek için ilk seferde doğru yüzdesi (bölüm sonu) */
-  constructor({ steps, title, unit, onEnd, reward = 15, noSpeak = false, need = 0 }) {
+  constructor({ steps, saveId, resume, title, unit, onEnd, reward = 15, noSpeak = false, need = 0 }) {
     Object.assign(this, { title, unit, onEnd, reward, need }); this.one = { ok: 0, no: 0 }; this.tried = 0; this.weak = new Set(); this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
     // Konuşma sahnesindeki cümle tanıtımları tek başına alıştırma sayılmaz.
     this.speechOnly = steps.some(s => s.type === 'speak') && steps.every(s => s.type === 'speak' || s.type === 'meet');
     this.speechCount = this.speechOnly ? steps.filter(s => s.type === 'speak').length : 0;
     this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = 0; this.t0 = Store.clock(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set();
+    this.saveId=saveId;
+    if (saveId && resume) {
+      for(const k of ['i','total','done','one','tried','combo','best','right','wrong','said','halfDone','retryNote']) this[k]=resume[k];
+      this.words=new Set(resume.words);this.weak=new Set(resume.weak);
+    }
     this.el = h(`<section class="lesson"><header><button class="ghost" data-x aria-label="Dersten çık">${ICON.x}</button><div class="barwrap"><b class="streak"></b><div class="bar" role="progressbar" aria-label="Ders ilerlemesi" aria-valuemin="0" aria-valuemax="100"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${Store.d.bamboo}</b></div></header><main></main><footer><div class="panel"><svg class="crest" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><g>${[14, 58, 104, 148, 196, 240, 290, 334, 380].map((x, i) => `<path style="--i:${i}" d="M${x} 44 Q${x - 26} ${16 - (i % 3) * 7} ${x + (i % 2 ? 14 : -10)} ${2 + (i % 3) * 5} Q${x + 28} 20 ${x} 44Z"/>`).join('')}</g></svg><div class="msg" aria-live="polite"></div></div><button class="btn go" data-go disabled>KONTROL ET</button></footer></section>`);
     $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
     $('[data-x]', this.el).onclick = () => this.quit(); this.go.onclick = () => this.onGo && this.onGo();
     this.key = e => { if (e.key === 'Enter' && !this.go.disabled && !e.repeat && !$('.sheet') && document.activeElement?.tagName !== 'BUTTON') this.go.click(); }; addEventListener('keydown', this.key);
     this.turned = () => requestAnimationFrame(() => { const b = $('.step:last-child', this.main); if (b) refit(b); }); addEventListener('resize', this.turned); // tablet döndürülünce soru yeniden sığar
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out }); this.next();
+  }
+  checkpoint() {
+    if(!this.saveId || this.dead)return;
+    const r={words:[...this.words],weak:[...this.weak],queue:this.queue};
+    for(const k of ['i','total','done','one','tried','combo','best','right','wrong','said','halfDone','retryNote'])r[k]=this[k];
+    Store.d.englishRuns[this.saveId]=r;
+    Store.save();
   }
   bar() { const p = Math.min(100, this.done / this.total * 100); $('.bar i', this.el).style.width = Math.max(4, p) + '%'; $('.bar', this.el).ariaValueNow = Math.round(p); this.el.classList.toggle('hot', this.combo >= 5); const s = $('.streak', this.el); s.textContent = this.combo >= 2 ? `SERİ ×${this.combo}` : ''; s.style.left = Math.max(8, Math.min(86, p)) + '%'; if (this.combo >= 2) s.animate([{ transform: 'translateX(-50%) scale(.4)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 380, easing: spring }); }
   setGo(text, on, kind = '') { this.go.textContent = text; this.go.disabled = !on; this.go.className = 'btn go ' + kind; this.go.hidden = false; }
@@ -185,6 +197,7 @@ class Lesson {
     if (!this.canSpeak) this.queue = this.queue.filter((s, k) => k < this.i || s.type !== 'speak' || (this.total--, false));
     if (this.i >= this.queue.length) return this.finish();
     if (!this.halfDone && this.done >= this.total / 2) { this.halfDone = true; await this.cheer(); if (this.dead) return; }
+    this.checkpoint(); if(this.saveId)this.bar();
     const s = this.s = this.queue[this.i]; if (s.again && !this.retryNote) { this.retryNote = true; await this.cheer('Takıldıklarımıza bir daha bakalım', 'retry', 'think'); if (this.dead) return; }
     this.locked = false; this.tries = 0; const box = h(`<div class="step t-${s.type}"><h2><button class="qsay" aria-label="Soruyu dinle">${esc(s.type === 'pick' && s.audio ? TITLE.hear : s.type === 'build' ? (s.dir === 'en' ? 'İngilizceye çevir' : 'Türkçeye çevir') : TITLE[s.type])}</button></h2></div>`);
     const tip = s.type === 'pick' && s.audio ? 'hear' : s.recall ? 'recall' : s.type; $('.qsay', box).onclick = () => Sound.say('panda', 'tr', SAY[tip]);
@@ -193,7 +206,7 @@ class Lesson {
     offerTranslation(this, s, box);
     const old = this.main.lastElementChild; [...this.main.children].forEach(c => c !== old && c.remove()); this.main.append(box); fitStep(box); const D = calm.matches || !old ? 0 : 330; if (old) { sfx('slide'); old.classList.add('leaving'); old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-105%)', opacity: .2 }], { duration: D, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => old.remove(); if (!D) old.remove(); box.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.1,1)' }); }
     await wait(D + 60); if (this.s !== s || this.dead) return; const seen = Store.d.tips[tip] || 0;
-    if (seen < 2) { Store.d.tips[tip] = seen + 1; await Sound.say('panda', 'tr', SAY[tip]); if (this.s !== s || this.locked) return; } this.voice && this.voice();
+    if (seen < 2) { Store.d.tips[tip] = seen + 1; await Sound.say('panda', 'tr', SAY[tip]); if (this.s !== s || this.locked || this.dead) return; } this.voice && this.voice();
   }
   /** Seçilen cevabı bağla */
   ready(fn, auto) { this.answer = fn; if (auto) return this.check(); this.setGo('KONTROL ET', !!fn); this.onGo = () => this.check(); }
@@ -217,7 +230,7 @@ class Lesson {
     else if (r.ok && helped) { kind = 'ok'; head = TEACH.won; if (s.again) this.done++; else this.queue.push(Make.again(s)); sfx('correct', 1, .8); Haptic('ok'); r.say = null; r.won = 1; }
     else if (r.ok) { kind = 'ok'; this.done++; if (s.type === 'speak') { this.said++; Store.today().say++; Store.d.spoken++; } head = r.head || pick(PRAISE); sfx('correct', 1 + Math.min(8, this.combo) * .012); Haptic('ok'); $$('.good', this.main).forEach((e, i) => { e.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.06)' }, { transform: 'none' }], { duration: 460, delay: i * 55, easing: spring }); }); }
     else { kind = 'no'; head = pick(OOPS); sfx('wrong'); Haptic('bad'); this.main.lastElementChild.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 330 }); if (s.again) this.done++; else this.queue.push(Make.again(s)); }
-    this.i++; this.bar(); if (this.rig) this.rig.play(kind === 'ok' ? pick(['thumbs', 'happy', 'clap']) : kind === 'no' ? 'oops' : 'wave', kind === 'ok' ? 2.2 : 1.8);
+    this.i++; this.checkpoint(); this.bar(); if (this.rig) this.rig.play(kind === 'ok' ? pick(['thumbs', 'happy', 'clap']) : kind === 'no' ? 'oops' : 'wave', kind === 'ok' ? 2.2 : 1.8);
     $('.msg', this.panel).innerHTML = `<div class="mhead">${kind === 'no' ? ICON.no : ICON.ok}<b>${esc(head)}</b></div>${kind === 'no' && r.show ? `<p><small>Doğrusu:</small> ${esc(r.show)}</p>` : ''}${r.tr && !(kind === 'no' && r.tr === r.show) ? `<p class="mtr">${esc(r.tr)}</p>` : ''}`;
     this.el.classList.add('res-' + kind); this.setGo(kind === 'no' ? 'ANLADIM' : 'DEVAM ET', true, kind === 'no' ? 'coral' : kind === 'soft' ? 'sun' : ''); let t = performance.now(); this.onGo = () => { if (performance.now() - t < 260) return; this.onGo = null; this.next(); };
     if (!s.ws) this.lift('.good'); // doğru cevap panelin altında kalmasın
@@ -266,10 +279,11 @@ class Lesson {
     const c = h(`<div class="cheer"><h2>${esc(text)}</h2><div class="rig-xl"></div></div>`); this.main.replaceChildren(c); this.go.hidden = true; const r = new Rig($('.rig-xl', c), 'panda', Store.d.wear); r.play(act); sfx(act === 'dance' ? 'star' : 'pop'); if (act === 'dance') FX.burst(innerWidth / 2, innerHeight * .4, 26, { k: ['leaf', 'star'], c: ['#8be36d', '#ffc93d', '#2fd3a0'] });
     c.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: spring }); await Promise.race([Sound.say('panda', 'tr', SAY[say], { rig: r }), wait(4200)]); await wait(500);
   }
-  quit() { Sound.stop(); Mic.stop(true); if (!this.i) return this.close(); sheet(`<div class="rig-l" data-rig="oops"></div><h2>Gitmek mi istiyorsun?</h2><p>Şimdi çıkarsan bu dersi baştan başlatman gerekir.</p>`, [['DERSE DEVAM', 'go', () => this.voice && !this.locked && this.voice()], ['Çık', 'link coral-t', () => this.close()]]); }
-  close(res) { this.dead = true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
+  quit() { Sound.stop(); Mic.stop(true); if (!this.i) return this.close(); sheet(`<div class="rig-l" data-rig="oops"></div><h2>Gitmek mi istiyorsun?</h2><p>${this.saveId?'Kaldığın adımı kaydettim.':'Şimdi çıkarsan bu dersi baştan başlatman gerekir.'}</p>`, [['DERSE DEVAM', 'go', () => this.voice && !this.locked && this.voice()], ['Çık', 'link coral-t', () => this.close()]]); }
+  close(res) { if(this.saveId && !this.dead){Store.spend(this.t0);this.checkpoint();} this.dead = true; Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
   async finish() {
     if (this.dead) return;
+    if(this.saveId){delete Store.d.englishRuns[this.saveId]; if(Store.d.lastEnglish===this.saveId)delete Store.d.lastEnglish;}
     this.dead = true; this.go.hidden = true;
     const one = this.one.ok + this.one.no, tried = this.speechOnly ? this.tried : 0;
     if (!one && !tried) {

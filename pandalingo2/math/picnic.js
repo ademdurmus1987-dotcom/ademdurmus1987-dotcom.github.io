@@ -3,7 +3,7 @@
   'use strict';
   const repeat = (n, fn) => Array.from({length:n}, (_,i) => fn(i)).join('');
   const pack = (count, size, fruit) => Object.freeze({count, size, fruit, total:count * size});
-  const berry = pack(4,5,'çilek'), citrus = pack(3,4,'mandalina');
+  const number=['Sıfır','Bir','İki','Üç','Dört','Beş'];
   const stamp = (id,x=0,y=0,w=52,tilt=0) =>
     `<use href="#pik-${id}" x="${x}" y="${y}" width="${w}" height="${w}" transform="rotate(${tilt} ${x+w/2} ${y+w/2})"/>`;
   // Nesneler, resim indirmeden ve her meyve için yeni gradyan üretmeden büyüyebilir.
@@ -207,8 +207,10 @@
     const isBerry=m.fruit==='çilek', item=isBerry?'sepet':'tabak';
     const hint=`Her ${isBerry?'sepette':'tabakta'} ${m.size} ${m.fruit} var. ${m.size} ekleyerek sayalım.`;
     const support=v=>{
-      if(v===m.total-m.size && isBerry) return 'Üç sepeti saydık. Bir sepet daha var. Onu da ekleyelim mi?';
-      if(v===m.count+m.size)return isBerry?'Dört, sepet sayısı. Beş, bir sepetteki çilek sayısı. Her sepete dokun.':'Üç, tabak sayısı. Her tabakta dört meyve var. Tabaklara dokun.';
+      if(v===m.total-m.size && isBerry) return `${number[m.count-1]} sepeti saydık. Bir sepet daha var. Onu da ekleyelim mi?`;
+      if(v===m.count+m.size)return isBerry?
+        `${number[m.count]}, sepet sayısı. Beş, bir sepetteki çilek sayısı. Her sepete dokun.`:
+        `${number[m.count]}, tabak sayısı. Her tabakta ${m.size} meyve var. Tabaklara dokun.`;
       return hint;
     };
     return {
@@ -263,8 +265,8 @@
       id:'pik-sicra',title:'Beşer sayalım',prompt:'Her sepete dokun. Beşer beşer sıçrayalım!',
       rep:'sayı doğrusu',assessed:false,transfer:false,solution:m.count,
       hint:'Her dokunuşta bir sepeti say. Çizgideki işareti de sürükleyebilirsin.',
-      demo:'Bir sepet beş, iki sepet on. Bir sonrakine dokun.',
-      success:'Dört tane beş var. Bunu daha kısa yazabiliriz.',
+      demo:'Bir sepette beş tane var. Şimdi bir beş daha ekle.',
+      success:`${number[m.count]} tane beş var. Bunu daha kısa yazabiliriz.`,
       check:v=>({ok:v===m.count}),
       mount(api){
         const el=element(api,'pik-jumps',groups(m,true)+'<div class="pik-line"></div><div class="pik-sum"></div>');
@@ -282,8 +284,9 @@
       }
     };
   }
-  function build(m,id,transfer=false){
+  function build(m,id,transfer=false,seed=0){
     const solution=[m.count,m.size,m.total], isBerry=m.fruit==='çilek';
+    const choices=[[m.size,m.total,m.count],[m.total,m.count,m.size],[m.size,m.count,m.total],[m.total,m.size,m.count]][seed%4];
     const labels=[isBerry?'Sepet':'Tabak','Her biri','Toplam'];
     return {
       id,title:'Çarpma kartları',prompt:'Kartları sırayla yerleştir. Önce kaç grup var?',
@@ -297,7 +300,7 @@
         s.slots ||= [null,null,null];
         const el=element(api,'pik-build',groups(m)+`
           <div class="pik-equation">${repeat(3,i=>`${i?'<span>'+(i===1?'×':'=')+'</span>':''}<div class="pik-role"><small>${labels[i]}</small>${button('slot'+i,labels[i],'?')}</div>`)}</div>
-          <div class="pik-pool">${[m.size,m.total,m.count].map(v=>button(v,v,v)).join('')}</div>`);
+          <div class="pik-pool">${choices.map(v=>button(v,v,v)).join('')}</div>`);
         const slots=Array.from(el.querySelectorAll('.pik-role button')), pool=Array.from(el.querySelectorAll('.pik-pool button'));
         const cards=el.querySelectorAll('.pik-group');
         function paint(){
@@ -310,7 +313,7 @@
           pool.forEach(b=>b.disabled=s.slots.includes(Number(b.dataset.pik)));
           const focus=s.next??s.slots.indexOf(null);
           cards.forEach((c,i)=>{
-            c.classList.toggle('counted',focus===1?i===0:focus>=0);
+            c.classList.toggle('counted',(!transfer||!!s.help)&&(focus===1?i===0:focus>=0));
             const tag=c.querySelector('b');
             tag.hidden=transfer&&!s.help||focus===1&&i!==0||focus<0;
             tag.textContent=focus===0?i+1:m.size;
@@ -386,7 +389,16 @@
         const give=el.querySelector('[data-pik="round"]'),clear=el.querySelector('[data-pik="reset"]');
         function left(){return m.total - s.parts.reduce((a,b)=>a+b,0);}
         function show(init=false){
-          const n=left();
+          const n=left(), placed=[];
+          const tray=el.querySelector('.pik-stock svg');
+          if(!init&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            add.forEach((b,i)=>{
+              if(Number(b.querySelector('b').textContent)<s.parts[i]){
+                const fruit=tray.querySelectorAll('use')[n+placed.length];
+                if(fruit)placed.push([b,fruit.getBoundingClientRect()]);
+              }
+            });
+          }
           const small=40;
           el.querySelector('.pik-stock svg').innerHTML=repeat(n,i=>stamp('orange',245+(i-n/2)*small,6,small,i%2?8:-8));
           const tag=el.querySelector('.pik-stock b');
@@ -405,6 +417,15 @@
             take[i].disabled=v===0;
             take[i].setAttribute('aria-label',`${i+1}. tabaktan bir tane geri al`);
           });
+          // Animasyon mevcut meyveyi taşır, iki kopya oluşturmaz.
+          placed.forEach(([b,from])=>{
+            const fruit=b.querySelector('use:last-child'),to=fruit.getBoundingClientRect();
+            if(!to.width||!fruit.getScreenCTM())return;
+            const inv=fruit.getScreenCTM().inverse();
+            const dx=from.x+from.width/2-to.x-to.width/2,dy=from.y+from.height/2-to.y-to.height/2;
+            const x=dx*inv.a+dy*inv.c,y=dx*inv.b+dy*inv.d;
+            fruit.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],{duration:275,easing:'cubic-bezier(.3,.2,.3,1.2)'});
+          });
           if(!init){api.select(n?null:[...s.parts]);api.save();}
         }
         add.forEach((b,i)=>{
@@ -422,17 +443,17 @@
   function subtract(m){
     const rounds=pack(m.size,m.count,m.fruit);
     return {
-      id:'pik-azalt',title:'Her turda üç eksik',prompt:'Her turda üç mandalina dağıt. Hepsi kaç turda biter?',
+      id:'pik-azalt',title:'Geri sayalım',prompt:`Her turda ${m.count} mandalina dağıt. Hepsi kaç turda biter?`,
       rep:'çıkarma',assessed:false,transfer:false,solution:rounds.count,
-      hint:'Bir turda her tabağa bir mandalina gider. Toplamdan üç eksilir.',
-      demo:'On ikiden üç çıkarınca dokuz kalır. Bir tur daha deneyelim.',
-      success:'Dört turda hepsi dağıldı. On iki bölü üç eşittir dört.',
+      hint:`Bir turda her tabağa bir mandalina gider. Toplamdan ${m.count} eksilir.`,
+      demo:`Bir turda ${m.count} mandalina dağıttık. ${m.total-m.count} kaldı. Bir tur daha deneyelim.`,
+      success:`${number[m.size]} turda hepsi dağıldı. ${m.total} bölü ${m.count} eşittir ${m.size}.`,
       check:v=>({ok:v===rounds.count}),
       mount(api){
         const s=api.state;s.round??=0;
-        const el=element(api,'pik-sub',`<div class="pik-rows">${repeat(rounds.count,()=>`<div><svg viewBox="0 0 124 52" aria-hidden="true">${repeat(rounds.size,i=>stamp('orange',i*40,3,44))}</svg></div>`)}</div>
+        const el=element(api,'pik-sub',`<div class="pik-rows">${repeat(rounds.count,()=>`<div><svg viewBox="0 0 ${rounds.size*40+4} 52" aria-hidden="true">${repeat(rounds.size,i=>stamp('orange',i*40,3,44))}</svg></div>`)}</div>
           <div class="pik-line"></div>
-          <div class="pik-actions">${button('prev','Bir tur geri al','Geri')}<b></b>${button('more','Üç mandalina dağıt','3 dağıt')}</div>`);
+          <div class="pik-actions">${button('prev','Bir tur geri al','Geri')}<b></b>${button('more',m.count+' mandalina dağıt',m.count+' dağıt')}</div>`);
         const add=el.querySelector('[data-pik="more"]'),sub=el.querySelector('[data-pik="prev"]');
         const draw=numberLine(el.querySelector('.pik-line'),rounds,k=>change(k),api,true);
         function change(k,init=false){
@@ -452,17 +473,18 @@
     };
   }
 
-  function modelStep(m) {
+  function modelStep(m,seed) {
     const formula=(count,size)=>Array(count).fill(size).join(' + ');
     const solution=formula(m.count,m.size), tally=m.count+' + '+m.size;
-    const options=[tally,solution,formula(m.count-1,m.size)];
+    const missing=formula(m.count-1,m.size);
+    const options=[[tally,solution,missing],[solution,missing,tally],[missing,tally,solution]][seed%3];
     return {
       id:'pik-neden',title:'Nereden anladın?',prompt:'Her tabak için bir sayı seçsek, toplamı nasıl yazarız?',
       rep:'toplama',assessed:true,transfer:true,solution,
       hint:'Bir tabakta kaç tane var? Her tabak için aynı sayıyı yaz.',
       demo:'Her tabağa bir sayı koydum. Soldan sağa bu sayıları topla.',
       success:`Her tabak için bir ${m.size} yazdın. Toplam ${m.total} mandalina var.`,
-      check:v=>({ok:v===solution,hint:v===tally?'Üç, tabak sayısı. Her tabağın meyvelerini ayrı ayrı toplayalım.':'Bir tabak daha var. Her tabağa bir sayı düşüyor mu?'}),
+      check:v=>({ok:v===solution,hint:v===tally?`${number[m.count]}, tabak sayısı. Her tabağın meyvelerini ayrı ayrı toplayalım.`:'Bir tabak daha var. Her tabağa bir sayı düşüyor mu?'}),
       mount(api){
         const s=api.state;
         const el=element(api,'pik-model',groups(m)+`<div class="pik-answers">${options.map((v,i)=>button(i,v,v)).join('')}</div>`);
@@ -487,7 +509,7 @@
       rep:'nesne',assessed:true,transfer:true,solution:m.total,
       hint:empty?'Tabakları değil, içindeki meyveleri say.':'Her tabak bir meyve ekliyor.',
       demo:empty?'Bir tabakta hiç meyve yok. Öbür tabaklara da bak.':'İlk tabakta bir, ikinci tabakla birlikte iki. Saymaya devam et.',
-      success:empty?'Her tabak boş. Üç tane sıfır yine sıfır.':'Dört tane bir, dört eder.',
+      success:empty?`Her tabak boş. ${number[m.count]} tane sıfır yine sıfır.`:`${number[m.count]} tane bir, ${m.count} eder.`,
       check:v=>({ok:v===m.total}),
       mount(api){
         const s=api.state;
@@ -507,16 +529,24 @@
     };
   }
 
-  window.MathPicnic=()=>[
-    totalStep('pik-ilk',berry,'Piknik sepetleri','Dört sepette toplam kaç çilek var?',false),
-    jumps(berry),
-    build(berry,'pik-kart'),
-    totalStep('pik-yeni',citrus,'Şimdi sen','Üç tabakta toplam kaç mandalina var?',true),
-    share(citrus),
-    subtract(citrus),
-    modelStep(pack(3,2,'mandalina')),
-    eachStep(pack(4,1,'mandalina'),'pik-bir'),
-    eachStep(pack(3,0,'mandalina'),'pik-sifir'),
-    build(pack(2,5,'mandalina'),'pik-donus',true)
-  ];
+  // Her tekrarda yeni sayılar ve kart sırası. Açık oturumun modeli değişmez.
+  window.MathPicnic=(seed=0)=>{
+    const n=Number.isSafeInteger(seed)&&seed>=0?seed:0;
+    const pick=values=>values[n%values.length];
+    const platePack=pairs=>pack(...pick(pairs),'mandalina');
+    const berry=pack(pick([4,3,2]),5,'çilek');
+    const citrus=platePack([[3,4],[2,3],[4,3],[2,4],[3,3]]);
+    return [
+      totalStep('pik-ilk',berry,'Piknik sepetleri',`${number[berry.count]} sepette toplam kaç çilek var?`,false),
+      jumps(berry),
+      build(berry,'pik-kart',false,n),
+      totalStep('pik-yeni',citrus,'Şimdi sen',`${number[citrus.count]} tabakta toplam kaç mandalina var?`,true),
+      share(citrus),
+      subtract(citrus),
+      modelStep(platePack([[3,2],[4,2],[3,3],[3,5]]),n),
+      eachStep(pack(pick([4,3,2]),1,'mandalina'),'pik-bir'),
+      eachStep(pack(pick([3,2,4]),0,'mandalina'),'pik-sifir'),
+      build(platePack([[2,5],[3,4],[2,4],[4,3],[3,5]]),'pik-donus',true,n)
+    ];
+  };
 })();

@@ -53,3 +53,34 @@ body.mx-playing #app{max-width:none;box-shadow:none}
 .mx-feedback{flex:1;font-size:15px;padding:5px 11px;margin:0}.mx-feedback svg{width:21px}
 }
 @media(prefers-reduced-motion:reduce){#mx *{animation-duration:1ms!important;transition-duration:1ms!important}}
+.choose{isolation:isolate;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;overflow:hidden;color:white;gap:clamp(8px,1.6vh,18px);padding:14px 20px 26px;background:radial-gradient(ellipse at 50% 40%,#937aff,#6447dc 51%,#36219b)}
+.choose:before,.choose:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 67% 22% at 22% 104%,#39279b88 98%,transparent 99%),radial-gradient(ellipse 66% 21% at 85% 105%,#4531a6 98%,transparent 99%),radial-gradient(circle at 20% 20%,#c6adff55 0 2.2%,transparent 2.4%),radial-gradient(circle at 83% 36%,#c6adff4d 0 3%,transparent 3.2%),radial-gradient(circle at 74% 17%,#fff3 0 1%,transparent 1.2%)}
+.choose:after{background:radial-gradient(ellipse at 50% 50%,#ffffffa8 0 3px,transparent 4px) 40% 7%/170px 142px;opacity:.48}
+.choose .logo{font-size:min(9vh,13vw,74px);letter-spacing:-.035em;flex:none}
+.choose .mx-panda{width:min(31vh,44vw,290px);flex:none;filter:drop-shadow(0 8px 7px #37219770)}
+.choose h1{font-size:min(4.8vh,7.5vw,40px);text-shadow:0 3px #402e9e;margin-bottom:min(1.4vh,16px)}
+.choices{display:flex;justify-content:center;align-items:stretch;gap:clamp(18px,3vw,38px);width:min(91vw,796px)}
+.choices button{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;align-items:center;width:50%;flex:1;border-radius:clamp(24px,4vw,42px);background:linear-gradient(#52cfff,#2497f2);border:4px solid #76dfff;box-shadow:0 8px #1755ad,0 13px #27167b66,inset 0 5px #ffffff75;padding:clamp(12px,1.8vh,23px);gap:clamp(6px,1vh,12px);font:700 clamp(28px,3.8vw,42px)/1.1 Fredoka,sans-serif;color:#132e68}
+.choices [data-subject=math]{color:#69360d;background:linear-gradient(#ffe268,#ffb42b);border-color:#ffe47d;box-shadow:0 8px #d7781f,0 13px #27167b66,inset 0 5px #ffffff80}
+.choices button>svg{height:min(14vh,132px);font-family:Fredoka;text-anchor:middle;filter:drop-shadow(0 4px 3px #49246133)}
+.choices button span{min-width:0}
+.choices b{font-weight:650}.choices small{display:block;font:900 clamp(16px,1.6vw,21px) Nunito,sans-serif;margin-top:4px}
+.choices strong{display:flex;align-items:center;justify-content:center;background:#fffcf5;padding:9px 24px;gap:8px;min-height:44px;border-radius:25px;box-shadow:0 4px #43237c22;font:600 clamp(19px,2.2vw,25px) Fredoka;color:var(--choiceInk,#35265d)}
+.choices strong svg{width:22px;height:22px}
+.choices button:active{translate:0 5px;box-shadow:0 4px #33248373}
+.mx-switch{padding:0 14px;line-height:1.05}
+#top:has(.mx-switch) .stat-b{min-height:48px;padding:0 .34rem}
+@media (max-width:610px) and (orientation:portrait){
+.choose{padding:12px 10px 21px;gap:1.6vh}
+.choose .mx-panda{width:min(25vh,51vw)}
+.choices{flex-direction:column;gap:22px}
+.choices button{width:100%;display:grid;grid-template-columns:34% 1fr;grid-template-rows:auto auto;gap:7px 4px;padding:1.5vh 8px 1.7vh;text-align:left}
+.choices button>svg{width:100%;height:auto;grid-row:span 2}.choices strong{justify-self:start;min-height:36px;font-size:17px;padding:6px 16px}.choices small{margin-top:2px;font-size:15px}
+}
+@media(max-width:530px){#top:has(.mx-switch){gap:3px;padding-inline:8px}#top:has(.mx-switch) .stat-b:nth-last-child(2){display:none}.mx-switch{padding-inline:8px;font-size:15px}}
+@media(max-height:510px) and (min-width:610px){
+.choose{display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto auto;gap:3vh 4vw;padding:4vh 4vw 7vh}
+.choose .mx-panda,.choose .logo{grid-column:1}.choose .logo{font-size:5vw;align-self:end;justify-self:center}.choose .mx-panda{align-self:start;justify-self:center;width:min(28vw,53vh)}
+.choose h1,.choices{grid-column:2}.choose h1{grid-row:1;font-size:7vh;align-self:end;text-align:center}
+.choices{width:100%;align-self:start}.choices button{padding:9px 6px;font-size:clamp(24px,3.3vw,30px)}.choices button>svg{height:18vh}.choices small{font-size:15px}.choices strong{padding:6px 15px;font-size:17px;min-height:35px}
+}

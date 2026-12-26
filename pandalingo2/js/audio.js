@@ -19,8 +19,9 @@ const Sound = (() => {
   async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
   const bin = p => packs[p] ||= fetch(`audio/${p}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
   const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).catch(e => { index = null; throw e; });
+  const effects=new Set();
   function sfx(name, rate = 1, vol = 1, delay = 0) {
-    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
+    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; effects.add(s);s.onended=()=>effects.delete(s);s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
   /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
@@ -57,7 +58,7 @@ const Sound = (() => {
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
-  return { boot, sfx, say, stop, preload, voiceOf, get ctx() { return ctx; }, get talking() { return !!voice; } };
+  return { boot, sfx, say, stop, clearEffects(){ for(const s of effects)try{s.stop()}catch(_){} effects.clear(); }, preload, voiceOf, get ctx() { return ctx; }, get talking() { return !!voice; } };
 })();
 const sfx = Sound.sfx;
 

@@ -42,7 +42,8 @@ const MathSchool = (() => {
   }
   function map(){
     if(window.MathMap)return window.MathMap();
-    const el=draw('<div class="mx-end"><div class="mx-panda"></div><h1>Matematik</h1>'+catalog().map(x=>'<button class="btn" data-code="'+x.code+'">'+x.name+'</button>').join('')+'</div>');
+    const el=draw('<div class="mx-end"><div class="mx-panda"></div><h1>Matematik</h1>'+'<button class="mx-switch" data-subject-switch>Ders değiştir</button>'+catalog().map(x=>'<button class="btn" data-code="'+x.code+'">'+x.name+'</button>').join('')+'</div>');
+    $('[data-subject-switch]',el).onclick=Subjects.home;
     $$('[data-code]',el).forEach(b=>b.onclick=()=>start(b.dataset.code));
   }
   const blank = i => ({i, attempts:0, helped:false, state:{}, value:null, correct:false});

@@ -41,7 +41,7 @@ function header() { $('#top').innerHTML = `<button class="stat-b" data-t="sun" a
 const TABS = [['path', 'Yol', ICON.tabPath], ['again', 'Tekrar', ICON.tabRepeat], ['quest', 'Görev', ICON.tabQuest], ['album', 'Albüm', ICON.tabAlbum], ['wear', 'Dolap', ICON.tabWear]];
 function tabs() { const due = Store.due().length > 5, q = quests().some(x => x.n >= x.of && !x.got); $('#tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${i}<span>${t}</span>${(k === 'quest' && q) || (k === 'again' && due && !Store.today().l) ? '<em></em>' : ''}</button>`).join(''); $$('#tabs button').forEach(b => b.onclick = () => { go(b.dataset.k); }); }
 function go(k) { const ch = k !== tab; tab = k; render(); if (ch) { const v = $('#view'); v.scrollTop = 0; v.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: out }); if (k === 'path') focusNow(); } }
-function render() { rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); if (tab === 'path') Scene.mount($('.path'), UNITS); }
+function render() { if(window.Subjects && Subjects.mode!=='english' && $('#mx'))return; rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); if (tab === 'path') Scene.mount($('.path'), UNITS); Subjects.bind(); }
 
 // Son dersin kelimeleri için yeni bir ders veya sınav beklenmez.
 // Yarım kalırsa yalnızca cevabı henüz alınmamış olanlar yeniden sunulur.
@@ -84,14 +84,18 @@ function openNode(n, el) {
   if (!unlocked(n)) { el.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); return toast('Önce önceki durakları bitir!'); }
   const u = n.u; Sound.preload(u.id);
   if (n.k === 'chest') return isDone(n) ? toast('Bu sandığı açtın!') : openChest(n);
-  if (n.k === 'lesson' && !isDone(n) && full()) { Sound.say('panda', 'tr', TEACH.limit); return sheet(`<div class="rig-l" data-rig="happy"></div><h2>Bugünlük yeter!</h2><p>Bugün ${Store.today().n} yeni ders bitirdin. Yeni kelimeler yarını beklesin, öğrendiklerin iyice yerleşsin.</p>`, [['TEKRAR OYNA', 'go', () => go('again')], ['Bir ders daha (büyüğünle)', 'link', () => { gate(() => { Store.today().free = (Store.today().free || 0) + 1; Store.save(); wait(320).then(() => openNode(n, el)); }); }]]); }
+  if (n.k === 'lesson' && !isDone(n) && full()) { Sound.say('panda', 'tr', TEACH.limit); return sheet(`<div class="rig-l" data-rig="happy"></div><h2>Bugünlük yeter!</h2><p>Bugün ${(Store.today().n||0)+(Store.today().mathN||0)} yeni ders bitirdin. Yeni kelimeler yarını beklesin, öğrendiklerin iyice yerleşsin.</p>`, [['TEKRAR OYNA', 'go', () => go('again')], ['Bir ders daha (büyüğünle)', 'link', () => { gate(() => { Store.today().free = (Store.today().free || 0) + 1; Store.save(); wait(320).then(() => openNode(n, el)); }); }]]); }
+  if (n.k === 'lesson' && Subjects.mode==='english' && el?.classList.contains('now'))return startLesson(n);
   if (n.k === 'lesson') { const ok = isDone(n); return sheet(`<div class="hue-${u.hue}"><small class="cap">${u.id[1]}. TEMA · DERS ${u.lessons.indexOf(n.l) + 1}</small><h2>${esc(n.l.tr)}</h2><p class="en">${esc(n.l.en)}</p><div class="chips">${n.l.words.map(w => `<button class="chip" data-w="${esc(w)}">${art(WORDS[w].img)}<span>${esc(w)}</span></button>`).join('')}</div></div>`, [[ok ? 'TEKRAR YAP  +10 ' + ICON.bamboo : 'BAŞLA  +15 ' + ICON.bamboo, 'go', () => startLesson(n)]]).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) Sound.say('panda', 'en', c.dataset.w); }); }
   if (n.k === 'story') return sheet(`<div class="duoRig"><div data-rig="wave" data-who="${u.story.cast[0]}"></div><div data-rig="happy" data-who="${u.story.cast[1]}"></div></div><small class="cap">HİKÂYE</small><h2>${esc(u.story.tr)}</h2><p class="en">${esc(u.story.en)}</p>`, [['DİNLEMEYE BAŞLA', 'go', () => new Story(u, r => after(n, r))]]);
   return sheet(`<div class="rig-l" data-rig="cheer"></div><small class="cap">BÖLÜM SONU</small><h2>${esc(u.tr)}</h2><p>Bu temada öğrendiklerini göster, kupayı kazan! ${isDone(n) ? '' : 'Soruların çoğunu ilk seferde bilmelisin.'}</p>`, [['KUPAYA KOŞ  +30 ' + ICON.bamboo, 'sun', () => { const ws = [...new Set(u.lessons.flatMap(l => l.words))], ss = u.lessons.flatMap(l => l.sentences.map(s => [s, u])); new Lesson({ steps: Make.mixed(ws, ss, 16, ['pick', 'build', 'pairs', 'dictate', 'yesno', 'speak', 'spell', 'listen']), unit: u, reward: 30, need: isDone(n) ? 0 : PASS, onEnd: r => after(n, r) }); }]]);
 }
 /** Günlük yeni ders sınırı doldu mu? (veli panelinden ayarlanır, 0 = sınırsız) */
-const full = () => D.set.daily && (Store.today().n || 0) >= D.set.daily + (Store.today().free || 0);
-const startLesson = n => { const again = isDone(n), steps = Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.ws || [s.w || s.en]).map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, onEnd: r => { if (r && !again) { Store.today().n = (Store.today().n || 0) + 1; Store.save(); } after(n, r); } }); };
+const full = () => D.set.daily && (Store.today().n || 0) + (Store.today().mathN || 0) >= D.set.daily + (Store.today().free || 0);
+const startLesson = n => {
+  const id=Subjects.mode==='english'?n.id:null;
+  if(id){D.lastEnglish=id; D.englishRuns ||= {};}
+  const saved=id&&D.englishRuns[id], again=isDone(n), steps=saved?.queue||Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.ws || [s.w || s.en]).map(w => WORDS[w].unit))].forEach(Sound.preload); new Lesson({ steps, saveId:id, resume:saved, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, onEnd: r => { if (r && !again) { Store.today().n = (Store.today().n || 0) + 1; Store.save(); } after(n, r); } }); };
 /** Bölüm sonunu geçmek ve sonraki temayı açmak için ilk seferde doğru yüzdesi. Daha önce geçenlerin ilerlemesine dokunulmaz */
 const PASS = 60;
 /** Bölüm sonunda takılınan kelimelerle kısa alıştırma; dörtten azsa temanın öteki kelimeleriyle tamamlanır */
@@ -185,12 +189,12 @@ function welcome() {
 // iPad ana ekranından açık bırakılmış uygulama ertesi gün yeniden yüklenmeyebilir.
 let pathDay = Store.day();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || pathDay === Store.day() || $('section.lesson,.sheet,.welcome,.vp,.game')) return;
+  if (document.hidden || pathDay === Store.day() || $('#mx,section.lesson,.sheet,.welcome,.vp,.game')) return;
   if (tab === 'path' || tab === 'again') { pathDay = Store.day(); render(); if (tab === 'path') focusNow(); }
 });
 applyTheme();
 const mt = new URLSearchParams(location.search);
-if(mt.has('mathtest')) {
+if(mt.has('both')) Subjects.home(); else if(mt.has('mathtest')) {
  const code=mt.get('mathtest')==='camp'?'MAT.2.3.1':'MAT.2.2.4';
  MathSchool.start(code,mt.has('step')?Number(mt.get('step')):null);
 } else {render(); requestAnimationFrame(() => focusNow()); if(!D.tips.hi) welcome();}
