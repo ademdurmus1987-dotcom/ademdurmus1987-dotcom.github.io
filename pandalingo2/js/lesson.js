@@ -597,7 +597,7 @@ const Step = {
       const soft = (head, off, miss, noise) => { if (off) L.canSpeak = false; mic.classList.remove('on', 'live', 'wait'); end({ soft: true, off, noise, head, tr: x.tr, miss }); }, most = tur ? 2 : 3;
       mic.onclick = async () => {
         if (L.locked) return; if (busy) return Mic.stop(); busy = true; const no = Mic.n; again.hidden = true; Sound.stop(); await wait(30); mic.classList.add('on'); hint.textContent = 'Seni dinliyorum…'; L.rig.play('listen'); await wait(170); if (gone()) return; if (Mic.n !== no) return idle('Dokun ve söyle');
-        const paint = all => { const ok = heardWords(all, x.en); words.forEach((w, i) => ok[i] && w.classList.add('heard')); }, r = await Mic.hear(x.en, { onLevel: level, onStage: stage }); if (gone()) return;
+        const paint = all => { const ok = heardWords(all, x.en); words.forEach((w, i) => w.classList.toggle('heard', ok[i])); }, r = await Mic.hear(x.en, { onLevel: level, onStage: stage }); if (gone()) return;
         if (r.stopped && !r.heard.length) return idle('Dokun ve söyle');
         if (r.again) return idle('Kulaklarım hazır! Dokun ve söyle');
         if (r.error === 'not-allowed') return soft('Mikrofon kapalı. İzin verince konuşabiliriz.', true);
@@ -607,7 +607,7 @@ const Step = {
         if (r.ok || isMatch(r.heard, x.en)) { const own = !!x.recall && sc.classList.contains('mask'); sc.classList.remove('mask'); words.forEach(w => { w.classList.add('heard'); w.classList.remove('miss'); }); mic.classList.remove('on', 'live', 'wait'); hint.textContent = ''; $('.bubble', sc).classList.add('good'); return end({ ok: true, own, head: tries ? 'İşte bu! Şimdi oldu!' : 'Çok güzel söyledin!', tr: x.tr }); }
         if (!r.heard.length && !Mic.last) { if (++tries > most) return soft('Olsun, sonra yine deneriz.'); return idle(noisy() ? 'Etraf gürültülü. Telefona yaklaş, bir daha söyle' : 'Duyamadım. Biraz daha yüksek söyle'); }
         paint(r.heard); if (++tries >= most) return noisy() ? soft('Etraf gürültülü, seni iyi duyamadım. Sonra yine deneriz.', false, false, true) : soft('İyi denemeydi! Sonra yine deneriz.', false, true);
-        sc.classList.remove('mask'); L.voice = talk; Haptic('drop'); idle(mixedUp(r.heard, x.en) ? 'Kelimeler tamam, sıraları karışmış. Bir daha dinle' : words.some(w => w.classList.contains('heard')) && words.length > 1 ? 'Az kaldı! Solgun kelimeye dikkat et' : noisy() ? 'Etraf gürültülü. Telefona yaklaş, bir daha söyle' : 'Bir daha dinle ve söyle'); words.forEach(w => w.classList.toggle('miss', !w.classList.contains('heard'))); await wait(200); if (!gone() && !busy) talkBtn(L, sc, who, x.en, true)();
+        sc.classList.remove('mask'); L.voice = talk; Haptic('drop'); idle(mixedUp(r.heard, x.en) ? 'Kelimeler tamam, sıraları karışmış. Bir daha dinle' : words.some(w => w.classList.contains('heard')) && words.some(w => !w.classList.contains('heard')) ? 'Az kaldı! Solgun kelimeye dikkat et' : noisy() ? 'Etraf gürültülü. Telefona yaklaş, bir daha söyle' : 'Bir daha dinle ve söyle'); words.forEach(w => w.classList.toggle('miss', !w.classList.contains('heard'))); await wait(200); if (!gone() && !busy) talkBtn(L, sc, who, x.en, true)();
       };
     };
     turn();

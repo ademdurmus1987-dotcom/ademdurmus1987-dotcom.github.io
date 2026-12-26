@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), [, , mode = 'dogru', i = 0, n = 1] =
       for (const en of S) {
         let q, key; for (q in ix) if (key = Object.keys(ix[q]).find(k => k.split('|')[1] === 'en' && k.split('|')[2] === en && !k.endsWith('|s'))) break; if (!key) continue;
         const B = await (bins[q] ||= fetch(`audio/${q}.bin`).then(r => r.arrayBuffer())), [o, l] = ix[q][key], x = (await C.decodeAudioData(B.slice(o, o + l))).getChannelData(0), W = await yer(x, en), T = Ears.plain(en).split(' '); if (W.length !== T.length) continue;
-        for (let j = 0; j < T.length; j++) { const son = j === T.length - 1; if (son ? T[j] === 'please' : SMALL.has(T[j]) || ARTICLES.has(T[j]) || T[j] === 'there' || T[j].length < 3) continue;
+        for (let j = 0; j < T.length; j++) { const son = j === T.length - 1; if (son ? T[j] === 'please' : SMALL.has(T[j]) || ARTICLES.has(T[j]) || T[j].length < 3) continue;
           const a = Math.round((j ? Math.max(W[j][0], W[j - 1][1]) : 0) * R), z = son ? x.length : Math.round(W[j][1] * R), y = new Float32Array(x.length - z + a); y.set(x.subarray(0, a)); y.set(x.subarray(z), a); top++; const c = await Ears.check(pad(y), R, en); if (c.ok) bad.push(`${en} (${T[j]} yok) → ${c.heard.join(' / ')}`); }
       } return { top, bad };
     }, [+i, +n]); console.log(`eksik ${i}/${n}:`, `${r.top - r.bad.length}/${r.top}`, 'eksik cümle reddedildi', r.bad.length <= r.top * .1 ? 'TAMAM' : 'SORUN'); r.bad.forEach(x => console.log('  ', x)); await b.close(); process.exit(r.top && r.bad.length <= r.top * .1 ? 0 : 1);

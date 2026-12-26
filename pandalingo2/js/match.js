@@ -81,7 +81,7 @@ function closeWord(want,said){
   return false;
 }
 // Birbirinin yerine söylenince anlamı değiştiren küçük sözler: "she" beklenirken "he" duyulduysa söz yutulmamış, yanlış söylenmiştir
-const KARSIT = ['he she i you we it', 'his her my your our', 'in on'].map(x => x.split(' '));
+const KARSIT = ['he she i you we it', 'his her my your our', 'in on', 'it their'].map(x => x.split(' '));
 // Beklenen sözcükleri sırasıyla söylenenlerde arar (birebir=2 puan, yakın=1 puan)
 function alignWords(expected,got){
   const n=expected.length,m=got.length;
@@ -91,10 +91,10 @@ function alignWords(expected,got){
     const k=w(i-1,j-1);
     T[i][j]=Math.max(T[i-1][j],T[i][j-1],k?T[i-1][j-1]+k:0);
   }
-  const hit=new Array(n).fill(0), used=[];
+  const hit=new Array(n).fill(0), at=new Array(n).fill(-1), used=[];
   for(let i=n,j=m;i>0&&j>0;){
     const k=w(i-1,j-1);
-    if(k&&T[i][j]===T[i-1][j-1]+k){hit[i-1]=k;used.unshift(j-1);i--;j--;}
+    if(k&&T[i][j]===T[i-1][j-1]+k){hit[i-1]=k;at[i-1]=j-1;used.unshift(j-1);i--;j--;}
     else if(T[i-1][j]>=T[i][j-1])i--; else j--;
   }
   // Eşleşen sözcüklerin arasına giren fazladan sözcükler ("how OLD are you") anlamı değiştirir
@@ -104,9 +104,9 @@ function alignWords(expected,got){
   // Söylenmiş ama yeri değişmiş sözcük: "My name Panda IS". Kaçan küçük sözcük sayılmaz, sıra yanlıştır
   const moved=expected.some((w,i)=>!hit[i]&&got.some((g,j)=>g===w&&!used.includes(j)));
   const swap=expected.some((w,i)=>!hit[i]&&KARSIT.some(K=>K.includes(w)&&got.some((g,j)=>!used.includes(j)&&K.includes(g))));
-  return {hit,inside,odd,moved,swap,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
+  return {hit,at,inside,odd,moved,swap,exact:hit.filter(h=>h===2).length,extraWords:m-used.length};
 }
-// Uzun cümlede yalnızca bu küçük sözcükler kaçabilir. Anlam taşıyan sözcük (bowl, teddy, raining…) söylenmemişse cümle yarımdır; he ile she de kaçamaz, derslerin konusu odur. ("their": soundWords "there" sözünü böyle yazar)
+// Uzun cümlede yalnızca bu küçük sözcükler kaçabilir. Anlam taşıyan sözcük (bowl, teddy, raining…) söylenmemişse cümle yarımdır; he ile she de kaçamaz, derslerin konusu odur. ("their": soundWords "there" sözünü böyle yazar; yanlış duyulabilir ama yutulamaz: noThere)
 const SMALL = new Set('my your his her our is am are i it this that their in on at to of have has got you we can us some'.split(' '));
 const strictIn=list=>list.filter(w=>STRICT_WORDS.has(w.replace(/'/g,''))).join(' ');
 // Söylenen ifade bu hedefe uyuyor mu? Uyuyorsa ne kadar iyi (yüksek = daha iyi)
@@ -126,15 +126,22 @@ function fitScore(expected,got){
   if(expected.some((w,i)=>!hit[i]&&(i===expected.length-1?w!=='please':taught(w)||!SMALL.has(w))))return 0;
   return 1+exact/expected.length-extraWords*.01;
 }
+/** “There is a dog” beklenirken “there” hiç söylenmemiş mi (“Is a dog”)? Derslerin konusu odur, kaçamaz. Yerinde başka bir söz duyulduysa söylenmiştir: Türkçe ağızla “der iz e dog” kulakta “dad is a dog” oluyor */
+function noThere(expected, got) {
+  const k = expected.indexOf('their'); if (k < 0) return false; const { hit, at } = alignWords(expected, got); if (hit[k]) return false;
+  const son = at.slice(k + 1).find(j => j >= 0); return (son ?? got.length) - Math.max(-1, ...at.slice(0, k)) < 2;
+}
 /** Söylenenlerden biri hedefe uyuyor mu? hepsi: aynı kaydın öteki dinleyişlerinde duyulanlar */
 function isMatch(transcripts, text, hepsi = transcripts) {
   const expected = soundWords(text), target = expected.join(' '), karisik = mixedUp(hepsi, text) || hepsi.some(t => alignWords(bare(expected), bare(soundWords(t))).swap); // bir dinleyişte sırası karışık ya da “she” yerine “he” duyulduysa ötekinde eksik duyulan söz hoş görülmez
-  return transcripts.some(t => { const got = soundWords(t); const g = got.join(' '); if (g !== target && LEARNED.has(g) && LEARNED.has(target) && g + 's' !== target && target + 's' !== g) return false; return !!got.length && (g === target || bare(got).join(' ') === bare(expected).join(' ') || (!karisik && fitScore(expected, got) > 0)); });
+  return transcripts.some(t => { const got = soundWords(t); const g = got.join(' '); if (g !== target && LEARNED.has(g) && LEARNED.has(target) && g + 's' !== target && target + 's' !== g) return false; return !!got.length && (g === target || bare(got).join(' ') === bare(expected).join(' ') || (!karisik && !noThere(expected, got) && fitScore(expected, got) > 0)); });
 }
 /** Sözcüklerin hepsi söylendi ama sırası karıştı mı? */
 const mixedUp = (transcripts, text) => transcripts.some(t => shuffled(bare(soundWords(text)), bare(soundWords(t))));
-/** Balondaki sözcüklerden hangileri duyuldu? (yeşile boyamak için) */
+/** Balondaki sözcüklerden hangileri duyuldu? (yeşile boyamak için) Duyulan her söz tek bir sözcüğün yerini tutar: “I am” duyulunca “happy” solgun kalır, çocuk neyi eksik söylediğini görür */
 function heardWords(transcripts, text) {
-  const words = text.split(' '), said = transcripts.flatMap(soundWords);
-  return words.map(x => { const e = soundWords(x); return !e.length || e.every(k => said.some(g => closeWord(k, g))); });
+  const E = text.split(' ').map(soundWords), all = E.flat(), ok = all.map(() => mixedUp(transcripts, text)); let k = 0, orada = false; // sırası karışan sözün kelimeleri tamamdır
+  for (const t of transcripts) { const got = soundWords(t), { hit, swap } = alignWords(all, got); hit.forEach((h, i) => { if (h) ok[i] = true; }); orada ||= !swap && !noThere(all, got); }
+  if (orada && all.some((w, i) => !ok[i] && w !== 'their')) all.forEach((w, i) => { if (w === 'their') ok[i] = true; }); // “dad is a dog in the two”: “there” Türkçe ağızla söylenmiş, eksik olan “garden”
+  return E.map(e => ok.slice(k, k += e.length).every(Boolean));
 }
