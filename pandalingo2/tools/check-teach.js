@@ -1,7 +1,7 @@
 /** js/teach.js, sohbetlerin seçenekleri ve sesleri birbirini tutuyor mu?  node tools/check-teach.js  (--liste: kabul edilen sıraları yazar) */
 const fs = require('fs'), vm = require('vm'), R = __dirname + '/../', D = R + 'js/', c = vm.createContext({});
-vm.runInContext(['data.js', 'parts.js', 'teach.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC}', c);
-const { UNITS, WORDS, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC } = c.X, liste = process.argv.includes('--liste');
+vm.runInContext(['data.js', 'parts.js', 'teach.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC,allClips,clipKey}', c);
+const { UNITS, WORDS, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC, allClips, clipKey } = c.X, liste = process.argv.includes('--liste');
 let bad = 0; const no = (...a) => { bad++; console.log('SORUN', ...a); }, bag = s => Orders.low(s).split(' ').sort().join(' ');
 const S = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)), clips = new Set(Object.values(JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8')).pack || JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8'))).flatMap(p => Object.keys(p)));
 
@@ -29,4 +29,8 @@ MOVES.forEach(([x]) => WORDS[x] || en.has(partKey(x)) || no('MOVES öğretilmeye
 // 5. Sohbet: üç seçenek (doğrusu soruyla aynı söz olan ilk selam dışında), hepsi farklı, anlamı ve sesi var
 let chat = 0; const opt = (where, L) => { chat++; if (new Set(L).size !== L.length) no('aynı seçenek iki kez:', where); L.forEach(x => { if (!mean(x)) no('anlamı yok:', x); if (!clips.has('panda|en|' + x)) no('sesi yok:', x); }); };
 UNITS.forEach(u => { u.lessons.forEach(l => l.dialogs.forEach(d => { if (d.length !== 6 && l.id !== 'u1l1') no('üç seçenek değil:', l.id, d[0]); opt(l.id + ' ' + d[0], [d[2], ...d.slice(4)]); })); u.story.lines.forEach(x => { if (x[0] !== '?') return; if (x.length !== 5) no('üç seçenek değil: hikâye', u.id, x[1]); opt(u.id + ' ' + x[1], [x[1], ...x.slice(3)]); }); });
+// 6. Temanın kaydı kendi paketinde, önceki bir temada ya da ortak pakette olmalı: mobil veride sonraki temanın paketi inmez, internetsiz açılan derste o söz susar
+const IX = JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8')), kac = p => +(/^u(\d)$/.exec(p) || [0, 0])[1];
+allClips().forEach(([p, ...x]) => { const k = clipKey(...x), Q = Object.keys(IX).filter(q => q !== '#' && IX[q][k]); if (Q.length && Math.min(...Q.map(kac)) > kac(p)) no('kaydı yalnızca sonraki temanın paketinde:', p, k, '→', Q.join()); });
+UNITS.forEach(u => u.lessons.forEach(l => l.words.forEach(w => { if (kac(WORDS[w].unit) > kac(u.id)) no('kelimesi sonraki temanın:', l.id || u.id, w); })));
 console.log(Object.keys(ALSO).length, 'kelimenin çakışması,', S.length, 'cümle,', yer, 'başka doğru sıra (hepsi ALT listesinde),', chat, 'sohbet,', bad, 'sorun'); process.exit(bad ? 1 : 0);

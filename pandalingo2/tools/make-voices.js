@@ -1,12 +1,13 @@
 /** Karakter seslerini üretir (Google Cloud TTS, Chirp3-HD) ve bölüm bölüm tek dosyada paketler.
  *  GOOGLE_TTS_KEY="$KEY" node tools/make-voices.js   — anahtar hiçbir dosyaya yazılmaz.
  *  Ham kayıtlar CACHE klasöründe tutulur; yalnızca eksikler istenir.
+ *  SAY=1 node tools/make-voices.js — hiçbir şey istemeden eksik kayıt ve harf sayısını yazar (üretim para harcar, önce onay al).
  *  Çıktı: audio/<paket>.bin (art arda MP3) + audio/index.json { paket: { anahtar: [başlangıç, uzunluk] } } */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync, spawn } = require('child_process');
 const vm = require('vm'), box = vm.createContext({}); vm.runInContext(['data', 'parts'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n') + ';this.X={allClips,partClips,clipKey}', box);
 const { allClips, partClips, clipKey } = box.X, ONLY = process.env.ONLY; // ONLY=parts → yalnızca o paket üretilir, diğerlerine dokunulmaz
 const EKLE = !!process.env.EKLE; // ONLY ile birlikte: eldeki kayıtlar kalır, yalnızca eksikler üretilir; pakete level-voices.py (aynı ONLY ve EKLE ile) ekler
-const KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');
+const SAY = !!process.env.SAY, KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');
 // [İngilizce ses, Türkçe ses, hız, perde] — perde: çizgi film karakteri tınısı
 const VOICE = {
   panda:  ['Leda', 'Leda', .92, 1.10],
@@ -16,6 +17,7 @@ const VOICE = {
   cat:    ['Aoede', 'Aoede', .90, 1.02],
 };
 fs.mkdirSync(CACHE, { recursive: true });
+const metin = t => /[.!?…]$/.test(t) ? t : t + '.'; // Google'a giden söz
 const id = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 const redo = new Set(fs.existsSync(CACHE + '/redo.json') ? JSON.parse(fs.readFileSync(CACHE + '/redo.json')) : []);
 /** Google bazen sözü son sesi bitmeden keser: son 30 ms'nin en gür âna oranı (büyükse kesik) */
@@ -24,7 +26,7 @@ async function one([pack, who, lang, text, slow]) {
   const [en, tr, rate, pitch] = VOICE[who], key = clipKey(who, lang, text, slow), base = path.join(CACHE, id(key + VOICE[who]));
   if (redo.has(key)) for (const x of ['.wav', '.mp3']) fs.rmSync(base + x, { force: true });
   if (!fs.existsSync(base + '.wav')) {
-    const body = { input: { text: /[.!?…]$/.test(text) ? text : text + '.' }, voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: `${lang === 'tr' ? 'tr-TR' : 'en-US'}-Chirp3-HD-${lang === 'tr' ? tr : en}` },
+    const body = { input: { text: metin(text) }, voice: { languageCode: lang === 'tr' ? 'tr-TR' : 'en-US', name: `${lang === 'tr' ? 'tr-TR' : 'en-US'}-Chirp3-HD-${lang === 'tr' ? tr : en}` },
       audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: slow ? rate * .68 : lang === 'tr' ? 1 : rate } };
     let best = null, bt = 9, got = 0;
     const hiz = body.audioConfig.speakingRate; // aynı metne hep aynı kayıt gelebiliyor: 3. denemeden sonra hız çok az oynatılır
@@ -45,7 +47,8 @@ async function one([pack, who, lang, text, slow]) {
   return [pack, key, base + '.mp3', base + '.wav'];
 }
 (async () => {
-  const old = ONLY ? JSON.parse(fs.readFileSync(OUT + '/index.json')) : {}, all = [...allClips(), ...partClips()], seen = new Set(), clips = all.filter(c => { const k = clipKey(...c.slice(1)); return !seen.has(k) && seen.add(k); }).filter(c => !ONLY || c[0] === ONLY).filter(c => !EKLE || !old[c[0]]?.[clipKey(...c.slice(1))]), done = []; let n = 0, bad = 0;
+  const old = ONLY || SAY ? JSON.parse(fs.readFileSync(OUT + '/index.json')) : {}, all = [...allClips(), ...partClips()], seen = new Set(), clips = all.filter(c => { const k = clipKey(...c.slice(1)); return !seen.has(k) && seen.add(k); }).filter(c => !ONLY || c[0] === ONLY).filter(c => !(EKLE || SAY) || !old[c[0]]?.[clipKey(...c.slice(1))]), done = []; let n = 0, bad = 0;
+  if (SAY) { const harf = L => L.reduce((a, c) => a + metin(c[3]).length, 0); for (const p of new Set(clips.map(c => c[0]))) { const L = clips.filter(c => c[0] === p); console.log(p, L.length, 'kayıt,', harf(L), 'harf'); } return console.log('toplam', clips.length, 'kayıt,', harf(clips), 'harf; hiçbir şey istenmedi'); }
   await Promise.all(Array.from({ length: 5 }, async () => { while (n < clips.length) { const i = n++; try { done[i] = await one(clips[i]); } catch (e) { bad++; console.error('HATA', clips[i].slice(1, 4), e.message); if (bad > 10) process.exit(1); } } }));
   const index = old, bufs = {};
   for (const d of done) { if (!d || EKLE) continue; const [p, k, f] = d, b = fs.readFileSync(f); if (!bufs[p]) { bufs[p] = []; index[p] = {}; } index[p] ||= {}; const off = bufs[p].reduce((a, x) => a + x.length, 0); index[p][k] = [off, b.length]; bufs[p].push(b); }
