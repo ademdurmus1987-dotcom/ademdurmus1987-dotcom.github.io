@@ -1,6 +1,6 @@
 # PandaLingo · Matematik bölümünü deneme ve sınama
 
-27 Aralık 2026 · v23 · Canlıdaki v22’nin üstüne kuruldu. Site henüz güncellenmedi.
+27 Aralık 2026 · v24 · Canlıdaki v22’nin üstüne kuruldu. Site henüz güncellenmedi. İngilizcesi canlıdaki v22 ile aynıdır; ChatGPT’nin ayrı test ettiği İngilizce v23 (`codex/pandalingo2-ingilizce-v23`) içinde değildir. İkisi birleşirken `gizlilik.html`, `index.html`, `js/store.js` ve `sw.js` elle birleştirilecek.
 
 ## Nereden başlanır?
 
@@ -36,7 +36,7 @@ node tools/test/matematik-yerlesim.cjs 320x568   # taşma, küçük düğme, kü
 
 ## Android deneme paketi
 
-`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme23`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
+`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme24`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
 
 ## Denenmeyen
 

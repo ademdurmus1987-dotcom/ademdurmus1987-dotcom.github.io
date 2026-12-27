@@ -1,6 +1,6 @@
 # PandaLingo · İkinci sınıf matematik ve MEB programı
 
-27 Aralık 2026 · v23 · 6 dünya, 25 öğrenme çıktısı, 25 ders. Her derste 10 puanlı soru ve en çok 2 rehberli ekran var (toplam 295 ekran). Sorular her oynayışta yeni sayılarla gelir.
+27 Aralık 2026 · v24 · 6 dünya, 25 öğrenme çıktısı, 25 ders. Her derste 10 puanlı soru ve en çok 2 rehberli ekran var (toplam 295 ekran). Sorular her oynayışta yeni sayılarla gelir.
 
 Bu eşleştirme uygulamadaki etkinlikleri gösterir. MEB onayı değildir ve çocuğun öğrendiğini kanıtlamaz.
 
