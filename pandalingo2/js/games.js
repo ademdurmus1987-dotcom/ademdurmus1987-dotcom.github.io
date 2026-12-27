@@ -37,9 +37,11 @@ class Shop extends Game {
   constructor(onEnd) {
     const open = Games.orders().filter(x => x.list.length > 2), S = pick(open.length ? open : Games.orders().filter(x => x.list.length)), size = o => Object.values(o[2]).reduce((a, b) => a + b, 0) + Object.keys(o[2]).length, five = shuffle(S.list).slice(0, 5); while (five.length < 5) five.push(pick(S.list));
     super('shop', 5, onEnd); this.S = S.s; this.Q = five.sort((a, b) => size(a) - size(b)); // kolaydan zora
-    this.main.innerHTML = `<div class="dukkan"><div class="tente"><svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 40} 0H${i * 40 + 40}V52a20 20 0 0 1-40 0Z" fill="${i % 2 ? '#fff6e3' : '#ff6b7d'}"/>`).join('')}</svg></div><div class="tabela">Panda Market</div><div class="musteri"></div><div class="balon" aria-live="polite"></div><div class="tezgah"></div><div class="sepet"><svg viewBox="0 0 168 106" aria-hidden="true"><path d="M34 50Q84 -28 134 50" fill="none" stroke="#8f5a2c" stroke-width="7"/></svg><div class="ic"></div><svg class="on" viewBox="0 0 168 106" aria-hidden="true"><path d="M10 48H158L144 98Q142 104 135 104H33Q26 104 24 98Z" fill="#e0a45e"/><path d="M16 66H152M20 84H148M48 50L54 102M84 50V102M120 50L114 102" stroke="#b9783a" stroke-width="4"/><rect x="5" y="42" width="158" height="13" rx="6.5" fill="#c4854a"/></svg></div></div><div class="alt"><div class="raflar"></div><div class="ver"><button class="btn go" disabled>HAZIR!</button></div></div>`;
-    this.go = $('.ver .btn', this.el); this.go.onclick = () => this.check(); $('.sepet', this.el).onclick = e => this.back(e); this.next(true);
+    this.main.innerHTML = `<div class="dukkan"><div class="tente"><svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 40} 0H${i * 40 + 40}V52a20 20 0 0 1-40 0Z" fill="${i % 2 ? '#fff6e3' : '#ff6b7d'}"/>`).join('')}</svg></div><div class="tabela"><i class="yan"></i>Panda Market</div><div class="musteri"></div><div class="balon" aria-live="polite"></div><div class="tezgah"></div><div class="sepet"><svg viewBox="0 0 168 106" aria-hidden="true"><path d="M34 50Q84 -28 134 50" fill="none" stroke="#8f5a2c" stroke-width="7"/></svg><div class="ic"></div><svg class="on" viewBox="0 0 168 106" aria-hidden="true"><path d="M10 48H158L144 98Q142 104 135 104H33Q26 104 24 98Z" fill="#e0a45e"/><path d="M16 66H152M20 84H148M48 50L54 102M84 50V102M120 50L114 102" stroke="#b9783a" stroke-width="4"/><rect x="5" y="42" width="158" height="13" rx="6.5" fill="#c4854a"/></svg></div></div><div class="alt"><div class="raflar"></div><div class="ver"><button class="btn go" disabled>HAZIR!</button></div></div>`;
+    this.go = $('.ver .btn', this.el); this.go.onclick = () => this.check(); $('.sepet', this.el).onclick = e => this.back(e); this.panda(); this.next(true);
   }
+  /** Marketin sahibi tabelada durur: müşteri başka karakterken ürünleri ve yönergeyi o okur */
+  panda() { return mini($('.tabela .yan', this.el), 'panda'); }
   async next(hello) {
     if (this.dead) return; if (this.n >= this.of) return this.finish(this.first === 5 ? 'Süper marketçi!' : 'Market kapandı!', this.first === 5 ? 'Beş müşterinin de isteğini ilk seferde anladın.' : 'Beş müşteriye yardım ettin, aferin!');
     const [en, tr, want] = this.o = this.Q[this.n], who = speakerOf(en); this.miss = 0; this.bad = new Set(); this.basket = []; this.busy = true; this.draw(); this.go.disabled = true;
@@ -47,14 +49,14 @@ class Shop extends Game {
     $('.raflar', this.el).replaceChildren(...shuffle(G).flatMap((w, i) => [h(`<button class="urun" data-w="${esc(w)}" aria-label="${esc(w)}">${art(WORDS[w].img)}</button>`), ...(i % 3 === 2 ? [h('<i class="raf"></i>')] : [])])); $$('.urun', this.el).forEach(b => b.onclick = () => this.put(b));
     const m = $('.musteri', this.el), B = $('.balon', this.el); if (this.r) { this.r.destroy(); this.rigs = this.rigs.filter(r => r !== this.r); } this.r = this.rig(m, who); this.r.play('wave', 1.2); B.classList.add('yok');
     if (!calm.matches) m.animate([{ transform: 'translateX(-130%)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.1)' }); await wait(hello ? 700 : 480); if (this.dead) return;
-    if (hello) { await Promise.race([Sound.say('panda', 'tr', PLAY.shop), wait(6500)]); if (this.dead) return; }
+    if (hello) { await Promise.race([Sound.say('panda', 'tr', PLAY.shop, { rig: this.panda() }), wait(6500)]); if (this.dead) return; }
     B.innerHTML = `<button class="ses" aria-label="Müşteriyi dinle">${ICON.say}</button><span><b lang="en">${bubbleWords(en)}</b><small hidden>${esc(tr)}</small></span>`; B.classList.remove('yok'); $('.ses', B).onclick = () => this.say(); if (!calm.matches) B.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: spring }); this.busy = false; this.say();
   }
   say() { const [en] = this.o, who = speakerOf(en), w = $$('.balon b span', this.el); return Sound.say(who, 'en', en, { rig: this.r, onTick: k => w.forEach((x, i) => x.classList.toggle('dim', i / w.length > k)) }); }
   draw() { const a = this.basket, box = $('.ic', this.el); box.replaceChildren(...a.map((w, i) => h(`<button data-i="${i}" aria-label="${esc(w)}, sepetten çıkar" style="--r:${i / 3 | 0};--c:${i % 3 - (Math.min(3, a.length - (i / 3 | 0) * 3) - 1) / 2}">${art(WORDS[w].img)}</button>`))); this.go.disabled = !a.length || !!this.busy; }
   put(b) {
     if (this.busy) return; const w = b.dataset.w; if (this.basket.length >= 6) { sfx('boing'); return toast('Sepet doldu. Fazlasını sepete dokunup çıkar.'); }
-    this.basket.push(w); this.draw(); const to = $('.ic', this.el).lastElementChild, a = b.getBoundingClientRect(), c = to.getBoundingClientRect(); sfx('drop'); Haptic('drop'); Sound.say('panda', 'en', w); b.classList.remove('glow'); if (this.miss > 1) this.hint();
+    this.basket.push(w); this.draw(); const to = $('.ic', this.el).lastElementChild, a = b.getBoundingClientRect(), c = to.getBoundingClientRect(); sfx('drop'); Haptic('drop'); Sound.say('panda', 'en', w, { rig: this.panda() }); b.classList.remove('glow'); if (this.miss > 1) this.hint();
     if (!calm.matches) to.animate([{ transform: `translate(${a.left + a.width / 2 - c.left - c.width / 2}px,${a.top + a.height / 2 - c.top - c.height / 2}px) scale(1.3)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.8,.3,1.15)' });
   }
   /** Sepete dokununca o ürün (ya da son konan) rafa döner */
@@ -73,7 +75,7 @@ class Shop extends Game {
     if (this.miss > 1) { // Türkçesi görünür, fazlalar rafa döner, eksikler parlar
       $('.balon small', this.el).hidden = false; const left = { ...want }; this.basket = this.basket.filter(w => left[w]-- > 0); this.draw(); this.hint(); this.go.disabled = true;
     }
-    await wait(380); if (this.dead) return; await Promise.race([Sound.say('panda', 'tr', PLAY.again), wait(4200)]); if (this.dead) return; this.busy = false; this.go.disabled = !this.basket.length; this.say();
+    await wait(380); if (this.dead) return; await Promise.race([Sound.say('panda', 'tr', PLAY.again, { rig: this.panda() }), wait(4200)]); if (this.dead) return; this.busy = false; this.go.disabled = !this.basket.length; this.say();
   }
 }
 

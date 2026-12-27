@@ -12,7 +12,7 @@ const TIPS = Object.fromEntries('hi intro pick hear build dictate pairs speak re
   const go = (k, f) => is(k) && T.push(f().catch(e => ok(k + ' çalıştı', false, e.message.slice(0, 400))));
   go('cumle', async () => { // 1) yeni cümle: tanıtım yok, doğrusu tek, yanlışta yardım; sonuç kayda geçer
     const { p, errs } = await open(); await p.evaluate(() => { kur(6); ders([Make.yeni(YENI.find(y => y.en === 'She is in the library.')), Make.yeni(YENI.find(y => y.en === 'She is my friend.'))]); }); await bek(900); await cek(p, 'yeni');
-    ok('başlık ve rozet', await p.evaluate(() => /sen kur/.test(adim().innerText) && /YENİ CÜMLE/.test(adim().innerText)));
+    ok('başlık ve rozet', await p.evaluate(() => /Cümleyi çevir/.test(adim().innerText) && /YENİ CÜMLE/.test(adim().innerText)));
     await p.evaluate(async () => { for (const t of ['She is', 'in the library']) { [...adim().querySelectorAll('.bank .tile')].find(x => x.textContent === t).click(); await wait(120); } LL.go.click(); await wait(900); }); await cek(p, 'yeni-dogru');
     ok('doğru kurulunca kabul', await p.evaluate(() => LL.el.classList.contains('res-ok') && Store.d.yeni['she is in the library']?.b === 1), await p.evaluate(() => Store.d.yeni)); await p.evaluate(async () => { LL.go.click(); await wait(900); const t = [...adim().querySelectorAll('.bank .tile')].find(x => !['She is', 'my friend'].includes(x.textContent)); t.click(); await wait(150); LL.go.click(); await wait(700); });
     ok('yanlışta yardım var, hemen geçilmiyor', await p.evaluate(() => LL.el.classList.contains('coaching') && Store.d.yeni['she is my friend'].no === 1)); await cek(p, 'yeni-yanlis'); ok('cümle: hata yok', !errs.length, errs.join()); });

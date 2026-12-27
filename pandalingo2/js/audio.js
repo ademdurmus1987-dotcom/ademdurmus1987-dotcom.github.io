@@ -52,7 +52,7 @@ const Sound = (() => {
   }
   /** Karakter konuşur. rig verilirse dudakları oynar: yalnızca ekrandaki karakterin kendi sesiyse. Panda'nın ağzından tilki sesi çıkmaz. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
-    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
+    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.el?.classList.remove('sesli'); rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
     let buf = null, lost = false, kim = who; const get = async w => await buffer(clipKey(w, lang, text, slow)) || (slow && (b => b && stretch(b))(await buffer(clipKey(w, lang, text, 0)))); try { buf = await get(who) || (who !== 'panda' && await get(kim = 'panda')); if (!buf && lang === 'en' && (buf = await joined(text))) { kim = 'panda'; if (slow) buf = stretch(buf, 1.3); } } catch (_) { lost = true; }
     if (voice !== v) return; if (rig && rig.kind !== kim) rig = null;
     if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
@@ -61,7 +61,7 @@ const Sound = (() => {
       const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
     }
     const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;
-    if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
+    if (rig) rig.el?.classList.add('sesli'); if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
     const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.max(0, Math.min(1, (ctx.currentTime - t0) / dur))); v.raf = requestAnimationFrame(tick); };
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
@@ -179,7 +179,7 @@ const Mic = {
     const no = this.n, get = c => navigator.mediaDevices.getUserMedia({ audio: c }), stopAll = x => x.getTracks().forEach(t => t.stop()); this.session('play-and-record'); let st;
     // Yankı giderme Android'i arama moduna geçirip bütün sesleri kısar; iPad'de ise kapatılınca mikrofonun ses yükseltmesi de kapanabiliyor, bu yüzden orada açık
     try { st = await get({ echoCancellation: this.apple, noiseSuppression: true, autoGainControl: true, channelCount: 1 }); }
-    catch (e) { if (/InvalidState|Overconstrained/.test(e.name)) { this.session('auto'); st = await get(true).catch(() => null); } if (!st) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; } }
+    catch (e) { if (/InvalidState|Overconstrained/.test(e.name)) { this.session('auto'); st = await get(true).catch(() => null); } if (!st) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none', neden: e.name }; } }
     // İzin penceresi açıkken çocuk dersten çıkmış ya da uygulama arkaya atılmış olabilir
     const late = () => { if (this.n === no) return false; stopAll(st); this.session('playback'); return true; }, wake = c => Promise.race([c.resume().catch(() => {}), wait(1500)]); if (late()) return { stopped: true };
     const ctx = Sound.ctx; if (ctx.state !== 'running') await wake(ctx); if (late()) return { stopped: true }; onOpen && onOpen();

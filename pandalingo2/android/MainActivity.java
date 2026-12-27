@@ -121,7 +121,10 @@ public final class MainActivity extends Activity {
     }
   }
   @Override protected void onResume(){super.onResume();foreground=true;web.onResume();}
-  @Override protected void onPause(){foreground=false;web.evaluateJavascript("Sound.stop();Mic.stop(true);",null);web.onPause();super.onPause();}
+  // İzin penceresi de uygulamayı duraklatır. O sırada dinleme iptal edilirse çocuk izin verince ikinci kez dokunmak zorunda kalır.
+  @Override protected void onPause(){foreground=false;if(pending==null){web.evaluateJavascript("Sound.stop();Mic.stop(true);",null);web.onPause();}super.onPause();}
+  // İzin penceresi açıkken uygulamadan çıkılırsa dinleme ve ses yine kapanır.
+  @Override protected void onStop(){if(pending!=null){web.evaluateJavascript("Sound.stop();Mic.stop(true);",null);web.onPause();}super.onStop();}
   @Override public void onBackPressed(){
     web.evaluateJavascript("(function(){const e=document.querySelector('.sheet .link:last-child,.vp [data-x],.lesson [data-x],[data-exit],[data-map],[data-subject-switch]');if(e){e.click();return true}return false})()",new ValueCallback<String>(){
       @Override public void onReceiveValue(String v){if(!"true".equals(v))moveTaskToBack(true);}
