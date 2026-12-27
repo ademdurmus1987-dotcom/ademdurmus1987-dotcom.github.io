@@ -52,7 +52,13 @@ const MathSchool = (() => {
 
   /* ---------- yarım kalan ders ---------- */
   const blank = i => ({ i, attempts: 0, helped: false, state: {}, value: null, correct: false });
-  const again = (code, r) => { const q = r.redo[0]; return q && lessons(code, r.seed + 1 + q.turn).find(s => s.id === q.id); };
+  /** Geri gelen soru: sonraki turların sayılarıyla; cevabı da bir öncekinden farklı olsun ki ezberden yazılmasın */
+  function again(code, r) {
+    const q = r.redo[0], at = k => lessons(code, r.seed + k).find(s => s.id === q.id); if (!q) return;
+    let last = JSON.stringify(at(0)?.solution), n = 0, s;
+    for (let k = 1; k < 12; k++) { s = at(k); const v = JSON.stringify(s?.solution); if (v !== last) { if (n++ === q.turn) return s; last = v; } }
+    return s;
+  }
   /** Kayıt (yedekten de gelebilir) bu sürümün dersine uyuyor mu? */
   function validRun(code, r) {
     if (!lookup(code) || r?.rev !== REV || !Number.isSafeInteger(r.seed) || r.seed < 0 || !Array.isArray(r.answers) || !Array.isArray(r.redo) || !r.step || !Number.isInteger(r.step.i) || r.step.i < 0 || !r.step.state || typeof r.step.state !== 'object') return false;
@@ -217,5 +223,5 @@ const MathSchool = (() => {
     after(() => speak('', good.length === a.length ? 'Hiç hata yapmadın! Mükemmel!' : 'Ders bitti! Seninle gurur duyuyorum!'), 350);
     $('[data-map]', el).onclick = map;
   }
-  return { start, close, draw, map, data, lookup, lessons, catalog, speak, focus, validRun, completed, truth };
+  return { start, close, draw, map, data, lookup, lessons, catalog, speak, focus, validRun, completed, truth, again };
 })();

@@ -50,12 +50,13 @@ for (const m of W) {
       for (const [t, sol, sag] of T.matchAll(/(?<![\d+−×÷] ?)(\d+(?: [+−×÷] \d+)+) = (\d+)(?! [+−×÷])/g)) { const g = eval(sol.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/')); if (g !== +sag) not(...w, 'yanlış işlem', t); if (Math.max(...t.match(/\d+/g)) > 100) not(...w, '100 aşıldı', t); }
       for (const t of [T, (x.ask || []).map(y => y ?? x.solution).join(' '), x.kind === 'pick' && String(x.solution)]) { for (const [, A, B] of String(t).matchAll(/(\d+) × (\d+)/g)) carpma.add([+A, +B].sort((a, b) => a - b).join('×')); for (const [, A, B] of String(t).matchAll(/(\d+) ÷ (\d+)/g)) bolme.add(A + '÷' + B); }
       const key = J([x.prompt, x.story, x.ask, x.table, x.solution, typeof x.pic === 'string' ? x.pic.length : 0]); if (x.assessed !== false && x.kind) { if (seen[key]) (tur.ayni ??= new Set).add(`${m.code} aynı soru iki kez: ${seen[key]} = ${x.id}`); seen[key] = x.id; }
+      const tam = J([x.prompt, x.story, x.ask, x.table, x.solution, x.pic, x.tiles, x.from, x.marks, x.choices && x.choices.map(String).sort()]); if (x.kind && x.assessed !== false && last[x.id + '='] === tam) not(...w, 'bir sonraki turda birebir aynı soru'); last[x.id + '='] = tam;
       if (s < 8) (ans[x.id] ??= new Set).add(J(x.solution)); last[x.id] = x;
       if (m.code === 'MAT.2.1.4') { const d = [...String(x.success + x.because + x.pic + x.why).matchAll(/>([+−])(\d+)</g)].map(y => y[1] + y[2]); if (x.assessed !== false) ritim.add(x.rep); if (x.kind) { const v = [x.solution].flat().filter(Number.isFinite), st = new Set(d.map(y => +y.slice(1))); for (const y of st) for (const n of v) if (n > ({ 2: 20, 3: 30, 4: 40, 5: 100, 10: 100 }[y] ?? 100)) not(...w, y + 'er sayma sınırı aşıldı', n); } }
     }
   }
   tur.ayni?.forEach(x => not(x));
-  for (const [id, x] of Object.entries(last)) if (x.assessed !== false && ans[id].size < 3) not(m.code, id, '8 turda yalnızca', ans[id].size, 'farklı cevap');
+  for (const [id, x] of Object.entries(last)) if (x.id && x.assessed !== false && ans[id].size < 3) not(m.code, id, '8 turda yalnızca', ans[id].size, 'farklı cevap');
   for (const [id, l] of Object.entries(tur)) if (Array.isArray(l) && l.length > 5 && (l.every(x => x < .5) || l.every(x => x > .5) || new Set(l).size < 3)) not(m.code, id, 'sayı doğrusunda cevap hep aynı tarafta');
 }
 for (const d of ['ikişer', 'üçer', 'dörder', 'beşer', 'onar']) for (const y of ['ileri', 'geri']) if (!ritim.has(`${d} ${y} sayma`)) not('ritmik sayma yok:', d, y);

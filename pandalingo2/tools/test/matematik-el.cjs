@@ -12,7 +12,7 @@ async function ac({ width = 390, height = 844, dark = false, motion = 'reduce', 
 /** Açık sorunun verisi (şimdiki tur ve düzeltme turu dahil) */
 const soru = p => p.evaluate(() => {
   const code = D.math.last, r = D.math.runs[code]; if (!r || !document.querySelector('.mx-frame')) return null;
-  const steps = MathSchool.lessons(code, r.seed), redo = r.step.i >= steps.length, q = redo ? r.redo[0] : null, s = redo ? MathSchool.lessons(code, r.seed + 1 + q.turn).find(x => x.id === q.id) : steps[r.step.i];
+  const steps = MathSchool.lessons(code, r.seed), redo = r.step.i >= steps.length, q = redo ? r.redo[0] : null, s = redo ? MathSchool.again(code, r) : steps[r.step.i];
   return { ...JSON.parse(JSON.stringify(s)), code, redo, index: r.step.i, total: steps.length, over: !!(r.step.correct || r.step.shown) };
 });
 function el(p) {

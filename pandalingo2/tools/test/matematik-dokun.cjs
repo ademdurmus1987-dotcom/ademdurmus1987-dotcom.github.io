@@ -24,10 +24,10 @@ if (require.main === module) (async () => {
       let bad = 0, puan = 0, redo = 0, seen = {};
       for (let i = 0; i < 60; i++) {
         const q = await soru(p); if (!q) break; where = `${m.code} ${q.index} ${q.id} ${q.redo ? 'düzeltme' : ''}`; rounds++;
-        if (!q.redo && q.assessed) puan++; if (q.redo) { redo++; assert.ok(bad, 'yanlış yokken düzeltme turu'); assert.ok(seen[q.id], 'başka soru geldi'); if (seen[q.id] === JSON.stringify([q.prompt, q.story, q.solution, q.ask, q.choices])) throw Error('aynı sayılarla geri geldi'); }
+        if (!q.redo && q.assessed) puan++; if (q.redo) { redo++; assert.ok(bad, 'yanlış yokken düzeltme turu'); assert.ok(seen[q.id], 'başka soru geldi'); if (q.id !== 'n9-year') assert.notEqual(JSON.stringify(q.solution), seen[q.id], 'aynı cevapla geri geldi'); } // n9-year: bir yıl hep 12 ay
         assert.equal(await p.locator('[data-check]').isEnabled(), false, 'cevap verilmeden Kontrol et açık');
         const w = W && !q.redo && q.assessed && bad < 3 ? yanlis(q) : null;
-        if (w != null) { bad++; seen[q.id] = JSON.stringify([q.prompt, q.story, q.solution, q.ask, q.choices]); for (let k = 0; k < 2; k++) { await E.gir(q, yanlis(q, k)); await E.bas(); assert.equal((await soru(p)).over, k > 0); } assert.match(await p.locator('.mx-feedback').innerText(), /Doğrusu/); }
+        if (w != null) { bad++; seen[q.id] = JSON.stringify(q.solution); for (let k = 0; k < 2; k++) { await E.gir(q, yanlis(q, k)); await E.bas(); assert.equal((await soru(p)).over, k > 0); } assert.match(await p.locator('.mx-feedback').innerText(), /Doğrusu/); }
         else { await E.gir(q); await E.bas(); const o = await soru(p); assert.ok(o?.over && o.index === q.index, 'doğru cevap kabul edilmedi: ' + JSON.stringify(q.solution)); }
         assert.equal(await p.locator('[data-check]').innerText(), 'Devam et'); await E.bas();
       }
