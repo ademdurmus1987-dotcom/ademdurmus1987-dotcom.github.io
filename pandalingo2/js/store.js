@@ -4,7 +4,7 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yl: 1 });
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
@@ -22,7 +22,7 @@ const Store = (() => {
   const d = fill(s0 || {}); if (!s0) d.yl = 1;
   if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
   /** İki sekme birden açıksa hiçbirinin çalışması kaybolmasın. a: ortak başlangıç, m: bu sekme, t: öteki sekme */
-  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|sen\..+\.(b|t|g)|badge\..+|streak)$/;
+  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|(sen|yeni)\..+\.(b|t|g)|badge\..+|streak)$/;
   const merge = (a, m, t, k = '') => {
     if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
     if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli
@@ -92,6 +92,15 @@ const Store = (() => {
     /** Uygulama arkadayken durmuş sayılan saat; süre hem toplama hem güne yazılır */
     clock() { return (hid || Date.now()) - away; },
     spend(t0, most = 1800) { const s = Math.max(0, Math.min(most, (this.clock() - t0) / 1000)), T = this.today(); d.secs += s; T.secs = (T.secs || 0) + s; },
+    /** Veli paneli için günün becerileri, ilk denemeler → [doğru, yanlış]. d dinleme · o okuma · k konuşma · y yazma · c cümle kurma */
+    bec(k, ok) { const b = this.today().bec ||= {}; (b[k] ||= [0, 0])[ok ? 0 : 1]++; },
+    /** Hiç görmediği cümleyi yardımsız kurdu mu? b: son yanlıştan beri doğru */
+    yeni(en, ok) { const x = d.yeni[partKey(en)] ||= { ok: 0, no: 0, b: 0, t: '' }; ok ? (x.ok++, x.b++) : (x.no++, x.b = 0); x.t = day(); },
+    /** Konuşma borcu: çocuk “şimdi konuşamam” deyip geçtiği sözü başka bir gün söyler. Bir kez denemesi borcu siler, telaffuz şartı yoktur. En çok on iki söz birikir, fazlası yazılmaz */
+    owe(en) { if (!d.borc[en] && Object.keys(d.borc).length < 12) d.borc[en] = day(); },
+    paid(en) { delete d.borc[en]; },
+    /** Borçlar, eskisi önce. old: yalnızca önceki günlerden kalanlar */
+    debts(old) { const D = day(); return Object.keys(d.borc).filter(en => (WORDS[en] || PARTS[partKey(en)]) && (!old || d.borc[en] < D)).sort((a, b) => d.borc[a].localeCompare(d.borc[b])); },
     help(en) { const x = d.w[en]; if (x) x.h = (x.h || 0) + 1; },
     /** Bugünden önceki bir günden mi kaldı? */
     old(en) { const x = d.w[en]; return !!x?.t && dateKey(new Date(x.t)) < day(); },

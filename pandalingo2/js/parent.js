@@ -56,7 +56,7 @@ const Report = {
   words() { const r = { good: [], mid: [], hard: [] }; Object.keys(D.w).filter(w => WORDS[w]).forEach(w => r[this.level(D.w[w])].push(w)); const p = w => { const x = D.w[w]; return x.no * 2 + (x.s?.say?.[1] || 0) + (x.h || 0) * .3 - x.ok * .4; }; r.hard.sort((a, b) => p(b) - p(a) || D.w[b].t - D.w[a].t); return r; },
   why(w) { // en çok yanıldığı beceri; eski kayıtlarda bu bilgi olmayabilir
     const s = D.w[w].s || {}, k = Object.keys(s).filter(k => s[k][1]).sort((a, b) => s[b][1] - s[a][1] || s[a][0] - s[b][0] || (a === 'use') - (b === 'use'))[0], hears = k !== 'hear' && s.hear && s.hear[0] && !s.hear[1];
-    const t = { hear: 'duyunca tanımakta zorlanıyor.', see: 'resmini bulurken karıştırıyor.', tr: 'Türkçesiyle eşlerken karıştırıyor.', spell: 'harflerini dizerken karıştırıyor.', use: 'cümle içinde kullanırken zorlanıyor.', say: 'söylerken zorlanıyor.' }[k]; return !t ? '' : hears ? 'Duyunca tanıyor, ' + t : t[0].toLocaleUpperCase('tr') + t.slice(1);
+    const t = { hear: 'duyunca tanımakta zorlanıyor.', see: 'resmini bulurken karıştırıyor.', tr: 'Türkçesiyle eşlerken karıştırıyor.', oku: 'yazısını okuyunca karıştırıyor.', yaz: 'duyduğunu yazarken zorlanıyor.', spell: 'harflerini dizerken karıştırıyor.', use: 'cümle içinde kullanırken zorlanıyor.', say: 'söylerken zorlanıyor.' }[k]; return !t ? '' : hears ? 'Duyunca tanıyor, ' + t : t[0].toLocaleUpperCase('tr') + t.slice(1);
   },
   lines() { return Object.keys(D.sen).filter(e => LINES.has(e) && D.sen[e].no && D.sen[e].b < 2).sort((a, b) => D.sen[b].no - D.sen[a].no || D.sen[b].t - D.sen[a].t); },
   whyLine(e) { const x = D.sen[e], k = Object.keys(x.k).sort((a, b) => x.k[b] - x.k[a])[0]; return { missing: 'Bir parçasını unutuyor.', extra: 'Araya başka kelime karıştırıyor.', tr: 'Türkçesini kurarken zorlanıyor.', blank: 'Boşluğa uyan kelimeyi karıştırıyor.', say: 'Söylerken zorlanıyor.' }[k] || 'Kelimelerin sırasını karıştırıyor.'; },
@@ -64,6 +64,10 @@ const Report = {
   home() { const a = HOME.filter(x => D.done[x[0]]).slice(-5); return a.length ? a[Math.round(new Date(Store.day() + 'T12:00') / 864e5) % a.length] : null; },
   /** Günler sonra, ipucu vermeden ilk sorulduğunda hatırladıkları (son 28 gün) → [bildi, soruldu]. near: 1-2 gün sonra · far: en az 3 gün sonra */
   memory() { const s = k => { let a = 0; for (let i = 0; i < 28; i++) a += D.days[Store.day(-i)]?.[k] || 0; return a; }, h = s('hok'), u = s('uok'); return { near: [h, h + s('hno')], far: [u, u + s('uno')] }; },
+  /** Son 28 günün ilk denemeleri, beceri beceri → { d: [doğru, soru], … } */
+  skills() { const r = {}; for (const k of 'dokyc') { r[k] = [0, 0]; for (let i = 0; i < 28; i++) { const x = D.days[Store.day(-i)]?.bec?.[k]; if (x) { r[k][0] += x[0]; r[k][1] += x[0] + x[1]; } } } return r; },
+  /** Derste hiç görmediği cümleler → [yardımsız kurduğu, sorulan] */
+  yeni() { const A = Object.values(D.yeni); return [A.filter(x => x.b).length, A.length]; },
   /** Bu hafta ilk kez karşılaşıp en az bir kez doğru bildiği kelimeler */
   fresh() { const a = Store.day(-((new Date().getDay() + 6) % 7)); return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0 && (D.w[w].firstDay || '') >= a); },
   /** Bitirdiği derslerden, en yeni başta. does: "söyleyebiliyor" demeye kanıt var (kelimelerinin çoğunu resme bakıp kendisi söyledi; anlama derslerinde başka gün hatırladı) · sure: çoğunu başka bir gün de bildi.
@@ -126,6 +130,12 @@ const lastBackup = () => { const n = D.bk ? Store.gapOf(D.bk, Store.day()) : -1;
 const warnCard = () => Store.note === 'dolu' ? '<section class="uyari"><h3>İlerleme kaydedilemiyor</h3><p>Cihazda yer kalmamış olabilir. Yer açın, yoksa bugün yaptıkları silinir.</p></section>'
   : D.warn ? `<section class="uyari"><h3>${D.warn === 'yedek' ? 'Kayıt onarıldı' : 'Kayıt okunamadı'}</h3><p>${D.warn === 'yedek' ? 'Kayıt bozulmuştu. Oyun son sağlam günden sürüyor, o günden sonrası eksik olabilir.' : 'Oyun baştan başladı. Yedek dosyanız varsa Ayarlar bölümünden yükleyebilirsiniz.'}</p><button class="btn ak" data-warn>TAMAM</button></section>`
   : Evde.risk ? `<section class="uyari"><h3>Oyunu ana ekrana ekleyin</h3><p>iPhone ve iPad, Safari’de açılan oyunun ilerlemesini bir hafta girilmezse silebilir. Ana ekrandan açılınca bu olmaz.</p>${HOMESTEPS}<button class="btn ak" data-yedek>YEDEK AL</button></section>` : '';
+/** Beş beceri ayrı ayrı. Az sorulmuş beceride oran yazılmaz */
+function beceriCard() {
+  const S = Report.skills(), [bil, sor] = Report.yeni(), n = Store.debts().length, konus = D.set.speak && Mic.canRecord;
+  const row = (k, t) => { const [a, q] = S[k]; return `<div class="hafiza"><span>${t}</span><b>${k === 'k' && !konus ? 'Kapalı' : q < 5 ? 'Daha az soruldu' : `${q} sorudan ${a} doğru`}</b>${q < 5 || (k === 'k' && !konus) ? '' : `<div class="bar" aria-hidden="true"><i style="width:${a / q * 100}%"></i></div>`}</div>`; };
+  return `<section class="kanit beceri"><h3>Hangi beceride nerede?</h3>${row('d', 'Dinleme')}${row('k', 'Konuşma')}${row('o', 'Okuma')}${row('c', 'Cümle kurma')}${row('y', 'Yazma')}<p class="sub kck">Son dört haftada, yardım almadan verdiği ilk cevaplar. Yazma bu yaşta kısa kelimelerle sınırlıdır.</p>${sor ? `<p><b>Hiç görmediği ${sor} cümleden ${bil} tanesini kendisi kurdu.</b> Ezber değil, öğrendiğini kullanma ölçüsüdür.</p>` : ''}${n && konus ? `<p>Söylemeyi sonraya bıraktığı ${n} söz var. Oyun bunları başka günlerde yeniden sorar, tema sonunda söylemesini bekler.</p>` : ''}</section>`;
+}
 const VIEW = {
   sum() {
     const w = Report.week(), p = Report.week(-1), top = Math.min(5, Math.max(3, ...w.days.map(x => x.l || 0))), G = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'], tip = Report.home(), cur = currentNode(), row = (a, b) => `<div class="satir"><span>${a}</span><b>${b}</b></div>`;
@@ -134,6 +144,7 @@ const VIEW = {
     const bar = (t, [a, n]) => n ? `<div class="hafiza"><span>${t}</span><b>${n} sorudan ${a} doğru</b><div class="bar" aria-hidden="true"><i style="width:${a / n * 100}%"></i></div></div>` : '';
     return `${warnCard()}<h2>${good ? `${good} İngilizce kelimeyi iyi biliyor` : met ? `${met} İngilizce kelimeyle tanıştı` : 'İngilizce öğrenmeye hazır'}</h2><p class="sub">${met ? `${yeni ? `Bu hafta ${yeni} yeni kelime öğrendi. ` : ''}${good ? `Toplam ${met} kelimeyle tanıştı.` : 'Aynı kelimeleri başka günlerde de bilince “iyi biliyor” deriz.'}` : 'İlk dersten sonra ne öğrendiği burada görünür.'}</p>
       ${met ? `<section class="kanit"><h3>Öğrendikleri aklında kalıyor mu?</h3>${asked ? `${bar('1-2 gün sonra', near)}${bar('3 gün ve daha sonra', far)}<p class="sub kck">Oyun, öğrendiği kelimeleri günler sonra ipucu vermeden yeniden sorar. Sayılar son dört haftanın ilk cevaplarıdır.</p>${asked > 7 && pct < .6 ? '<p><b>Çoğunu unutuyor.</b> Bu hafta yeni ders yerine Tekrar sekmesini açmanızı öneririz.</p>' : ''}` : '<p>Henüz belli değil. Oyun, kelimeleri birkaç gün sonra ipucu vermeden yeniden soracak. Sonucu burada göreceksiniz.</p>'}</section>` : ''}
+      ${met ? beceriCard() : ''}
       ${Show.ready() ? `<section class="ev duy"><h3>Kendi kulağınızla duyun</h3>${Report.said() ? `<p><b>Şimdiye kadar ${Report.said()} kelimeyi resme bakıp kendisi söyledi.</b></p>` : ''}<p>Panda beş soru sorar, çocuğunuz İngilizcesini size söyler. Şık ve ipucu yoktur. İki dakika sürer.</p>${last ? `<p><b>${gun ? gun + ' gün önce' : 'Bugün'} ${last.v ? `size ${last.n} sözden ${last.ok} tanesini söyledi.` : `“Ailene göster” oynadı: ${last.n} sözden ${last.ok} tanesi.`}</b></p>` : ''}<button class="btn sun" data-show>ŞİMDİ DENEYİN</button></section>` : ''}
       <h3>${w.n ? `Bu hafta ${w.n} gün çalıştı` : 'Bu hafta henüz çalışmadı'}</h3><p class="sub">${w.l ? `Toplam ${w.l} ders. ` : ''}${p.l ? `Geçen hafta ${p.n} gün, ${p.l} ders yaptı.` : before ? 'Geçen hafta çalışmadı.' : ''}</p>
       <div class="gun" role="img" aria-label="${w.days.map((x, i) => `${G[i]}: ${x.l || 0} ders`).join(', ')}" style="--n:${top}">${w.days.map((x, i) => `<div class="${x.o ? x.o > 0 ? 'gelecek' : '' : 'bugun'}"><span class="kut">${x.l ? '<i></i>'.repeat(Math.min(x.l, 5)) + (x.l > 5 ? `<b>${x.l}</b>` : '') : '<i class="bos"></i>'}</span><small>${x.o ? G[i] : 'Bugün'}</small></div>`).join('')}</div><p class="sub kck">Her kutu bir ders, tekrar ya da hikâye.</p>
@@ -161,7 +172,7 @@ const VIEW = {
   },
 };
 addEventListener('click', e => { const b = e.target.closest('[data-mik]'); if (b) tryMic(b); });
-const SURUM = 'v24'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
+const SURUM = 'v25'; // sw.js içindeki V ile aynı olmalı (cihaz.cjs denetler)
 /** Veli mikrofonu dener; sorun olursa alttaki küçük satır nedenini gösterir (cihazdan dışarı çıkmaz) */
 async function tryMic(b) {
   const p = b.nextElementSibling, say = (t, i = '') => { if (p.isConnected) p.innerHTML = esc(t) + (i ? `<br><small>${esc(i)}</small>` : ''); }; if (b.disabled) return; b.disabled = true; Sound.boot(); Sound.stop(); Mic.info = null; const T0 = Mic.last;

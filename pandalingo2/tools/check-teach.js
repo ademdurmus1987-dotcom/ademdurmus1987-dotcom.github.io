@@ -1,7 +1,7 @@
 /** js/teach.js, sohbetlerin seçenekleri ve sesleri birbirini tutuyor mu?  node tools/check-teach.js  (--liste: kabul edilen sıraları yazar) */
 const fs = require('fs'), vm = require('vm'), R = __dirname + '/../', D = R + 'js/', c = vm.createContext({});
-vm.runInContext(['data.js', 'parts.js', 'teach.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC,allClips,clipKey}', c);
-const { UNITS, WORDS, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC, allClips, clipKey } = c.X, liste = process.argv.includes('--liste');
+vm.runInContext(['data.js', 'parts.js', 'teach.js', 'yeni.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC,YENI,allClips,clipKey}', c);
+const { YENI, UNITS, WORDS, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC, allClips, clipKey } = c.X, liste = process.argv.includes('--liste');
 let bad = 0; const no = (...a) => { bad++; console.log('SORUN', ...a); }, bag = s => Orders.low(s).split(' ').sort().join(' ');
 const S = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)), clips = new Set(Object.values(JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8')).pack || JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8'))).flatMap(p => Object.keys(p)));
 
@@ -11,7 +11,7 @@ for (const [w, x] of Object.entries(ALSO)) { if (!WORDS[w]) no('ALSO bilinmeyen 
 FEEL.forEach(w => { if (!WORDS[w]) no('FEEL', w); if (FEEL.filter(x => x !== w && !(ALSO[w] || new Set()).has(x)).length < 3) no('duyguya üç çeldirici kalmıyor:', w); });
 
 // 2. Kelime sırası: ALT'taki her cümle gerçekten var ve yalnızca kendi sözcüklerini kullanıyor. Orada yazmayan hiçbir yer değişikliği kabul edilmiyor
-const tr = new Map(S.map(s => [Orders.low(s[1]), s])), en = new Map(S.map(s => [partKey(s[0]), s])), bos = /^(ben|benim|onun|bizim|bir)$/;
+const tr = new Map(S.map(s => [Orders.low(s[1]), s])), en = new Map([...S, ...YENI.map(y => [y.en, y.tr])].map(s => [partKey(s[0]), s])), bos = /^(ben|benim|onun|bizim|bir)$/;
 for (const [k, L] of Object.entries(ALT.tr)) { if (!tr.has(k)) { no('ALT.tr kullanılmayan cümle:', k); continue; } L.forEach(x => { const left = k.split(' '); Orders.low(x).split(' ').forEach(w => { const i = left.indexOf(w); i < 0 ? no('ALT.tr fazladan söz:', k, '→', w) : left.splice(i, 1); }); }); }
 for (const [k, L] of Object.entries(ALT.en)) { const s = en.get(k); if (!s) { no('ALT.en kullanılmayan cümle:', k); continue; } L.forEach(x => bag(x) === bag(s[0]) || no('ALT.en sözcükleri farklı (I ile i ayrı sayılır):', s[0], '→', x)); }
 /** x, normal cümlenin kendisi mi? En çok "ben, benim, onun, bizim, bir" düşmüş olabilir; hiçbir söz yer değiştiremez */

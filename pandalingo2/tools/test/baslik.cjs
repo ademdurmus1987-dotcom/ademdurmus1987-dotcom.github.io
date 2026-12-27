@@ -5,9 +5,9 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); let bad = 0, n = 0;
   await Promise.all([[320, 568], [360, 640], [390, 780], [820, 1180]].map(async ([w, h]) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('HATA', e.message); });
-    await p.goto('http://localhost:8765/pandalingo2/?deneme=9y'); await p.waitForTimeout(500);
+    await p.goto((process.env.URL || 'http://localhost:8765/pandalingo2/') + '?deneme=9y'); await p.waitForTimeout(500);
     const r = await p.evaluate(async () => {
-      Sound.say = async () => {}; Store.d.tips = Object.fromEntries('hi help pick hear build buildtr dictate pairs speak recall spell first yesno chat blank name pop move intro meet got'.split(' ').map(x => [x, 9])); const out = []; let n = 0;
+      Sound.say = async () => {}; Store.d.tips = Object.fromEntries('hi help pick hear build buildtr dictate pairs speak recall spell first yesno chat blank name pop move intro meet got oku yeni sen cevap ad yas dikte'.split(' ').map(x => [x, 9])); const out = []; let n = 0;
       for (const id of ['u1l11', 'u1l12', 'u4l9', 'u5l11', 'u2l1']) {
         const u = UNITS.find(u => u.lessons.some(l => l.id === id)), l = u.lessons.find(l => l.id === id);
         for (const s of Make.lesson(l, u, false)) {

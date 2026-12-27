@@ -42,10 +42,18 @@ const Sound = (() => {
     }
     return out;
   }
+  /** Bütün kaydı olmayan cümleyi Panda parçalarından okur: baştaki ve sondaki sessizlik atılır, parçalar kısa bir solukla uç uca eklenir */
+  const joins = new Map();
+  async function joined(text) {
+    const S = joinOf(text); if (!S.length) return null; if (joins.has(text)) return joins.get(text); const B = []; for (const t of S) { const b = await buffer(clipKey('panda', 'en', t, 0)); if (!b) return null; B.push(b); }
+    const r = B[0].sampleRate, cut = B.map(b => { const x = b.getChannelData(0), n = Math.round(r * .01); let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); const loud = k => { let e = 0; for (let i = k; i < k + n && i < x.length; i++) e = Math.max(e, Math.abs(x[i])); return e > top * .035; }; let i = 0, j = x.length - n; while (i < j && !loud(i)) i += n; while (j > i && !loud(j)) j -= n; return x.slice(Math.max(0, i - 2 * n), Math.min(x.length, j + 5 * n)); });
+    const gap = Math.round(r * .045), out = ctx.createBuffer(1, cut.reduce((a, c) => a + c.length + gap, 0), r), y = out.getChannelData(0), f = Math.round(r * .008); let at = 0; for (const c of cut) { for (let i = 0; i < f && i < c.length; i++) { c[i] *= i / f; c[c.length - 1 - i] *= i / f; } y.set(c, at); at += c.length + gap; }
+    joins.set(text, out); if (joins.size > 30) joins.delete(joins.keys().next().value); return out;
+  }
   /** Karakter konuşur. rig verilirse dudakları oynar: yalnızca ekrandaki karakterin kendi sesiyse. Panda'nın ağzından tilki sesi çıkmaz. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
     stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
-    let buf = null, lost = false, kim = who; const get = async w => await buffer(clipKey(w, lang, text, slow)) || (slow && (b => b && stretch(b))(await buffer(clipKey(w, lang, text, 0)))); try { buf = await get(who) || (who !== 'panda' && await get(kim = 'panda')); } catch (_) { lost = true; }
+    let buf = null, lost = false, kim = who; const get = async w => await buffer(clipKey(w, lang, text, slow)) || (slow && (b => b && stretch(b))(await buffer(clipKey(w, lang, text, 0)))); try { buf = await get(who) || (who !== 'panda' && await get(kim = 'panda')); if (!buf && lang === 'en' && (buf = await joined(text))) { kim = 'panda'; if (slow) buf = stretch(buf, 1.3); } } catch (_) { lost = true; }
     if (voice !== v) return; if (rig && rig.kind !== kim) rig = null;
     if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
     if (!buf) { // kayıt yoksa cihazın sesi; Türkçe yönergeyi robot sesle okumaktansa susar, yazısı zaten ekranda
@@ -110,13 +118,23 @@ const Ears = {
     const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => this.KARISIR[o]?.includes(x)) && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
     return [...(this.ALIAS[p] || [p]), ...(one.length > 3 ? this.yarim(p) : []), ...(one.length > 1 ? new Set(one) : []), ...[...new Set([...this.slot(p), ...this.mates(p), ...one.flatMap(w => this.RIVAL[w] || this.RIVAL[w.replace(/s$/, '')] || [])])].filter(w => !far.includes(w) && !one.includes(w)), ...far, '[unk]'];
   },
-  run(pcm, grammar) { // tek geçiş
-    return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
+  run(pcm, grammar, raw) { // tek geçiş. raw: tanınmayan sesin yeri de ([unk]) geri verilir
+    return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, raw ? '[unk]' : ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
       r.on('result', got); r.on('partialresult', got); r.acceptWaveformFloat(pcm, 16000); r.retrieveFinalResult(); });
   },
+  /** Birden çok doğru cevabı olan soru: hepsi aynı anda dinlenir. ad: “My name is …” kalıbı sınanır, isim serbesttir ve hiçbir yere yazılmaz. → { ok, heard, which, half } half: ismi söylemedi */
+  async checkAny(base, { any, ad }, dead) {
+    const G = [...new Set((ad ? ['My name is'] : any).flatMap(a => this.grammar(a)))], heard = []; let half = false; const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1;
+    for (const r of [ton, ...R.filter(x => x !== ton)]) { if (dead()) break; const h = await this.run(this.tune(base, r), G, ad); if (!h) continue;
+      if (ad) { const T = h.split(' '), at = T.indexOf('name'); if (at > 0 && T[at - 1] === 'my' && T[at + 1] === 'is') { if (T.length > at + 2) { Store.d.ton = r; return { heard: ['my name is'], ok: true, which: any[0] }; } half = true; } heard.push(h.replace(/\[unk\]/g, ' ').trim()); continue; }
+      heard.push(h); const a = any.find(a => soundWords(a).join(' ') === soundWords(h).join(' ')) || any.find(a => isMatch([h], a)); if (a) { Store.d.ton = r; return { heard: [a, ...heard], ok: true, which: a }; } }
+    return { heard: heard.filter(Boolean), half };
+  },
+  /** Sesi verilen perdeye çeker ve yükseltir (ince çocuk sesi birkaç perdede denenir) */
+  tune(base, r) { let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); } return x; },
   /** dead: çocuk konuşmayı sürdürdüyse yarım sözün sınaması bırakılır */
   async check(pcm, rate, text, dead = () => false) {
-    const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0);
+    const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0); if (text.any) return this.checkAny(base, text, dead);
     let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [], hedef = text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text, soz = this.plain(text), boy = soz.split(' ').length; let iyi = 0;
     const yarim = this.yarim(soz), baska = x => boy > 1 && x !== soz && (yarim.includes(x) || this.lines.some(l => l.length === boy && l.join(' ') === x)); // aynı boyda başka bir ders sözü (“she has got brown eyes”) ya da cümlenin yarım hâli de duyulduysa, doğrusu iki kez duyulmalı
     const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1; // en son tutan perde önce denenir; hepsi yine denendiği için sonuç değişmez
@@ -140,7 +158,8 @@ const Mic = {
     if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
     // Çocuk susar susmaz söz arkada sınanır. Tutarsa hemen biter; tutmazsa dinleme sürer, çocuk devam ederse yarım sınama bırakılır.
     let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
-    const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: text.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
+    const long = text.any ? text.any.reduce((a, b) => b.length > a.length ? b : a) + (text.ad ? ' x x' : '') : text; // text: cümle ya da { any: doğru cevaplar }
+    const c = await this.capture(onLevel, 3200 + long.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: long.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
     if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
     this.last = c; onStage('think'); const early = !!job; let r = await (job || test(c.pcm, c.rate)).p;
     if (early && c.ek && !r.ok) r = await test(c.pcm, c.rate).p; // sınama başladıktan sonra çok kısa bir ses daha geldiyse sözün tamamı yeniden dinlenir

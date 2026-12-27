@@ -81,7 +81,7 @@ const runs = Number(process.env.N || 10);
               testTime = +new Date(2027, 0, 4 + day, 10, (n % daily) * 10);
               const steps = Make.lesson(l, u, false);
               max = Math.max(max, steps.length); length += steps.length; count++;
-              if (!isPattern(l)) { sozlu++; new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1); }
+              if (!isPattern(l)) { sozlu++; new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.oku ? 'oku' : s.dikte ? 'dikte' : s.yeni ? 'yeni' : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1); }
               for (const w of l.words) {
                 if (!taught.has(w)) taught.set(w, day);
                 if (!isPattern(l) && !steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w); // kalıp dersinde kelimeler eskidir
@@ -115,7 +115,7 @@ const runs = Number(process.env.N || 10);
         }
         Math.random = oldRandom; if (older) Make.older = older;
         return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), span: Math.round(span), thin, round: +(round / sozlu).toFixed(2),
-          yesno: +(kinds.yesno / sozlu).toFixed(2), name: +((kinds.name || 0) / sozlu).toFixed(2), pop: +((kinds.pop || 0) / sozlu).toFixed(2), first: +(kinds.first / sozlu).toFixed(2), audio: +(kinds.audio / sozlu).toFixed(2) };
+          yesno: +(kinds.yesno / sozlu).toFixed(2), name: +((kinds.name || 0) / sozlu).toFixed(2), pop: +((kinds.pop || 0) / sozlu).toFixed(2), first: +(kinds.first / sozlu).toFixed(2), audio: +(kinds.audio / sozlu).toFixed(2), yaz: +((kinds.dikte || 0) / sozlu).toFixed(2), oku: +((kinds.oku || 0) / sozlu).toFixed(2), yeni: +((kinds.yeni || 0) / sozlu).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 240);
@@ -128,8 +128,9 @@ const runs = Number(process.env.N || 10);
       // Canlı v19 aynı ölçümle (doğru %100 / %80): günde 1 ders far 187/143, span 165/115; günde 3 ders far 139/89, span 53/68.
       assert.ok(stats.far >= (daily === 1 ? 170 : 135) && stats.span >= (daily === 1 ? 150 : 75) && stats.week >= (daily === 1 ? 100 : 5), 'uzun aralıklı tekrar azaldı');
       assert.equal(stats.thin, 0, 'eski söz yeni sözün yerini aldı');
+      // v25: ilk harf sorusunun bir bölümü yerini duyduğunu yazmaya bıraktı; ikisi birlikte sayılır. Sessiz okuma ve hiç görmediği cümle de derslerin çoğunda gelir.
       // Hatırlama soruları öteki oyunları dersten kovmasın (v16'da sesli eşleştirme derslerin %69'undaydı).
-      assert.ok(stats.yesno >= .35 && stats.first >= .35 && stats.audio >= .2 && stats.name >= .3 && stats.pop >= .8 && stats.round >= .8, 'soru çeşitliliği azaldı');
+      assert.ok(stats.yesno >= .35 && stats.first + stats.yaz >= .35 && stats.oku >= .6 && stats.yeni >= .8 && stats.audio >= .2 && stats.name >= .3 && stats.pop >= .8 && stats.round >= .8, 'soru çeşitliliği azaldı');
     }
     for (const [width, height] of [[320,568],[844,390],[820,1180],[1180,820]]) {
       await p.setViewportSize({ width, height });

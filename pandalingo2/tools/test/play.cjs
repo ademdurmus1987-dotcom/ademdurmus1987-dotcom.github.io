@@ -6,7 +6,7 @@ const D0=0;const c=await b.newContext({viewport:vp,deviceScaleFactor:1,hasTouch:
 await p.addInitScript(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=class{constructor(){throw Error('GİZLİLİK: tarayıcının ses tanıması açıldı')}};
  if(!localStorage.pandalingo2)localStorage.pandalingo2=JSON.stringify({v:1,set:{sfx:true,haptic:true,speak:true,theme:'auto',unlock:true},tips:{hi:1,...Object.fromEntries('intro pick hear build dictate pairs speak spell first yesno chat blank'.split(' ').map(k=>[k,2]))}})});
 await p.goto('http://localhost:8765/pandalingo2/');await p.waitForTimeout(700);
-await p.evaluate(id=>{Sound.boot();Mic.warm=()=>{};Mic.hear=async(t,{onStage})=>{onStage('listen');await wait(300);const h=[window.__say||''];return{heard:h,ok:isMatch(h,t)}};const n=ALL.find(x=>x.id===id);window.__L=null;const O=Lesson.prototype.next;Lesson.prototype.next=function(){window.__L=this;return O.call(this)};openNode(n,document.body)},lid).catch(e=>errs.push(e.message));
+await p.evaluate(id=>{Sound.boot();Mic.warm=()=>{};Mic.hear=async(t,{onStage})=>{onStage('listen');await wait(300);if(typeof t!=='string')return{heard:[t.any[0]],ok:true,which:t.any[0]};const h=[window.__say||''];return{heard:h,ok:isMatch(h,t)}};const n=ALL.find(x=>x.id===id);window.__L=null;const O=Lesson.prototype.next;Lesson.prototype.next=function(){window.__L=this;return O.call(this)};openNode(n,document.body)},lid).catch(e=>errs.push(e.message));
 D: await p.evaluate(()=>{const n=0});await p.waitForTimeout(500);const seen={};let yardim=0,yar=false;let w=+wrongs,n=0;const shot=async k=>{if(!seen[k]){seen[k]=1;await p.screenshot({path:`${process.env.OUT||'.'}/${outp}-${k}.png`})}};
 if(await p.$('.sheet .btn')){await shot('sheet');await p.click('.sheet .btn')}
 let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p.evaluate(()=>__L&&{i:__L.i,dead:__L.dead,type:__L.s&&__L.s.type,s:__L.s,go:!__L.go.disabled&&!__L.go.hidden,ok:!!__L.onGo,locked:__L.locked,step:!!document.querySelector('.step:not(.leaving)')});if(!st)continue;if(st.dead)break;if(!st.step||st.i===last)continue;await p.waitForTimeout(480);if((await p.evaluate(()=>__L.i))!==st.i)continue;last=st.i;n++;const s=st.s,t=s.type,bad=w>0&&!yar&&!['intro','speak','pairs'].includes(t);
@@ -24,7 +24,7 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  else if(t==='spell'){const T=[...s.w];if(bad)T.reverse();const dolu=await p.locator(q+'.slot.full').count();for(const ch of T.slice(dolu)){await p.click(q+`.key:not(.used):text-is("${ch}")`);await p.waitForTimeout(60)}}
  else if(t==='first'){const L=await p.$$eval(q+'.key',e=>e.map(x=>x.textContent));await p.click(q+`.key >> nth=${bad?L.findIndex(x=>x!==s.w[0]):L.indexOf(s.w[0])}`)}
  else if(t==='yesno')await p.click(q+(s.yes!==bad?'.yes':'.no'));
- else if(t==='chat')await p.click(q+`.opt:has-text("${s.d[bad?4:2]}")`);
+ else if(t==='chat')await p.click(q+`.opt:has-text("${s.sen&&bad?s.d.at(-1):s.d[bad?4:2]}")`);
  else if(t==='name')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
  else if(t==='blank')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
  await p.waitForTimeout(150);if(!['pairs','speak','pop'].includes(t))await p.click('.go');await p.waitForFunction(()=>__L.locked,{timeout:6000}).catch(()=>errs.push('kilitlenmedi '+t+' '+JSON.stringify(s)));await p.waitForTimeout(620);

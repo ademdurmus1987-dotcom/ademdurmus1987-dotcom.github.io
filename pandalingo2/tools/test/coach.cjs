@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const [, , W = '392', H = '760', th 
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: +W, height: +H }, colorScheme: th }); p.setDefaultTimeout(5000);
   const errs = [], T = n => p.waitForTimeout(n); p.on('pageerror', e => errs.push(e.stack.slice(0, 250)));
-  await p.addInitScript(() => { const t = { hi: 1, help: 9 }; 'intro meet pick hear build dictate pairs speak spell first yesno chat blank'.split(' ').forEach(k => t[k] = 2); const w = {}; ['pencil case', 'glue', 'scissors'].forEach(k => w[k] = { b: 1, ok: 1, no: 0, t: 1 }); localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: t, w }); });
+  await p.addInitScript(() => { const t = { hi: 1, help: 9 }; 'intro meet pick hear build dictate pairs speak spell first yesno chat blank oku yeni sen dikte'.split(' ').forEach(k => t[k] = 2); const w = {}; ['pencil case', 'glue', 'scissors'].forEach(k => w[k] = { b: 1, ok: 1, no: 0, t: 1 }); localStorage.pandalingo2 = JSON.stringify({ v: 1, tips: t, w }); });
   await p.goto('http://localhost:8765/pandalingo2/'); await T(500);
   await p.evaluate(() => {
     Sound.boot(); window.said = []; const o = Sound.say; Sound.say = (w, l, t, x) => { said.push(l + ':' + t); return o(w, l, t, x); };
@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const [, , W = '392', H = '760', th 
       blank: () => Make.blank(F('the book is red')[0], F('the book is red')[1].words), first: () => ({ type: 'first', w: 'cat' }), spell: () => ({ type: 'spell', w: 'cat' }), spelllong: () => ({ type: 'spell', w: 'Wednesday' }),
       build: () => B('the pencil case', 'en', ['glue', 'scissors'], { whole: false, extra: 1 }), buildtr: () => B('the pencil case', 'tr', ['glue', 'scissors'], { whole: false, extra: 1 }), parts: () => B('i have twenty', 'en', ['glue'], { whole: true, extra: 0 }),
       dictate: () => ({ ...B('the pencil case', 'en', [], { whole: false, extra: 0 }), type: 'dictate' }), yesno: () => ({ type: 'yesno', w: 'cat', show: 'dog', yes: false }), chat: () => ({ type: 'chat', d: UNITS[0].lessons[0].dialogs[0], who: UNITS[0].host }),
-      chatresim: () => { const u = UNITS[5]; return Make.talk(u.lessons.flatMap(l => l.dialogs).find(d => d.img), u); }, kalip: () => Make.build(F('are there any bananas')[0], 'en', F('are there any bananas')[1].words, { from: F('are there any bananas')[1].sentences }) };
+      chatresim: () => { const u = UNITS[5]; return Make.talk(u.lessons.flatMap(l => l.dialogs).find(d => d.img), u); }, yeni: () => Make.yeni(YENI.find(y => y.en === 'She is in the library.')), oku: () => ({ ...Make.oku('cat'), opts: ['dog', 'cat', 'bird', 'fish'] }), sen: () => Make.sen(OWN.find(o => /feel/.test(o.q))), dikte: () => ({ type: 'spell', w: 'cat', dikte: true }), kalip: () => Make.build(F('are there any bananas')[0], 'en', F('are there any bananas')[1].words, { from: F('are there any bananas')[1].sentences }) };
   });
   const q = '.step:not(.leaving) ', only = process.env.TUR && process.env.TUR.split(',');
   for (const k of await p.evaluate(() => Object.keys(STEPS))) {
@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const [, , W = '392', H = '760', th 
       const free = { pick: '.card', blank: '.opt', first: '.key', yesno: '.opt', chat: '.opt' }[s.type];
       if (free) {
         if (glow) await p.click(q + '.glow');
-        else { const i = await p.evaluate(([sel, s]) => { const E = [...document.querySelectorAll(sel)]; return E.findIndex((e, i) => { if (e.classList.contains('gone')) return false; const t = e.textContent; return s.type === 'pick' ? s.opts[i] !== s.w : s.type === 'yesno' ? /EVET/.test(t) !== s.yes : s.type === 'chat' ? !t.startsWith(s.d[2]) : t !== (s.type === 'first' ? s.w[0] : s.w); }); }, [q + free, s]); await p.click(i < 0 ? q + '.glow' : q + free + ` >> nth=${i}`); }
+        else { const i = await p.evaluate(([sel, s]) => { const E = [...document.querySelectorAll(sel)]; return E.findIndex((e, i) => { if (e.classList.contains('gone')) return false; const t = e.textContent; return s.type === 'pick' ? s.opts[i] !== s.w : s.type === 'yesno' ? /EVET/.test(t) !== s.yes : s.sen ? !s.sen.some(x => t.startsWith(x)) : s.type === 'chat' ? !t.startsWith(s.d[2]) : t !== (s.type === 'first' ? s.w[0] : s.w); }); }, [q + free, s]); await p.click(i < 0 ? (s.sen ? q + free + ':not(.gone)' : q + '.glow') : q + free + ` >> nth=${i}`); }
       } else if (glow || (s.type === 'spell' && await p.$(q + '.glow'))) { while (await p.$(q + '.glow')) { await p.click(q + '.glow'); await T(300); } }
       else if (s.type === 'spell') { const m = await p.evaluate(() => [document.querySelectorAll('.step:not(.leaving) .slot:not(.full)').length]); for (let g = 0; g < m[0]; g++) { const c = await p.locator(q + '.key:not(.used)').count(); if (!c) break; await p.locator(q + '.key:not(.used)').nth(c - 1).click(); await T(300); } }
       else {
