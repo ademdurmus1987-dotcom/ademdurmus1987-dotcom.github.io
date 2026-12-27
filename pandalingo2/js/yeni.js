@@ -13,8 +13,8 @@ u1l7|d:Tue|Today is Tuesday.|Bugün salı.|Today is~Bugün|Tuesday~salı
 u1l7|d:Wed|Today is Wednesday.|Bugün çarşamba.|Today is~Bugün|Wednesday~çarşamba
 u1l8|d:Sat|Today is Saturday.|Bugün cumartesi.|Today is~Bugün|Saturday~cumartesi
 u1l8|d:Sun|Today is Sunday.|Bugün pazar.|Today is~Bugün|Sunday~pazar
-u1l11|@school-0|He is a teacher.|O bir öğretmen.|He is~O|a teacher~bir öğretmen
-u1l11|@school-1|She is a student.|O bir öğrenci.|She is~O|a student~bir öğrenci
+u1l11||He is a teacher.|O bir öğretmen.|He is~O|a teacher~bir öğretmen
+u1l11||She is a student.|O bir öğrenci.|She is~O|a student~bir öğrenci
 u1l12||I am fine, Panda.|İyiyim, Panda.|I am fine~İyiyim|Panda~Panda
 u2l2|schoolkit4|I have a pencil.|Benim bir kurşun kalemim var.|I have~Benim … var|a pencil~bir kurşun kalemim
 u2l3||The book is blue.|Kitap mavi.|The book~Kitap|is blue~mavi

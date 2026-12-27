@@ -6,7 +6,7 @@ const n404=[];p.on('response',r=>{if(r.status()>=400)n404.push(r.url())});
 await p.addInitScript(()=>{const t={hi:1};'intro pick hear build dictate pairs speak spell first yesno chat blank'.split(' ').forEach(k=>t[k]=2);localStorage.pandalingo2=JSON.stringify({v:1,set:{unlock:true},tips:t})});
 await p.goto(URL_);await p.waitForTimeout(700);
 const r=await p.evaluate(async()=>{const bad=[],say={};const ok=(k,c,m)=>{say[k]=(say[k]||0)+1;if(!c)bad.push(k+': '+m)};
- const N='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '),S=UNITS.flatMap(u=>u.lessons.flatMap(l=>l.sentences)),W=Object.values(WORDS);
+ const N='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '),S=[...UNITS.flatMap(u=>u.lessons.flatMap(l=>l.sentences)),...(typeof YENI==='undefined'?[]:YENI.map(y=>[y.en,y.tr,y.img]))],W=Object.values(WORDS);
  const pix={};const px=async code=>{if(pix[code])return pix[code];const single=code[0]==='@',m=single?null:code.match(/^([a-z]+)(\d+)$/),im=new Image();im.src='art/'+(single?code.slice(1):m[1])+'.webp?'+ART;await im.decode();const s=single?im.width:im.width/4,h=single?im.height:s,i=m?+m[2]:0,c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,(i%4)*s*(m?1:0),(i>>2)*s*(m?1:0),s,h,0,0,96,96);return pix[code]=g.getImageData(0,0,96,96).data};
  // 1) her resim gerçekten var ve boş değil
  const K=UNITS.flatMap(u=>u.lessons.flatMap(l=>l.dialogs)).filter(d=>d.img),codes=new Set([...W.map(w=>w.img),...S.map(s=>s[2]).filter(Boolean),...K.map(d=>d.img)].flatMap(c=>/^[xz]:/.test(c)?[c.split(':')[2]]:/^i:/.test(c)?c.split(':').slice(1,3):/^[cndh]:/.test(c)?[]:[c])); // i:oda:kişi[:kaç tane] → resimler üst üste
@@ -17,11 +17,14 @@ const r=await p.evaluate(async()=>{const bad=[],say={};const ok=(k,c,m)=>{say[k]
  // 3) renk: resmin renkli alanında o renk baskın olmalı
  const HUE={red:[[345,361],[0,12]],orange:[[13,38]],yellow:[[39,62]],green:[[70,165]],blue:[[185,250]],purple:[[251,300]],pink:[[301,352]],brown:[[8,38]]};
  const pay=async(code,col,box=[0,0,1,1])=>{const d=await px(code);let a=0,k=0;for(let y=box[1]*96|0;y<box[3]*96;y++)for(let x=box[0]*96|0;x<box[2]*96;x++){const i=(y*96+x)*4;if(d[i+3]<128)continue;const [R,G,B]=[d[i],d[i+1],d[i+2]],M=Math.max(R,G,B),m=Math.min(R,G,B),D=M-m;if(M<40||D/M<.25)continue;let h=M===R?((G-B)/D)%6:M===G?(B-R)/D+2:(R-G)/D+4;h=(h*60+360)%360;a++;if(HUE[col].some(([p,q])=>h>=p&&h<q))k++}return a?k/a:0};
- const renk=[];for(const [en,,img] of S){const m=en.match(/^(?:The|My) (.+) (?:is|are) (red|orange|yellow|green|blue|purple|pink|brown)\.$/);if(!m)continue;const v=await pay(img,m[2]);renk.push(m[1]+' '+m[2]+' '+Math.round(v*100));ok('renk',v>=.45,en+' resimde %'+Math.round(v*100))}
+ const renk=[];for(const [en,,img] of S){const m=en.match(/^(?:The|My) (.+) (?:is|are) (red|orange|yellow|green|blue|purple|pink|brown)\.$/);if(!m||!img)continue;const v=await pay(img,m[2]);renk.push(m[1]+' '+m[2]+' '+Math.round(v*100));ok('renk',v>=.45,en+' resimde %'+Math.round(v*100))}
  {const s=S.find(x=>/yellow beak/.test(x[0])),v=await pay(s[2],'yellow',[.66,.1,.96,.38]);renk.push('beak yellow '+Math.round(v*100));ok('renk',v>=.8,'yellow beak: gagada sarı %'+Math.round(v*100))}
  // 4) yer sözü kendi cümlesiyle aynı resmi göstermeli: "on the bed"
  for(const w of W.filter(w=>/^(in|on) the /.test(w.en))){const s=S.find(x=>x[0].includes(w.en));if(s)ok('yer',s[2]===w.img||w.en==='in the tree'&&/^i:touch10:/.test(s[2]),w.en+' '+w.img+' ≠ '+s[2])}
  for(const c of [S.find(x=>x[0]==="It's raining. Where is my umbrella?")[2],WORDS["It's raining"].img])ok('şemsiye',c!=='family14','şemsiyesini arayan çocuk şemsiye tutuyor');
+ // 4b) “He” ve “She” cümlesinde görünen kişi doğru cinsiyette (yer resmi ve resimsiz cümle serbest)
+ {const K=t=>new Set(t.split(',').map(w=>WORDS[w]?.img).filter(Boolean)),E=K('boy,father,dad,brother,son,grandfather,handsome'),D=K('girl,mother,mum,sister,daughter,grandmother,beautiful'),_=[E.add('@school-1'),D.add('@school-0')],yer=new Set(W.filter(w=>/^(in|on) the /.test(w.en)||/room|library|canteen|school|playground|kitchen|garden/.test(w.en)).map(w=>w.img)),kisi=c=>/^i:/.test(c)?c.split(':')[2]:c;
+  for(const [en,,img] of S){const m=en.match(/^(He|She|Is he|Is she)\b/i);if(!m||!img||yer.has(img))continue;const o=/she/i.test(m[1])?D:E,x=/she/i.test(m[1])?E:D;ok('kişi',!x.has(kisi(img)),en+' → '+img);}}
  // 5) iki sözcük aynı resmi paylaşmasın
  const by={};W.forEach(w=>(by[w.img]||=[]).push(w.en));for(const [k,v] of Object.entries(by))ok('tek anlam',v.length===1,k+' → '+v);
  // 6) aynı anda doğru görünen iki şık yan yana gelmesin
