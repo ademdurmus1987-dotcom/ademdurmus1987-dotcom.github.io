@@ -44,7 +44,10 @@ for (const m of W) {
       for (const f of ['hint', 'because', 'success', 'demo', 'aid', 'why', 'pic', 'truth', 'story', 'prompt']) { const t = String(x[f] ?? ''); if (/undefined|NaN|\[object|null/.test(t)) not(...w, f, 'bozuk metin'); }
       if (/(^|\s)(\d+) \2 (say|ayır|ilerle)/.test(T)) not(...w, 'üleştirme sayısı rakamla', T.match(/\d+ \d+ \S+/)[0]);
       if (/satın|reklam|abone|enerji|can hakk|premium/i.test(T)) not(...w, 'satış ya da baskı dili');
-      if (x.kind === 'build') { if (x.ask.filter(y => y === null).length !== x.solution.length || !x.solution.every(y => x.tiles.includes(y))) not(...w, 'kartlar', J(x.tiles)); }
+      if (x.kind === 'build' || x.kind === 'trail') { // kartlarla gerçekten kurulabiliyor mu? (6 + 6 için iki tane 6 gerekir)
+        const kalan = [...x.tiles]; for (const y of x.solution) { const i = kalan.indexOf(y); if (i < 0) { not(...w, 'kartlarla kurulamıyor', J(x.solution), J(x.tiles)); break; } kalan.splice(i, 1); }
+        if (x.ask && x.ask.filter(y => y === null).length !== x.solution.length) not(...w, 'boş yer sayısı'); if (x.assessed !== false && !kalan.length && x.kind === 'build') not(...w, 'fazladan kart yok');
+      }
       if (x.kind === 'line') { const i = (x.solution - x.from) / x.step; if (!Number.isInteger(i) || i < 0 || i > x.count) not(...w, 'cevap doğrunun dışında'); (tur[x.id] ??= []).push(i / x.count); }
       if (x.kind === 'type' && !(x.solution >= 0 && x.solution <= 100)) not(...w, '100 sınırı', x.solution);
       for (const [t, sol, sag] of T.matchAll(/(?<![\d+−×÷] ?)(\d+(?: [+−×÷] \d+)+) = (\d+)(?! [+−×÷])/g)) { const g = eval(sol.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/')); if (g !== +sag) not(...w, 'yanlış işlem', t); if (Math.max(...t.match(/\d+/g)) > 100) not(...w, '100 aşıldı', t); }

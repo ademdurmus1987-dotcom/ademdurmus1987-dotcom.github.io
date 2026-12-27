@@ -162,9 +162,11 @@ window.MathQuick = (() => {
     const l = []; for (const x of [...wrong, ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans - 2]) if (x !== ans && x >= 0 && x <= max && !l.includes(x) && l.length < 3) l.push(x);
     return l;
   }
+  /** Cevap kartlarla kurulabilsin: 6 + 6 için iki tane 6 gerekir */
+  function enough(tiles, need) { const all = [...tiles], left = [...tiles]; for (const x of need) { const i = left.indexOf(x); if (i < 0) all.push(x); else left.splice(i, 1); } return all; }
   const kinds = {
     pick(r, o) { const w = r.mix([...new Set(o.wrong)].filter(x => x !== o.solution)).slice(0, 3), i = r.slot(4); w.splice(i, 0, o.solution); return make('pick', { ...o, choices: w }); },
-    type: (r, o) => make('type', o), build: (r, o) => make('build', { ...o, tiles: r.mix(o.tiles) }), line: (r, o) => make('line', o), trail: (r, o) => make('trail', { ...o, tiles: r.mix(o.tiles) })
+    type: (r, o) => make('type', o), build: (r, o) => make('build', { ...o, tiles: r.mix(enough(o.tiles, o.solution)) }), line: (r, o) => make('line', o), trail: (r, o) => make('trail', { ...o, tiles: r.mix(o.tiles) })
   };
   // 8’den, 30’dan: Türkçe ek sayının okunuşuna uyar
   const EK = { 0: 'dan', 1: 'den', 2: 'den', 3: 'ten', 4: 'ten', 5: 'ten', 6: 'dan', 7: 'den', 8: 'den', 9: 'dan', 10: 'dan', 20: 'den', 30: 'dan', 40: 'tan', 50: 'den', 60: 'tan', 70: 'ten', 80: 'den', 90: 'dan', 100: 'den' };

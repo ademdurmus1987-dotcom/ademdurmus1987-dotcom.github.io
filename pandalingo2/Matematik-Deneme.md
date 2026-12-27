@@ -27,6 +27,7 @@
 node tools/test/matematik.cjs            # içerik, sınırlar, geçme oranı (tarayıcısız)
 node tools/test/matematik-dokun.cjs 0    # 25 ders, internetsiz, yalnızca dokunarak (0 = tur; "0 1/4" = parça)
 YANLIS=1 node tools/test/matematik-dokun.cjs 1   # üç soruyu yanlış yapan çocuk
+node tools/test/matematik-tara.cjs 4-17   # her turun her sorusu dokunarak cevaplanabiliyor mu
 node tools/test/matematik-akis.cjs       # geçme, yarıda bırakma, yardım, ses, harita
 node tools/test/matematik-yerlesim.cjs 320x568   # taşma, küçük düğme, küçük yazı (TUR=, KOYU=1)
 ```

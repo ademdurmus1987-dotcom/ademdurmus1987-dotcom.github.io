@@ -5,6 +5,7 @@ const URL_ = process.env.URL || 'http://localhost:8765/pandalingo2/';
 async function ac({ width = 390, height = 844, dark = false, motion = 'reduce', set = {} } = {}) {
   const b = await chromium.launch({ args: ['--no-sandbox'] }), c = await b.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: motion, locale: 'tr-TR', colorScheme: dark ? 'dark' : 'light', deviceScaleFactor: +process.env.DSF || 1 });
   const p = await c.newPage(), errors = []; p.setDefaultTimeout(6000); p.on('pageerror', e => errors.push(e.message));
+  if (process.env.PAKET) await p.addInitScript(() => { window.NativePanda = { touch() { window.__titre = (window.__titre || 0) + 1; }, backup(t) { window.__yedek = t; } }; });
   await p.goto(URL_); await p.waitForSelector('[data-subject=math]');
   const all = await p.evaluate(s => { D.set.daily = 0; Object.assign(D.set, s); D.tips.hi = 1; Store.save(); return MathSchool.catalog().map(({ code, wi, name }) => ({ code, wi, name })); }, set);
   return { b, c, p, errors, all };

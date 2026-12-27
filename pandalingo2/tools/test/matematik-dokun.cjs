@@ -1,5 +1,6 @@
 // 25 dersin hepsini, internet kapalıyken, yalnızca ekrana dokunarak baştan sona bitirir.
 //   URL=… node tools/test/matematik-dokun.cjs [tur] [parça/toplam]    örnek: 0 1/4
+// PAKET=1: Android paketinin içindeki dosyalar (sw.js yok, NativePanda köprüsü var)
 // YANLIS=1: üç soruyu ikişer kez yanlış yapar; ders düzeltme turu bitmeden kapanmamalı.
 const { ac, soru, el } = require('./matematik-el.cjs'), assert = require('node:assert/strict');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -15,8 +16,10 @@ if (require.main === module) (async () => {
   const tur = +process.argv[2] || 0, [part, of] = (process.argv[3] || '1/1').split('/').map(Number), W = !!process.env.YANLIS;
   const { b, c, p, errors, all } = await ac(), E = el(p), list = all.filter((_, i) => i % of === part - 1); let rounds = 0, back = 0, where = '';
   try {
+    if (!process.env.PAKET) {
     await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('[data-subject=math]'); // kabuk indi
     await c.setOffline(true); await p.reload(); await p.waitForSelector('[data-subject=math]'); // internetsiz açılış
+    }
     await p.evaluate(t => { MathSchool.data().practice = Object.fromEntries(MathWorlds.map(m => [m.code, { count: t, answers: [] }])); Store.save(); }, tur);
     await E.tap('[data-subject=math]');
     for (const m of list) {
@@ -35,7 +38,7 @@ if (require.main === module) (async () => {
       const r = await p.evaluate(k => D.math.records[k], m.code); assert.equal(r.independent, 10 - bad); assert.equal(r.total, 10); assert.equal(await p.evaluate(() => D.bamboo), once + 15); await E.tap('[data-map]');
     }
     assert.deepEqual(errors, []); assert.equal(await p.evaluate(() => Object.keys(D.math.runs).length), 0);
-    console.log(`TAMAM tur ${tur} · ${list.length} ders, ${rounds} soru, ${back} düzeltme, ${E.taps} dokunuş, internet kapalı`);
+    console.log(`TAMAM tur ${tur} · ${list.length} ders, ${rounds} soru, ${back} düzeltme, ${E.taps} dokunuş, ${process.env.PAKET ? 'Android paketi' : 'internet kapalı'}`);
   } catch (e) { console.error('SORUN', where, e.message.split('\n')[0], errors); process.exitCode = 1; await p.screenshot({ path: (process.env.TMPDIR || '/tmp') + '/dokun-hata.png' }).catch(() => {}); }
   finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
