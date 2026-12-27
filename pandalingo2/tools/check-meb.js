@@ -19,7 +19,9 @@ const K = {
 };
 const plain = t => t.toLowerCase().replace(/[’]/g, "'").replace(/\b(what|who|where|how|he|she|it|that|there|here)'s\b/g, '$1 is').replace(/\bi'm\b/g, 'i am').replace(/\b(i|we|you|they)'ve\b/g, '$1 have').replace(/\blet's\b/g, 'let us').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(), W = Object.keys(d.WORDS).map(plain);
 const ders = d.UNITS.flatMap(u => u.lessons.flatMap(l => [...l.sentences.map(s => s[0]), ...l.dialogs.flatMap(x => [x[0], x[2]])])), lines = [...ders, ...d.UNITS.flatMap(u => u.story.lines.filter(x => x[0] !== 'q').map(x => x[1]))], all = ' ' + lines.map(plain).join(' | ') + ' ';
-const soyle = L => [...L.flatMap(t => t.split(/[.!?…]+/)).map(plain).filter(Boolean), ...W], says = soyle(lines), derste = soyle(ders); // dil kalıbı derste geçmeli; yalnızca hikâyede duyulan sayılmaz
+// v23 ek yazılı kartları yalnızca günlük söz ve sınıf yönergesi sayımına kat.
+const kartlar = require('node:vm').runInNewContext(fs.readFileSync(R + 'js/practice.js','utf8')+'\nPractice.daily.map(p=>p[0])',{WORDS:d.WORDS});
+const soyle = L => [...L.flatMap(t => t.split(/[.!?…]+/)).map(plain).filter(Boolean), ...W], says = soyle([...lines, ...kartlar]), derste = soyle(ders); // dil kalıbı derste geçmeli; yalnızca hikâyede duyulan sayılmaz
 let n = 0, tam = 0; const cumle = [], yok = [], seen = new Set(), okulda = new Set(KALIPTA);
 for (const row of S.split('\n')) for (const x of row.split(': ')[1].split(',')) { const a = x.trim().split('/').map(plain); a.forEach(w => okulda.add(w)); if (seen.has(a[0])) continue; seen.add(a[0]); n++;
   if (a.some(w => W.some(q => q === w || q === w + 's' || q.startsWith(w + ' ') && / the$/.test(w) || q.split(' ').includes(w) && !/ /.test(w)))) tam++; else if (a.some(w => new RegExp(`\\b${w}(s|es)?\\b`).test(all))) cumle.push(a[0]); else yok.push(a[0]); }

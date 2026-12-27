@@ -262,3 +262,53 @@ section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukar
 .goster{display:grid;grid-template-columns:3.4rem 1fr;gap:.9rem;align-items:center;width:100%;text-align:left;margin-top:.9rem;padding:.85rem 1.1rem;border-radius:1.6rem;background:#ffc93d;color:#4d3000;box-shadow:0 .28rem 0 #dd9a12}.goster:active{transform:translateY(.28rem);box-shadow:none}.goster i{display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:1.1rem;background:#fff;color:#ffa42e}.goster svg{width:2.1rem}.goster b{font:600 1.3rem/1.15 Fredoka;display:block}.goster small{font-size:.96rem;line-height:1.3;display:block;margin-top:.15rem}
 .gos{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:.6rem 1.2rem;text-align:center;overflow:hidden auto}.gpic{width:min(15rem,38vh);border-radius:2rem;background:var(--card);border:2px solid var(--line);padding:1rem}.gpic .art{width:100%}.gtr{font:600 1.5rem/1.2 Fredoka}.gen{font:600 2rem/1.15 Fredoka;color:var(--say)}.gen small{display:block;font:700 1rem/1.3 Nunito;color:var(--mut)}.gos .scene{width:100%;margin:0}.show footer.iki{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.show footer .btn{margin-inline:auto}.show .end{position:static;flex:1}
 @media(orientation:landscape) and (max-height:560px){.gos{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;justify-content:center;align-items:center;column-gap:2rem}.gos h2{grid-column:1/-1}.gpic{grid-row:2/4;width:min(11rem,44vh);padding:.6rem}.gtr{align-self:end}.gen{align-self:start}.gos .scene{grid-column:1;flex-direction:row}}
+
+/* Bağımsız çalışma. Cihazın ekran klavyesi kapalıyken de kullanılabilir. */
+section.workshop{z-index:12}
+.workshop main{overflow:auto;overscroll-behavior:contain;display:flex;padding:.6rem .8rem calc(.9rem + var(--sb))}
+.workCard{width:min(100%,34rem);margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:.83rem;text-align:center;justify-items:stretch}
+.workKicker{margin:auto;background:var(--sel);color:var(--ink);border-radius:2rem;padding:.34rem 1.1rem;font:600 1rem Fredoka}
+.workCard h2{font-size:clamp(20px,3.8vh,1.6rem);overflow-wrap:anywhere}
+.workText,.workInput,.workOption{font:500 1.25rem/1.32 Fredoka;background:var(--card);border:2px solid var(--line);border-radius:1rem;color:var(--ink);padding:.86rem;overflow-wrap:anywhere}
+.workText small{display:block;color:var(--mut);margin-top:.4rem;font:700 1rem Nunito}
+.workOption{box-shadow:0 .2rem var(--edge);min-height:48px}
+.workOption:active,.workKeys button:active{background:var(--sel);transform:translateY(2px);box-shadow:none}
+.workOption:disabled{opacity:.52}
+.workFriend{width:clamp(68px,19vh,9rem);margin:auto}
+.workInput{min-width:0;user-select:text;-webkit-user-select:text;color:var(--ink);border-color:var(--selb);text-align:center;width:100%;height:3.2rem;padding:.4rem}
+.workOpts,.workKeys{display:grid;gap:.6rem}
+.workKeys div{display:flex;justify-content:center;gap:clamp(2px,.8vw,6px)}
+.workKeys button{min-width:0;flex:0 1 9.1%;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 .17rem var(--edge);font:600 1.22rem Fredoka}
+.workKeys div:last-child button:nth-child(3){flex-basis:40%;font-size:1rem}
+.workKeys div:last-child button:last-child{flex-basis:21%;font-size:1rem;color:var(--not);background:var(--nobg)}
+.workKeys div:last-child button:nth-child(-n+2){flex-basis:13%}
+.workshop .workListen,.workMic{display:flex;align-items:center;justify-content:center;gap:.6rem;width:auto;min-width:8rem;min-height:46px;height:auto;margin:0 auto;border-radius:2rem;background:var(--say);color:white;padding:.55rem 1.3rem;font:600 1.12rem Fredoka;box-shadow:0 .2rem var(--say2)}
+.workshop .workListen svg,.workMic svg{width:1.5rem;height:1.5rem}
+.workMic{min-height:58px;background:var(--go);color:var(--got);box-shadow:0 .22rem var(--go2)}
+.workMic.recording{background:var(--coral);color:#35132e;box-shadow:0 0 0 var(--pulse,6px) #ff6b7d45}
+.workAdult{min-height:44px}
+.workCard .btn{width:min(100%,24rem);margin:.25rem auto}
+.skillRows>div{display:flex;justify-content:space-between;gap:.4rem;border-bottom:1px solid var(--line);padding:.45rem 0}
+.skillMenu .goster{background:var(--sel);color:var(--ink);border:2px solid var(--selb);box-shadow:0 .16rem var(--selb)}
+.skillMenu .goster i{color:var(--say);font:600 1.45rem Fredoka}
+.skillMenu .goster small{color:var(--ink)}
+@media(max-height:540px) and (orientation:landscape){
+ .workshop header{height:3rem}
+ .workshop main{padding:.2rem .75rem .6rem}
+ .workCard{gap:.45rem}
+ .workCard:has(.workKeys){width:100%;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;column-gap:.8rem}
+ .workCard:has(.workKeys)>:not(.workKeys){grid-column:1}
+ .workKeys{grid-column:2;grid-row:1/9;gap:.4rem}
+ .workCard:has(.workKeys) h2,.workInput{font-size:1.1rem}
+ .workCard:has(.workKeys) .btn{min-height:44px;padding:.35rem;font-size:1rem}
+ .workKicker{font-size:.92rem;padding:.2rem .8rem}
+}
+@media(max-width:449px) and (orientation:portrait){
+ .workKeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 3px}
+ .workKeys div{display:contents}
+ .workKeys button{font-size:1.1rem;width:100%}
+ .workKeys div:last-child button:nth-child(3){grid-column:span 4}
+ .workKeys div:last-child button:last-child{grid-column:span 2}
+ .workCard:has(.workKeys){gap:.48rem}
+ .workshop:has(.workKeys) header{height:calc(3rem + env(safe-area-inset-top))}
+}

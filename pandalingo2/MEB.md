@@ -8,12 +8,12 @@ Bu tablo oyunun kendi değerlendirmesidir, MEB onayı değildir. PandaLingo prog
 
 - 180 söz: 174 ders kelimesi, 4 yalnızca cümlede, 2 yok. Cümlede geçenler: birthday, nice, beautiful, some. Olmayanlar: ayran (bilerek) ve alfabe şarkısı.
 - 57 dil kalıbı: 57 var. Hepsi derslerde, öğretilen cümlede ya da soru-cevapta geçer; yalnızca hikâyede duyulan sayılmaz. Son 21'i v22'nin soru-cevap dersleriyle eklendi (aşağıdaki tablo).
-- 53 günlük söz: 12 var. Olmayanlardan bazıları: Excuse me!, Sorry!, Bye!, See you tomorrow!, Well done!, Let's start!, Come on!, Time for lunch!
-- 32 sınıf yönergesi: 7 var. Program bunları öğretmenin derste sürekli kullanacağı sözler olarak verir.
+- 53 günlük söz: 53 var. 12 söz ana içerikte, 41 söz Tekrar bölümündeki yazılı kartlarda.
+- 32 sınıf yönergesi: 32 var. 7 yönerge ana içerikte, 25 yönerge yazılı kartlarda. Kartlar sesli çalışma sayılmaz.
 - 240 ders kelimesinin 40 tanesi programda yok; oyunun ekidir (duygular, taşıtlar, oyuncaklar, vahşi hayvanlar, koşmak ve zıplamak gibi fiiller). Veli panelinde de yazar.
 
 Birkaç sözde programdaki kelimenin eş anlamlısı öğretiliyor: student (pupil), principal (headmaster), gym (sports hall), eraser (rubber), living room (sitting room).
-Millî ve dinî günler bilerek yok. Alfabe şarkısı yok; harf çalışması yalnızca ilk harfi bulma ve harf dizmedir.
+Millî ve dinî günler ile alfabe şarkısı yok. Ses avında 15 yazı ve ses örüntüsü, ayrıca ilk harf, harf dizme ve bağımsız dikte var.
 
 ## Öğrenme çıktıları
 Çıktı kodları altı temada aynıdır (ENG.2.1 … ENG.2.6); değişen yalnızca konudur.
@@ -24,16 +24,16 @@ Millî ve dinî günler bilerek yok. Alfabe şarkısı yok; harf çalışması y
 | L2 Ana fikri dinleme | Tema sonu hikâyesi, diyaloglar | Kısmen: hikâye satır satır ilerliyor, bütününü kesintisiz dinleyip konusunu bulma yok |
 | L3 Ayrıntıyı dinleme | Duyduğunu resimde bulma, sesli eşleştirme, “aynı mı?”, dinleyip dizme | Kısmen: sözleri gruplara ayırma, karşılaştırma ve kendi hayatıyla ilişkilendirme yok |
 | L4 Dinlediğini aktarma | Hikâye sonundaki soru | Kısmen: çocuk kendi düşüncesini söylemiyor |
-| P1 Sesleri tanıma ve söyleme | Beş ayrı ses, yavaş dinleme, mikrofonla söyleme | Kısmen: temanın hedef sesleri ayrıca çalıştırılmıyor |
+| P1 Sesleri tanıma ve söyleme | Ses avı, 240 sözün normal ve yavaş Panda kaydı, mikrofon | Kısmen. Tam bir ses bilgisi dizisi yok. |
 | R1–R2 Okumaya hazırlanma, göz gezdirme | Resimli cümle ve hikâye | Kısmen |
-| R3 Anlayarak okuma | Türkçeye çevirme, boşluk doldurma, diyalog tamamlama | Kısmen: cümle düzeyinde; metinden çıkarım yapma ve sınıflandırma yok |
+| R3 Anlayarak okuma | Sessiz cümle ve 6 kısa metin sorusu | Kısmen. Kısa metinlerde ayrıntı ve ilişki soruları var. |
 | R4 Okuduğunu aktarma | Yok | Yok |
 | V1 Sözcükleri kullanma | Tanıtma, resim, eşleştirme, söyleme, harfle dizme; başka bir gün ve günler sonra yeniden sorma | Var (yeni ortamda kendiliğinden kullanma hariç) |
 | G1 Kalıpları kullanma | Kuralsız öğretme, cümle dizme, resme bakıp cevap verme, diyalog, market oyunu | Kısmen: programdaki kalıpların hepsi var, hareketle canlandırma yok |
 | W1–W2 Yazmaya hazırlanma, örneğe bakarak yazma | Harf dizerek yazma, ilk harfi bulma | Kısmen: kalemle yazma yok |
-| W3–W6 Kendi yazısını oluşturma ve paylaşma | Yok | Yok |
+| W3–W6 Kendi yazısını oluşturma ve paylaşma | Dikte, 150 yazılı görev, cümle dönüştürme | Kısmen. Bağımsız klavye girişi var. Serbest kompozisyon ve paylaşma yok. |
 | S1–S2 Örneği taklit ederek söyleme | Dinleyip söyleme; resme bakıp eski ve yeni sözleri ipucusuz söyleme | Var |
-| S3–S4 Yeni söz oluşturma | Diyalogda cevap verme | Kısmen: cevap hazır seçeneklerden |
+| S3–S4 Yeni söz oluşturma | 8 soru ve birden çok olası sesli cevap, ders sonu sesli yanıt | Kısmen. Cevaplar önceden tanımlı örneklerle sınırlı. |
 | S5–S6 Başka ortamda kullanma, paylaşma | “Ailene göster” yalnızca öğrenilen sözü bir büyüğe söyletir | Yok: çocuk kendi konuşmasını kurmuyor |
 
 ## v22 soru-cevap derslerinin karşılığı

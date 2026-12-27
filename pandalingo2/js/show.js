@@ -23,7 +23,7 @@ class Show {
     if (s.ask) { const say = () => Sound.say(who, 'en', s.ask, { rig: this.r }); $('.spk', e).onclick = say; wait(350).then(() => !this.dead && this.S[this.i] === s && say()); }
     this.btn(['SÖYLEDİM', 'go', async () => {
       const g = $('.gen', e); g.hidden = false; sfx('pop'); if (!calm.matches) g.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: spring });
-      const v = w ? speakerOf(s.en) : await Sound.voiceOf(s.en); await Promise.race([Sound.say(v, 'en', s.en), wait(2600)]); if (this.dead) return; this.btn(['BİLEMEDİ', 'ak', () => this.mark(s, false)], [`${ICON.star} BİLDİ`, 'sun', () => this.mark(s, true)]);
+      const v = w ? 'panda' : await Sound.voiceOf(s.en); await Promise.race([Sound.say(v, 'en', s.en), wait(2600)]); if (this.dead) return; this.btn(['BİLEMEDİ', 'ak', () => this.mark(s, false)], [`${ICON.star} BİLDİ`, 'sun', () => this.mark(s, true)]);
     }]);
   }
   async mark(s, ok) {

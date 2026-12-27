@@ -27,24 +27,26 @@ const Sound = (() => {
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
   /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
-  async function voiceOf(en) { try { for (const c of [speakerOf(en), ...FRIENDS, 'panda']) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
+  async function voiceOf(en) { try { for (const c of ['panda', speakerOf(en), ...FRIENDS]) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
   async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
     cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
-  function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
+  function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} v.end(); } }
   /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */
   async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
-    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: () => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(); } }; const fin = new Promise(r => done = r); voice = v;
-    let buf = null, lost = false; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))) || (who !== 'panda' && await buffer(clipKey('panda', lang, text, 0))); } catch (_) { lost = true; }
+    // Sözcük alıştırmasında görünen Panda kendi kaydını kullanır. Başka karakterin
+    // sesine ağız oynatmak yerine o karakteri dış ses olarak bırak.
+    if (rig?.kind === 'panda' && lang === 'en' && WORDS[text]) who = 'panda';
+    if (rig?.kind && rig.kind !== who) rig = null;
+    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: (played = false) => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(played); } }; const fin = new Promise(r => done = r); voice = v;
+    let buf = null, lost = false; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))); } catch (_) { lost = true; }
     if (voice !== v) return;
     if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
-    if (!buf) { // kayıt yoksa cihazın sesi; Türkçe yönergeyi robot sesle okumaktansa susar, yazısı zaten ekranda
-      if (lang === 'tr' || !('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
-      const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
-    }
+    // Cihazın varsayılan sesi karakterin yerine asla konuşmaz.
+    if (!buf) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; }
     const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;
     if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
     const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.max(0, Math.min(1, (ctx.currentTime - t0) / dur))); v.raf = requestAnimationFrame(tick); };
-    s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
+    s.onended = () => { if (voice === v) { voice = null; v.end(true); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
   return { boot, sfx, say, stop, preload, voiceOf, has, index: ready, get ctx() { return ctx; }, get talking() { return !!voice; } };
@@ -104,13 +106,22 @@ const Ears = {
       r.on('result', got); r.on('partialresult', got); r.acceptWaveformFloat(pcm, 16000); r.retrieveFinalResult(); });
   },
   /** dead: çocuk konuşmayı sürdürdüyse yarım sözün sınaması bırakılır */
-  async check(pcm, rate, text, dead = () => false) {
+  async check(pcm, rate, text, dead = () => false, candidates = null) {
     const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0);
     let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [], hedef = text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text, soz = this.plain(text), boy = soz.split(' ').length; let iyi = 0;
+    // Sohbette birden çok geçerli yanıt tek tanıyıcıya birlikte verilir.
+    // Yalnızca tam bir cevap kabul edilir. Hedefi ayrı ayrı zorlayarak tahmin edilmez.
+    if (candidates) G.unshift(...new Set(candidates.flatMap(t=>[this.plain(t),spokenForm(t)])));
     const yarim = this.yarim(soz), baska = x => boy > 1 && x !== soz && (yarim.includes(x) || this.lines.some(l => l.length === boy && l.join(' ') === x)); // aynı boyda başka bir ders sözü (“she has got brown eyes”) ya da cümlenin yarım hâli de duyulduysa, doğrusu iki kez duyulmalı
     const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1; // en son tutan perde önce denenir; hepsi yine denendiği için sonuç değişmez
     for (const r of [ton, ...R.filter(x => x !== ton)]) { if (dead()) return { heard }; const n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); }
-      let h = await this.run(x, G); if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (h && isMatch([h], hedef, heard) && ++iyi > heard.some(baska)) { Store.d.ton = r; return { heard: [text, ...heard], ok: true }; } }
+      let h = await this.run(x, G);
+      if (candidates) {
+        if (h && !heard.includes(h)) heard.push(h);
+        if (h && candidates.some(t=>spokenForm(t)===spokenForm(h))) return {ok:true,heard};
+        continue;
+      }
+      if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (h && isMatch([h], hedef, heard) && ++iyi > heard.some(baska)) { Store.d.ton = r; return { heard: [text, ...heard], ok: true }; } }
     return { heard: iyi ? heard.filter(h => !isMatch([h], hedef, heard)) : heard }; // yalnızca bir kez duyulan doğru söz geri verilmez: çocuk yanlış söylediği kelimeyi solgun görür
   },
 };
@@ -124,11 +135,11 @@ const Mic = {
   warm() { const c = navigator.connection; if (this.canRecord && (Store.d.ears === Ears.FILE || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
   session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
   /** → { ok, heard } | { error: 'none' | 'not-allowed' | 'wait' } | { again:true } (kulak yeni hazırlandı, bir daha dokunulmalı) */
-  async hear(text, { onLevel, onStage }) {
+  async hear(text, { onLevel, onStage, candidates = null }) {
     if (!this.canRecord) return { error: 'none' };
     if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
     // Çocuk susar susmaz söz arkada sınanır. Tutarsa hemen biter; tutmazsa dinleme sürer, çocuk devam ederse yarım sınama bırakılır.
-    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
+    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead, candidates); return me; }, drop = () => { if (job) job.dead = true; job = null; };
     const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: text.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
     if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
     this.last = c; onStage('think'); const early = !!job; let r = await (job || test(c.pcm, c.rate)).p;
