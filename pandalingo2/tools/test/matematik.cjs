@@ -60,8 +60,8 @@ for (const m of W) {
   for (const [id, l] of Object.entries(tur)) if (Array.isArray(l) && l.length > 5 && (l.every(x => x < .5) || l.every(x => x > .5) || new Set(l).size < 3)) not(m.code, id, 'sayı doğrusunda cevap hep aynı tarafta');
 }
 for (const d of ['ikişer', 'üçer', 'dörder', 'beşer', 'onar']) for (const y of ['ileri', 'geri']) if (!ritim.has(`${d} ${y} sayma`)) not('ritmik sayma yok:', d, y);
-const yok = []; for (let b = 2; b <= 5; b++) { for (let a = b; a <= 5; a++) if (!carpma.has(b + '×' + a)) yok.push(b + '×' + a); }
-if (yok.length) not('çarpma hiç geçmiyor:', yok.join(' '));
+const yok = []; for (let b = 2; b <= 5; b++) { for (let a = b; a <= 10; a++) if (!carpma.has(b + '×' + a)) yok.push(b + '×' + a); for (let t = 2 * b; t <= 20; t += b) if (!bolme.has(t + '÷' + b)) yok.push(t + '÷' + b); }
+if (yok.length) not('hiç geçmeyen çarpma ve bölme:', yok.join(' '));
 const bilen = enAz(Array(10).fill(.8), 6); if (bilen < .95) not('%80 bilen çocuk geçme', bilen);
 const say = f => W.length && f; if (W.length !== 25 || new Set(W.map(x => x.code)).size !== 25) not('25 ders olmalı', W.length); if (W.some(x => !x.topic)) not('haritada konu yazısı eksik');
 for (const [a, op, b, want] of [[0, '+', 2, true], [47, '+', 53, true], [32, '−', 8, true], [20, '÷', 5, true], [63, '+', 48, false], [17, '÷', 3, false], [9, '÷', 0, false], [2, '−', 3, false]]) if (c.MathAllowed(a, op, b) !== want) not('sınır kuralı', a, op, b);

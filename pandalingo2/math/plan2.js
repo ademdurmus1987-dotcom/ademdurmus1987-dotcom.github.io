@@ -102,7 +102,7 @@
   };
   LESSON['MAT.2.3.4'] = c => {
     const M = off => [4, 3, 5, 6][(c.dice('kose').turn([0, 1, 2, 3]) + off) % 4], once = m => A.svg(60, 56, A.at(6, 4, A.shape(String(m))));
-    const donen = (m, a) => A.svg(190, 74, A.at(8, 12, A.shape(String(m))) + `<path d="M72 36h36m-10 -9l11 9l-11 9" stroke="${A.INK}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + `<g transform="translate(150 37) rotate(${a}) scale(1.3) translate(-24 -24)">${A.shape(String(m))}</g>`);
+    const donen = (m, a) => { const d = (x, a) => `<g transform="translate(${x} 39) rotate(${a}) scale(1.1) translate(-24 -24)">${A.shape(String(m))}</g>`; return A.svg(200, 78, d(36, 0) + `<path d="M76 39h36m-10 -9l11 9l-11 9" stroke="${A.INK}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + d(160, a)); }; // döndürme boyu değiştirmez
     const don = (id, off) => c.type(id, r => { const m = M(off), a = r.turn([30, 100, 50]); return { rep: 'değişmeyen özellik', prompt: 'Şekil döndü. Kaç köşesi var?', pic: donen(m, a), solution: m, hint: 'Sivri uçları say.', because: 'Dönünce köşe sayısı değişmez.', why: once(m) }; });
     return [c.old('dondur'), c.old('tasi'), c.old('buyut'), don('kose-1', 0), c.old('yan'), c.old('kose'), c.old('cati'), c.old('buyut', 2),
       c.build('kart', r => { const m = M(2), a = r.turn([50, 30, 100]); return { rep: 'değişmeyen özellik', prompt: 'Kaç köşe, kaç kenar?', story: 'Bu şekli çevirdik.', pic: donen(m, a), ask: ['Köşe', null, 'Kenar', null], tiles: [m, m, m + 1, m - 1], solution: [m, m], hint: 'Köşeleri ve kenarları say.', because: 'Çevirince ikisi de değişmez.', why: once(m) }; }),

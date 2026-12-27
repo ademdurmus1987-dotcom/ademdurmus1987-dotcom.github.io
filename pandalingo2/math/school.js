@@ -104,7 +104,7 @@ const MathSchool = (() => {
         <div class="mx-meter"><div><b>${esc(redo ? 'Düzeltme turu' : meta.name)}</b><span>${no} / ${total}</span></div>
         <div class="mx-track${redo ? ' mx-redo' : ''}" role="progressbar" aria-label="Ders" aria-valuenow="${no}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${no * 100 / total}%"></i></div></div></header>
       <div class="mx-play"><aside><div class="mx-panda"></div><div class="mx-talk">${label ? '<b>' + label + '</b>' : ''}<h2>${esc(s.prompt)}</h2></div></aside>
-      <div class="mx-zone">${s.story && !quick ? '<p class="mq-story">' + esc(s.story) + '</p>' : ''}<div class="mx-work"></div></div></div>
+      <div class="mx-zone">${s.story && !quick ? '<p class="mq-story">' + MathQuick.lines(s.story) + '</p>' : ''}<div class="mx-work"></div></div></div>
       <footer class="mx-foot"><div class="mx-feedback" role="status" hidden></div><div class="mx-actions">
       <button data-help>İpucu</button><button class="btn go" data-check disabled>Kontrol et</button></div></footer></div>`);
     started = Store.clock();

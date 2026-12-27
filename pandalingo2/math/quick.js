@@ -47,6 +47,8 @@ window.MathQuick = (() => {
   }
   const number = n => { const b = blocks(n); return svg(Math.max(b.w, 60), b.h + 24, b.g + txt(Math.max(b.w, 60) / 2, b.h + 18, `${Math.floor(n / 10)} onluk ${n % 10} birlik`, Math.max(b.w, 60) < 120 ? 12 : 16)); };
   const sumBlocks = (a, b) => { const A = blocks(a), B = blocks(b, { c: HUE[2] }), w = A.w + B.w + 46; return svg(w, 150, A.g + txt(A.w + 22, 72, '+', 34) + at(A.w + 42, 0, B.g) + txt(A.w / 2, 142, a, 22) + txt(A.w + 42 + B.w / 2, 142, b, 22)); };
+  /** Problem cümlesi: her cümle bölünmeden kendi satırına geçebilir */
+  const lines = t => esc(t).split(/(?<=[.?!]) /).map(x => `<span>${x}</span>`).join(' ');
   /** sayı doğrusunda sıçramalar: hops(28,[10,6]) → 28, 38, 44. o.hi: yeşil yanan durak (−1: hiçbiri) */
   function hops(a, steps, o = {}) {
     // Hem artan hem azalan adımlar sayı doğrusunda üst üste biner. Onları soldan sağa bir işlem zinciri olarak çiz.
@@ -84,7 +86,7 @@ window.MathQuick = (() => {
   const DEL = '<svg viewBox="0 0 37 24" aria-hidden="true"><path d="M2 12L11 3H33V21H11Z M16 8L24 16M16 16L24 8" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>';
   const btn = (k, t, label = '') => `<button type="button" data-q="${k}"${label ? ` aria-label="${esc(label)}"` : ''}>${t}</button>`;
   function open(api, s, work) {
-    api.root.innerHTML = `<div class="mq mq-k-${s.kind}"><div class="mq-see">${s.story ? `<p class="mq-story">${esc(s.story)}</p>` : ''}<div class="mq-pic"${s.pic ? '' : ' hidden'}>${s.pic || ''}</div></div><div class="mq-work">${work}</div></div>`;
+    api.root.innerHTML = `<div class="mq mq-k-${s.kind}"><div class="mq-see">${s.story ? `<p class="mq-story">${lines(s.story)}</p>` : ''}<div class="mq-pic"${s.pic ? '' : ' hidden'}>${s.pic || ''}</div></div><div class="mq-work">${work}</div></div>`;
     const el = api.root.firstElementChild, box = el.querySelector('.mq-pic');
     const show = html => { if (html) { box.innerHTML = html; box.hidden = false; box.classList.add('mq-new'); } };
     return { el, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], show };
@@ -167,5 +169,5 @@ window.MathQuick = (() => {
   // 8’den, 30’dan: Türkçe ek sayının okunuşuna uyar
   const EK = { 0: 'dan', 1: 'den', 2: 'den', 3: 'ten', 4: 'ten', 5: 'ten', 6: 'dan', 7: 'den', 8: 'den', 9: 'dan', 10: 'dan', 20: 'den', 30: 'dan', 40: 'tan', 50: 'den', 60: 'tan', 70: 'ten', 80: 'den', 90: 'dan', 100: 'den' };
   const den = n => n + '’' + EK[n % 10 || (n ? n : 0)];
-  return { dice, art, make, near, kinds, den, rep, seq, esc, hash, MOUNT };
+  return { lines, dice, art, make, near, kinds, den, rep, seq, esc, hash, MOUNT };
 })();
