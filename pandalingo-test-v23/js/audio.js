@@ -1,0 +1,189 @@
+/* Ses, titreşim ve konuşma motoru */
+const Sound = (() => {
+  let ctx, sfxBus, voiceBus, analyser, packs = {}, index, sfxIx, sfxBuf = {}, voice = null, meter; const cache = new Map();
+  const cfg = () => Store.d.set;
+  function boot() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); loadSfx(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+    ctx = new AC({ latencyHint: 'interactive' }); const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -5; comp.knee.value = 4; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .12; // yalnızca üst üste binmede devreye girer, konuşmayı kısmaz
+    comp.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = .75; sfxBus.connect(comp);
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.3; analyser = ctx.createAnalyser(); analyser.fftSize = 512; voiceBus.connect(analyser); analyser.connect(comp); meter = new Float32Array(512);
+    ctx.resume(); loadSfx();
+  }
+  const slice = async (buf, [o, n]) => { const part = buf.slice(o, o + n); return new Promise((ok, no) => { const p = ctx.decodeAudioData(part, ok, no); if (p && p.catch) p.catch(no); }); };
+  let uiEnd = 0; // düğme sesi kelimenin başını örtmesin
+  let sfxJob = null, sfxAt = 0; // yüklenemezse sonraki dokunuşta yeniden dener
+  function loadSfx() { if (sfxJob || Date.now() - sfxAt < 3000) return; sfxAt = Date.now(); sfxJob = loadSfxNow().then(ok => { if (!ok) sfxJob = null; }); }
+  async function loadSfxNow() { try { const [b, ix] = await Promise.all([bin('sfx'), fetch('audio/sfx.json').then(r => r.json())]); sfxIx = ix; await Promise.all(Object.keys(ix).map(async k => { sfxBuf[k] = await slice(b, ix[k]); })); return true; } catch (_) { return false; } }
+  // Paketin sürümü adresine yazılır: dizin ile paket hep aynı sürümden gelir (tools/pack-hash.js)
+  const bin = p => packs[p] ||= ready().catch(() => ({})).then(ix => fetch(`audio/${p}.bin${ix['#']?.[`audio/${p}.bin`] ? '?' + ix['#'][`audio/${p}.bin`][0] : ''}`)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; });
+  let keys = null; const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).then(ix => { keys = new Set(Object.values(ix).flatMap(p => Object.keys(p))); return ix; }).catch(e => { index = null; throw e; });
+  /** Panda bu Türkçe sözü kaydetmiş mi? Kaydı olmayan yazının yanına hoparlör konmaz */
+  const has = t => !!t && (!keys || keys.has(clipKey('panda', 'tr', t, 0)));
+  function sfx(name, rate = 1, vol = 1, delay = 0) {
+    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
+  }
+  async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
+  /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
+  async function voiceOf(en) { try { for (const c of ['panda', speakerOf(en), ...FRIENDS]) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
+  async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
+    cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
+  function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} v.end(); } }
+  /** Karakter konuşur. rig verilirse dudakları oynar. onWord(oran) ile balondaki sözcükler sırayla yanar. */
+  async function say(who, lang, text, { slow = 0, rig = null, onTick = null, loud = 1 } = {}) {
+    // Sözcük alıştırmasında görünen Panda kendi kaydını kullanır. Başka karakterin
+    // sesine ağız oynatmak yerine o karakteri dış ses olarak bırak.
+    if (rig?.kind === 'panda' && lang === 'en' && WORDS[text]) who = 'panda';
+    if (rig?.kind && rig.kind !== who) rig = null;
+    stop(); if (!ctx) return void (onTick && onTick(1)); /* ses hiç açılamadıysa balondaki yazı soluk kalmasın */ let done; const v = { end: (played = false) => { cancelAnimationFrame(v.raf); if (rig) { rig.level = 0; if (rig.state === 'talk') rig.play('idle'); } onTick && onTick(1); done && done(played); } }; const fin = new Promise(r => done = r); voice = v;
+    let buf = null, lost = false; try { buf = await buffer(clipKey(who, lang, text, slow)) || (slow && await buffer(clipKey(who, lang, text, 0))); } catch (_) { lost = true; }
+    if (voice !== v) return;
+    if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
+    // Cihazın varsayılan sesi karakterin yerine asla konuşmaz.
+    if (!buf) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; }
+    const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;
+    if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
+    const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.max(0, Math.min(1, (ctx.currentTime - t0) / dur))); v.raf = requestAnimationFrame(tick); };
+    s.onended = () => { if (voice === v) { voice = null; v.end(true); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
+  }
+  const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
+  return { boot, sfx, say, stop, preload, voiceOf, has, index: ready, get ctx() { return ctx; }, get talking() { return !!voice; } };
+})();
+const sfx = Sound.sfx;
+
+/* Titreşim: Android'de gerçek desenler; iPhone'da desteklenen sürümlerde anahtar hilesiyle tek dokunuş */
+const Haptic = (() => {
+  const P = { tap: 22, drop: 13, ok: [16, 55, 26], bad: [34, 60, 34], match: [12, 30, 14], combo: [14, 36, 18, 36, 24, 36, 44], win: [30, 60, 30, 60, 30, 90, 90], tick: 5, chest: [10, 60, 14, 60, 18, 60, 22, 90, 80], big: 38 };
+  let label; const ios = () => { if (!label) { label = document.createElement('label'); label.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; label.innerHTML = '<input type="checkbox" switch tabindex="-1">'; label.ariaHidden = 'true'; document.body.append(label); } label.click(); };
+  return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
+})();
+
+/* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
+   Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
+const Ears = {
+  model: null, state: 'off', job: null, FILE: 'ears/model.tar.gz?4', // sözcükler değişince sondaki sayıyı artır
+  /** Telefonda kalan ESKİ PandaLingo 2 modelini kaldırır (yoksa ikisi birden yer kaplar); başka oyunların dosyasına dokunmaz */
+  tidy(url) {
+    return new Promise(ok => { const tm = setTimeout(ok, 4000), end = () => { clearTimeout(tm); ok(); }, key = u => '/vosk/' + u.replace(/[\W]/g, '_'), now = key(url), base = key(url.split('?')[0]), mine = k => typeof k === 'string' && (k === base || k.startsWith(base + '/') || k.startsWith(base + '__')) && k !== now && !k.startsWith(now + '/');
+      try { const q = indexedDB.open('/vosk'); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = q.onblocked = end;
+        q.onsuccess = () => { const db = q.result; try { const t = db.transaction('FILE_DATA', 'readwrite'), st = t.objectStore('FILE_DATA'), a = st.getAllKeys(); a.onsuccess = () => a.result.filter(mine).forEach(k => st.delete(k)); t.oncomplete = t.onerror = t.onabort = () => { db.close(); end(); }; } catch (_) { db.close(); end(); } }; } catch (_) { end(); } });
+  },
+  load() {
+    if (this.job) return this.job; this.state = 'loading';
+    return this.job = (async () => {
+      if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; if (Store.d.ears !== this.FILE) { Store.d.ears = this.FILE; Store.save(); } return true;
+    })().catch(() => { this.state = 'fail'; this.job = null; return false; });
+  },
+  plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
+  ALIAS: {},
+  /** beklenen → rakipleri. Sesi yakın olduğu için "uzak" listesine girmeyen ama ayırt edilmesi gereken ders kelimeleri; bunlar da dinlenir ki "father" denince "mother" sanılmasın.
+      Elle ekleme: her çift kayıtlarla ve Türkçe aksanlı sesle ölçüldü, doğru söyleneni reddettirenler (three/tree gibi) bilerek dışarıda. Değişince tools/test/rakip.cjs çalıştırılır. */
+  RIVAL: Object.fromEntries(`arm:gym ear car park|baby:boy bag paw|bag:boy book ear leg hat sad baby bed cat dog paw beak egg car bus bike|beak:bag book desk ear head big bed pear tea bread meat bike|beans:beak|bed:boy red ten leg head body big pet beak potato tea bread bus|bedroom:bathroom|big:boy hi book six leg bed dog bird egg bus bike|bike:fine bag book blue five nine big kite cake bird beak|bird:girl board tired big bed bread bike|black:book clock look play|blue:glue bus bike|board:bird bread|body:boy book baby bed pet potato|book:boy look door foot body big beak bike zoo|bookcase:face|boy:bag book body hot baby big bed dog paw bus zoo|bread:board bed beak|broccoli:bread|brother:mother|bus:boy blue big sun|cake:name face cat car bike|car:bag chair ear arm hair hat coat scarf sad cake cat paw pear cherry park garlic coffee|carrot:kid|cat:bag coat sad hot kite cake pet meat car kid|cauliflower:flower|chair:hair cherry car|chalk:clock|cherry:car|claw:draw clock play paw|clock:black claw chalk cat cake|close:nose glasses claw|cloud:close cold|coat:foot hat hot cold kite cat meat car|coffee:happy|cold:hot coat cloud|courgette:pet carrot cat|crayon:green|dad:sad bed cat dance bread red bag kid|dance:dad desk|daughter:door doorbell dog|desk:dress beak|dog:boy bag door leg touch hot big egg zoo dad|dollhouse:house|door:look three four foot zoo tree daughter doorbell|ear:bag eye arm head hair hat sad cat paw beak pear tea egg meat car park|egg:bag eye ear leg big dog|eight:white write|eleven:seven|eye:gym one ear egg|face:name fine five cake|father:mother water|fifteen:sixteen|fine:pink one five nine face kite fish bike|fish:fine five|five:nine face kite fish bike|flower:cauliflower|foot:book look door four coat hot robot zoo|four:door foot|garden:green|garlic:girl|gift:girl|girl:gift bird|glasses:close|grandfather:grandmother|grandmother:grandfather|grapes:write|green:garden crayon tree|gym:eye arm|hair:hi chair hand hat car|hand:head hair hat sad handsome|hat:hi bag ear hand coat sad cat meat car|head:red ear hand hat sad bed beak pear tea bread meat kid|hello:yellow|hi:six hair hat hot big|hot:cold boy hi foot coat short cat dog pet zoo|house:nose dollhouse|hungry:angry|jump:gym lamp|kid:cake bed kitchen|kitchen:kid|kite:fine five nine coat cat bike write|lamp:name jump|leg:bag red look ten big bed dog pet tea egg garlic|lion:look run|listen:sister|look:door foot leg lion zoo|meat:ear mouth head hat coat cat pet beak pear tea|milk:pink|monday:sunday monkey|monkey:monday|mother:father brother|mouth:touch meat|name:nine nose face cake lamp|nine:name fine pink one five nose kite bike|nose:name close one nine house|one:fine open eye nose swim|open:one ten pet|park:pink ear arm paw pear car chalk|paw:boy bag ear hat sad baby cat pet pear car park claw|pear:ear head pet beak tea meat car park|pepper:pear pet|pet:red open ten leg body hat hot bed cat paw potato tea meat pepper|pink:fine nine milk park|play:playground|playground:play|potato:body bed pet tomato|purple:puzzle turtle|rabbit:robot|red:ten leg head sad tired bed pet tea bread tree|robot:foot rabbit|run:one|sad:bag red six ear hand hat bed cat paw car sun|scarf:car|seven:eleven sing son|shoes:short zoo|short:shoes hot chalk|sing:six|sister:listen|six:hi sun sing|sixteen:sing|small:tall wall|socks:six|son:sing|sun:six ten sad bus sing|sunday:monday son|table:tablet tall tail|tablet:table|tail:hair tall train table|tall:small table tail chalk dollhouse wall|tea:red ten ear leg head bed pet beak pear meat tree|ten:red open two leg bed pet tea sun tree|three:door tired|thursday:thirsty|tired:red three bird tree|tomato:potato|touch:mouth|train:tail play|tree:red green door ten tired|tuesday:thursday|turtle:purple|two:ten tea zoo|wall:tall small cold|water:father wall lettuce|white:kite lion hi write one|write:red run white bike|yellow:hello|zoo:boy book look door two foot shoes hot dog`.split('|').map(x => x.split(':')).map(([k, v]) => [k, v.split(' ')])),
+  /** Çeldirici de yapılmayanlar: Türkçe ağızda doğru söylenen "mouth" ("maut") "mother" diye duyuluyor. "socks", "bus" ve "sixteen", 1.314 doğru kaydın her biri bütün öteki kelimelere karşı dinletilerek bulundu: ince "socks" "chalk" oluyordu. "there" Türkçe ağızda "der": "dad is a dog" duyuluyor */
+  KARISIR: { mouth: ['mother'], tree: ['meat'], socks: ['chalk'], bus: ['bird'], sixteen: ['eighteen'], there: ['dad', 'dog', 'door', 'doorbell', 'daughter', 'zoo', 'bed'] },
+  /** Aynı kalıptaki öteki cümlelerin ve sözlerin (long hair, blond hair) o yere gelen kelimeleri: "This is my bag" beklenirken "nose", "desk", "hand" de dinlenir. Yoksa kulak duymadığı kelimeyi beklenene benzetir */
+  slot(p) {
+    const T = p.split(' '); this.lines ||= [...new Set([...Object.keys(WORDS), ...UNITS.flatMap(u => u.lessons.flatMap(l => [...l.sentences.map(s => s[0]), ...l.dialogs.flatMap(d => [d[0], d[2], ...d.slice(4)])]))].map(s => this.plain(s)))].map(x => x.split(' ')); if (T.length < 2) return [];
+    return [...new Set(this.lines.filter(x => x.length === T.length).flatMap(x => { const d = x.filter((w, i) => w !== T[i]); return d.length === 1 ? d : []; }))];
+  },
+  /** Aynı dersin öteki cümlelerindeki ders kelimeleri: çocuğun en çok karıştıracağı sözler (“five cats” beklenirken “two birds”). he/she, his/her hep birlikte dinlenir */
+  KARSI: { he: 'she', she: 'he', his: 'her', her: 'his' },
+  mates(p) {
+    const l = UNITS.flatMap(u => u.lessons).find(l => l.sentences.some(s => this.plain(s[0]) === p)), c = p.split(' ').map(w => this.KARSI[w]).filter(Boolean);
+    return l ? [...c, ...new Set([...l.sentences.map(s => s[0]), ...l.dialogs.map(d => d[2])].flatMap(t => this.plain(t).split(' ')).filter(taught))] : c;
+  },
+  /** Cümlenin bir anlamlı sözcüğü ya da sonu eksik hâlleri (“the is in the bowl”). Onlar da bütün olarak dinlenir; yoksa kulak yutulan sözcüğü en kolay söze, cümlenin tamamına benzetir */
+  yarim(p) { const T = p.split(' '), az = T.length < 4; return T.length < 3 ? [] : T.flatMap((w, i) => (i === T.length - 1 ? w === 'please' : ARTICLES.has(w) || !az && (SMALL.has(w) || /'(ve|s|m|re)$/.test(w))) ? [] : [T.filter((_, j) => j !== i).join(' ')]); }, // üç sözcüklüde (“Yes, he is”) hiçbir söz kaçamaz
+  grammar(text) {
+    const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => this.KARISIR[o]?.includes(x)) && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
+    return [...(this.ALIAS[p] || [p]), ...(one.length > 3 ? this.yarim(p) : []), ...(one.length > 1 ? new Set(one) : []), ...[...new Set([...this.slot(p), ...this.mates(p), ...one.flatMap(w => this.RIVAL[w] || this.RIVAL[w.replace(/s$/, '')] || [])])].filter(w => !far.includes(w) && !one.includes(w)), ...far, '[unk]'];
+  },
+  run(pcm, grammar) { // tek geçiş
+    return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };
+      r.on('result', got); r.on('partialresult', got); r.acceptWaveformFloat(pcm, 16000); r.retrieveFinalResult(); });
+  },
+  /** dead: çocuk konuşmayı sürdürdüyse yarım sözün sınaması bırakılır */
+  async check(pcm, rate, text, dead = () => false, candidates = null) {
+    const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0);
+    let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [], hedef = text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text, soz = this.plain(text), boy = soz.split(' ').length; let iyi = 0;
+    // Sohbette birden çok geçerli yanıt tek tanıyıcıya birlikte verilir.
+    // Yalnızca tam bir cevap kabul edilir. Hedefi ayrı ayrı zorlayarak tahmin edilmez.
+    if (candidates) G.unshift(...new Set(candidates.flatMap(t=>[this.plain(t),spokenForm(t)])));
+    const yarim = this.yarim(soz), baska = x => boy > 1 && x !== soz && (yarim.includes(x) || this.lines.some(l => l.length === boy && l.join(' ') === x)); // aynı boyda başka bir ders sözü (“she has got brown eyes”) ya da cümlenin yarım hâli de duyulduysa, doğrusu iki kez duyulmalı
+    const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1; // en son tutan perde önce denenir; hepsi yine denendiği için sonuç değişmez
+    for (const r of [ton, ...R.filter(x => x !== ton)]) { if (dead()) return { heard }; const n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); }
+      let h = await this.run(x, G);
+      if (candidates) {
+        if (h && !heard.includes(h)) heard.push(h);
+        if (h && candidates.some(t=>spokenForm(t)===spokenForm(h))) return {ok:true,heard};
+        continue;
+      }
+      if (al && al.includes(h)) h = this.plain(text); if (h && !heard.includes(h)) heard.push(h); if (h && isMatch([h], hedef, heard) && ++iyi > heard.some(baska)) { Store.d.ton = r; return { heard: [text, ...heard], ok: true }; } }
+    return { heard: iyi ? heard.filter(h => !isMatch([h], hedef, heard)) : heard }; // yalnızca bir kez duyulan doğru söz geri verilmez: çocuk yanlış söylediği kelimeyi solgun görür
+  },
+};
+
+/* Mikrofon: yalnızca Panda'nın kulağı dinler. Tarayıcının tanıma hizmeti KULLANILMAZ, çünkü çocuğun sesini internete gönderebilir.
+   Kulak hazır değilse beklenir; hazırlanamazsa soru geçilir. Duyup duymadığımızı asla uydurmayız. */
+const Mic = {
+  cur: null, last: null, n: 0, // n: her durdurmada artar; mikrofon açılırken durdurulduysa açılır açılmaz kapanır
+  get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly); },
+  /** Ders açılınca çağrılır: kulakları arka planda hazırla. Mobil veride ilk indirme ancak çocuk mikrofona dokununca başlar; daha önce indiyse telefondan açılır */
+  warm() { const c = navigator.connection; if (this.canRecord && (Store.d.ears === Ears.FILE || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
+  session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
+  /** → { ok, heard } | { error: 'none' | 'not-allowed' | 'wait' } | { again:true } (kulak yeni hazırlandı, bir daha dokunulmalı) */
+  async hear(text, { onLevel, onStage, candidates = null }) {
+    if (!this.canRecord) return { error: 'none' };
+    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
+    // Çocuk susar susmaz söz arkada sınanır. Tutarsa hemen biter; tutmazsa dinleme sürer, çocuk devam ederse yarım sınama bırakılır.
+    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead, candidates); return me; }, drop = () => { if (job) job.dead = true; job = null; };
+    const c = await this.capture(onLevel, 3200 + text.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: text.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
+    if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
+    this.last = c; onStage('think'); const early = !!job; let r = await (job || test(c.pcm, c.rate)).p;
+    if (early && c.ek && !r.ok) r = await test(c.pcm, c.rate).p; // sınama başladıktan sonra çok kısa bir ses daha geldiyse sözün tamamı yeniden dinlenir
+    this.info.tepki = Math.round(performance.now() - c.sustu); return r;
+  },
+  /** iPhone ve iPad (iPad kendini Mac diye tanıtır) */
+  apple: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1),
+  /** Konuşma var mı? Eşik sabit değil, o anki sessizliğe göre: kısık mikrofon da, dokunur dokunmaz başlayan söz de duyulur. fr: [ses şiddeti, süre] kareleri */
+  vad(fr) {
+    const i0 = fr.findIndex(f => f[0] > 0), F = i0 < 0 ? [] : fr.slice(i0), s = F.map(f => f[0]).sort((a, b) => a - b), floor = s.length ? s[Math.floor(s.length * .25)] : 0, th = Math.max(.0011, Math.min(.03, floor) * 2.6); let spoke = 0, quiet = 0, a = -1, b = -1;
+    F.forEach(([r, dt], i) => { if (r > th) { spoke += dt; quiet = 0; b = i0 + i; if (a < 0) a = b; } else quiet += dt; }); return { spoke, quiet, floor, top: s.at(-1) || 0, a, b }; // a, b: ilk ve son sesli kare
+  },
+  /** Mikrofonu dinler; çocuk susunca kendiliğinden biter. → { pcm, rate, spoke, stopped, silent } silent: mikrofon açıldı ama hiç sinyal gelmedi */
+  async capture(onLevel, ms, onOpen, { pause, resume, least = 850 } = {}) {
+    const no = this.n, get = c => navigator.mediaDevices.getUserMedia({ audio: c }), stopAll = x => x.getTracks().forEach(t => t.stop()); this.session('play-and-record'); let st;
+    // Yankı giderme Android'i arama moduna geçirip bütün sesleri kısar; iPad'de ise kapatılınca mikrofonun ses yükseltmesi de kapanabiliyor, bu yüzden orada açık
+    try { st = await get({ echoCancellation: this.apple, noiseSuppression: true, autoGainControl: true, channelCount: 1 }); }
+    catch (e) { if (/InvalidState|Overconstrained/.test(e.name)) { this.session('auto'); st = await get(true).catch(() => null); } if (!st) { this.session('playback'); return { error: /NotAllowed|Security/.test(e.name) ? 'not-allowed' : 'none' }; } }
+    // İzin penceresi açıkken çocuk dersten çıkmış ya da uygulama arkaya atılmış olabilir
+    const late = () => { if (this.n === no) return false; stopAll(st); this.session('playback'); return true; }, wake = c => Promise.race([c.resume().catch(() => {}), wait(1500)]); if (late()) return { stopped: true };
+    const ctx = Sound.ctx; if (ctx.state !== 'running') await wake(ctx); if (late()) return { stopped: true }; onOpen && onOpen();
+    return new Promise(ok => {
+      let C, own = null, src, sp, z, parts = [], fr = [], n = 0, way = 1, alive = false, done = false, tm, wd, tried = -1, sure = false, sustu = 0;
+      /** Konuşulan bölüm: baştaki ve sondaki sessizlik atılır, zayıf ilk ve son sesler için pay bırakılır */
+      const take = v => { const at = k => parts.slice(0, k).reduce((x, p) => x + p.length, 0), i = v.a < 0 ? 0 : Math.max(0, at(v.a) - Math.round(C.sampleRate * .35)), j = v.a < 0 ? n : Math.min(n, at(v.b + 1) + Math.round(C.sampleRate * .4)), all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all.slice(i, j); };
+      const cut = () => { if (!sp) return; sp.onaudioprocess = null; src.disconnect(); sp.disconnect(); z.disconnect(); sp = null; };
+      const end = (stopped, drop) => { if (done) return; done = true; clearTimeout(tm); clearTimeout(wd); this.cur = null; const state = C.state; cut(); stopAll(st); own && own.close().catch(() => {}); this.session('playback'); if (ctx.state !== 'running') ctx.resume().catch(() => {}); 
+        const v = this.vad(fr), pcm = take(v); this.info = { way, rate: C.sampleRate, state, top: v.top, floor: v.floor, spoke: Math.round(v.spoke), secs: n / C.sampleRate }; ok({ pcm, rate: C.sampleRate, spoke: !drop && v.spoke > 160, stopped, silent: !alive, ek: tried >= 0 && v.spoke > tried, sustu: sustu || performance.now() }); };
+      const wire = c => { cut(); C = c; parts = []; fr = []; n = 0; if (tried >= 0) { tried = -1; sure = false; resume && resume(); } clearTimeout(tm); tm = setTimeout(() => end(), ms + 1500); src = c.createMediaStreamSource(st); sp = c.createScriptProcessor(2048, 1, 1); z = c.createGain(); z.gain.value = 0;
+        sp.onaudioprocess = e => { const d = new Float32Array(e.inputBuffer.getChannelData(0)); let r = 0; for (const x of d) r += x * x; r = Math.sqrt(r / d.length); if (r > 0) alive = true; parts.push(d); n += d.length; fr.push([r, d.length / c.sampleRate * 1000]); const v = this.vad(fr); onLevel && onLevel(r > v.floor * 1.5 ? Math.min(1, r / Math.max(.02, v.top) * .9) : 0); if (!v.quiet) sustu = performance.now();
+          if (tried >= 0 && v.spoke - tried > 90) { tried = -1; sure = false; resume && resume(); } // çocuk konuşmayı sürdürdü
+          if (v.spoke > 160 && v.quiet > (sure ? least : 850)) end(); else if (tried < 0 && v.spoke > 160 && v.quiet > 300) { tried = v.spoke; pause && pause(take(v), c.sampleRate, () => { sure = true; if (!done && this.vad(fr).quiet > least) end(); }); } };
+        src.connect(sp); sp.connect(z); z.connect(c.destination); };
+      // iPad bazen mikrofonu açık gösterip hiç ses vermiyor: önce ses motorunu uyandır, olmazsa mikrofonu yeni bir motorla baştan aç
+      const watch = async () => { if (done || alive || !this.apple) return; way++;
+        try { if (way === 2) { await Promise.race([ctx.suspend(), wait(300)]); await Promise.race([ctx.resume(), wait(600)]); if (done || alive) return; wire(ctx); }
+          else if (way === 3) { cut(); stopAll(st); const x = await get(true); if (done) return stopAll(x); st = x; own = new (window.AudioContext || window.webkitAudioContext)(); await Promise.race([own.resume(), wait(600)]); if (done) return own.close(); wire(own); } else return; } catch (_) { if (!done && !sp) end(); return; }
+        wd = setTimeout(watch, 800); };
+      this.cur = { stop: drop => end(true, drop) }; wire(ctx); wd = setTimeout(watch, 800);
+    });
+  },
+  /** Çocuk son söylediğini dinler */
+  replay() { const c = this.last; if (!c) return Promise.resolve(); Sound.stop(); const b = Sound.ctx.createBuffer(1, c.pcm.length, c.rate), s = Sound.ctx.createBufferSource(), g = Sound.ctx.createGain(); let m = 0; for (const v of c.pcm) m = Math.max(m, Math.abs(v)); g.gain.value = m ? Math.min(40, .7 / m) : 1; b.copyToChannel(c.pcm, 0); s.buffer = b; s.connect(g); g.connect(Sound.ctx.destination); return new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, b.duration * 1000 + 300); }); },
+  /** drop: dersten çıkıldı ya da uygulama arkaya atıldı; yarım kalan söz sınanmaz, deneme sayılmaz */
+  stop(drop) { this.n++; this.cur && this.cur.stop(drop); },
+};
