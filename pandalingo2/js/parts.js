@@ -274,7 +274,8 @@ for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en,
 const MEAN = {}; UNITS.forEach(u => { u.lessons.forEach(l => { l.sentences.forEach(s => MEAN[partKey(s[0])] = s[1]); l.dialogs.forEach(d => { MEAN[partKey(d[0])] ||= d[1]; MEAN[partKey(d[2])] ||= d[3]; }); }); u.story.lines.forEach(l => { if (l[0] !== 'q') MEAN[partKey(l[1])] ||= l[2]; }); });
 Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'I am fifteen': 'Ben on beş yaşındayım.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.',
   "It's a book": 'O bir kitap.', "It's blue": 'O mavi.', 'Yes she is': 'Evet, öyle.', "No it isn't": 'Hayır, değil.', 'Yes I am a garden': 'Evet, ben bir bahçeyim.', 'He has got brown eyes': 'Onun kahverengi gözleri var.', 'There are two cats': 'İki kedi var.', 'There are five birds': 'Beş kuş var.', 'There are two dogs': 'İki köpek var.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
-const mean = en => MEAN[partKey(en)] || '';
+for (const z of SOZ.values()) MEAN[partKey(z.en)] ||= z.tr;
+const mean = en => SOZ.get(en)?.tr || MEAN[partKey(en)] || '';
 const GUIDE = { meet: 'Yeni bir cümle! Parçalara dokun, ne demek öğren.', help: 'Bilmediğin söze dokun, sana anlamını göstereyim.' };
 Object.assign(SAY, GUIDE);
 /* Öğretmen Panda'nın sözleri */

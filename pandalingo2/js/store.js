@@ -6,7 +6,7 @@ const Store = (() => {
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
   const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-  const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
+  const day = (o = 0, d = null) => { const x = d ? new Date(d) : new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
   const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   /** v21: “on the tree” sözü “in the tree” oldu. Eski kayıtta ve yedekte geçtiği her yerde yeni adını alır, emek kaybolmaz */
@@ -100,7 +100,7 @@ const Store = (() => {
     owe(en) { if (!d.borc[en] && Object.keys(d.borc).length < 12) d.borc[en] = day(); },
     paid(en) { delete d.borc[en]; },
     /** Borçlar, eskisi önce. old: yalnızca önceki günlerden kalanlar */
-    debts(old) { const D = day(); return Object.keys(d.borc).filter(en => (WORDS[en] || PARTS[partKey(en)]) && (!old || d.borc[en] < D)).sort((a, b) => d.borc[a].localeCompare(d.borc[b])); },
+    debts(old) { const D = day(); return Object.keys(d.borc).filter(en => (WORDS[en] || SOZ.has(en) || PARTS[partKey(en)]) && (!old || d.borc[en] < D)).sort((a, b) => d.borc[a].localeCompare(d.borc[b])); },
     help(en) { const x = d.w[en]; if (x) x.h = (x.h || 0) + 1; },
     /** Bugünden önceki bir günden mi kaldı? */
     old(en) { const x = d.w[en]; return !!x?.t && dateKey(new Date(x.t)) < day(); },

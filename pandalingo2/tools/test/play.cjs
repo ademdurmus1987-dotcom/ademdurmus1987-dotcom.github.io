@@ -13,6 +13,7 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  const over=await p.evaluate(()=>{const e=document.querySelector('.step:not(.leaving)');return [e.scrollHeight-e.clientHeight,document.documentElement.scrollWidth-innerWidth,[...e.querySelectorAll('button,.bubble')].filter(x=>{const r=x.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1}).length]});if(over[1]>0||over[2])errs.push('yana taşma '+t+' '+(s.w||s.en));else if(over[0]>2)console.log('kayıyor',t,over[0]+'px',s.w||s.en);
  const cnt=await p.evaluate(()=>document.querySelector('.lesson main').children.length);if(cnt>1)errs.push('üst üste '+t+cnt);if(t==='intro')await p.waitForTimeout(700);await shot(t);const q='.step:not(.leaving) ';
  if(t==='intro'){await p.click('.go');continue}
+ if(t==='tanis'){await p.waitForFunction(()=>!__L.go.disabled,{timeout:9000});await p.click('.go');continue}
  if(t==='meet'){const n=await p.locator(q+'.part').count();for(let i=0;i<n;i++){await p.click(q+`.part >> nth=${i}`,{force:true});await p.waitForTimeout(90)}await p.waitForTimeout(350);await shot('meet-ok');await p.click('.go');continue}
  if(t==='move'){for(let i=0;i<s.go.length;i++){await p.waitForFunction(()=>!__L.go.disabled,{timeout:9000});await shot('move-ok');await p.click('.go');await p.waitForTimeout(400)}continue}
  if(t==='pop'){for(let k=0;k<s.ws.length;k++){await p.waitForFunction(k=>[...document.querySelectorAll('.step:not(.leaving) .dots i')].findIndex(x=>x.classList.contains('now'))===k,k,{timeout:6000});await p.waitForTimeout(700);if(bad&&!k){await p.click(q+`.kop:not([data-w="${s.ws[k]}"]) >> nth=0`);await p.waitForTimeout(2400);await shot('pop-no')}await p.click(q+`.kop[data-w="${s.ws[k]}"]`)}if(bad)w--}
@@ -25,6 +26,7 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  else if(t==='first'){const L=await p.$$eval(q+'.key',e=>e.map(x=>x.textContent));await p.click(q+`.key >> nth=${bad?L.findIndex(x=>x!==s.w[0]):L.indexOf(s.w[0])}`)}
  else if(t==='yesno')await p.click(q+(s.yes!==bad?'.yes':'.no'));
  else if(t==='chat')await p.click(q+`.opt:has-text("${s.sen&&bad?s.d.at(-1):s.d[bad?4:2]}")`);
+ else if(t==='duy'||t==='sec'){await p.evaluate(([b])=>{const B=[...document.querySelectorAll('.step:not(.leaving) .opt')],i=__L.s.opts.findIndex(x=>(x!==__L.s.en)===b);window.__opt=B.findIndex(e=>e.textContent===(__L.s.type==='duy'?SOZ.get(__L.s.opts[i]).tr:__L.s.opts[i]));},[bad]);await p.click(q+`.opt >> nth=${await p.evaluate(()=>window.__opt)}`)}
  else if(t==='name')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
  else if(t==='blank')await p.click(q+`.opt:text-is("${bad?s.opts.find(x=>x!==s.w):s.w}")`);
  await p.waitForTimeout(150);if(!['pairs','speak','pop'].includes(t))await p.click('.go');await p.waitForFunction(()=>__L.locked,{timeout:6000}).catch(()=>errs.push('kilitlenmedi '+t+' '+JSON.stringify(s)));await p.waitForTimeout(620);

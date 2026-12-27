@@ -1,7 +1,7 @@
 /** js/teach.js, sohbetlerin seçenekleri ve sesleri birbirini tutuyor mu?  node tools/check-teach.js  (--liste: kabul edilen sıraları yazar) */
 const fs = require('fs'), vm = require('vm'), R = __dirname + '/../', D = R + 'js/', c = vm.createContext({});
-vm.runInContext(['data.js', 'parts.js', 'teach.js', 'yeni.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC,YENI,allClips,clipKey}', c);
-const { YENI, UNITS, WORDS, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC, allClips, clipKey } = c.X, liste = process.argv.includes('--liste');
+vm.runInContext(['data.js', 'parts.js', 'teach.js', 'yeni.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,SOZ,partKey,mean,ALSO,ALT,Orders,CAN,MOVES,FEEL,PIC,YENI,allClips,clipKey}', c);
+const { YENI, UNITS, WORDS, SOZ, partKey, mean, ALSO, ALT, Orders, CAN, MOVES, FEEL, PIC, allClips, clipKey } = c.X, liste = process.argv.includes('--liste');
 let bad = 0; const no = (...a) => { bad++; console.log('SORUN', ...a); }, bag = s => Orders.low(s).split(' ').sort().join(' ');
 const S = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)), clips = new Set(Object.values(JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8')).pack || JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8'))).flatMap(p => Object.keys(p)));
 
@@ -33,4 +33,10 @@ UNITS.forEach(u => { u.lessons.forEach(l => l.dialogs.forEach(d => { if (d.lengt
 const IX = JSON.parse(fs.readFileSync(R + 'audio/index.json', 'utf8')), kac = p => +(/^u(\d)$/.exec(p) || [0, 0])[1];
 allClips().forEach(([p, ...x]) => { const k = clipKey(...x), Q = Object.keys(IX).filter(q => q !== '#' && IX[q][k]); if (Q.length && Math.min(...Q.map(kac)) > kac(p)) no('kaydı yalnızca sonraki temanın paketinde:', p, k, '→', Q.join()); });
 UNITS.forEach(u => u.lessons.forEach(l => l.words.forEach(w => { if (kac(WORDS[w].unit) > kac(u.id)) no('kelimesi sonraki temanın:', l.id || u.id, w); })));
-console.log(Object.keys(ALSO).length, 'kelimenin çakışması,', S.length, 'cümle,', yer, 'başka doğru sıra (hepsi ALT listesinde),', chat, 'sohbet,', bad, 'sorun'); process.exit(bad ? 1 : 0);
+
+// 7. Günlük sözler: sesi, anlamı, durumu var; anlamı başka sözle aynı değil; sorulduğunda en az üç yanlış şıkkı bu dersten ya da öncekilerden çıkıyor; sohbeti kendi sözlerinden
+const Z = [...SOZ.values()], uzak = (a, b) => !a.takim.some(t => b.takim.includes(t)), sade = t => t.toLowerCase().replace(/[^a-z ]/g, '').trim(), resimler = new Set(Object.values(WORDS).map(w => w.img));
+Z.forEach((z, i) => { if (!clips.has(`${z.who}|en|${z.en}`)) no('günlük sözün sesi yok:', z.en); if (!z.durum || !z.takim[0]) no('günlük sözün durumu ya da takımı yok:', z.en); if (sade(z.durum).includes(sade(z.en))) no('durum cevabı söylüyor:', z.en); if (z.img && !resimler.has(z.img)) no('günlük sözün resmi yok:', z.en, z.img);
+  if (Z.some(x => x !== z && x.tr === z.tr)) no('iki günlük sözün anlamı aynı:', z.en); const n = Z.filter((x, k) => x !== z && (k < i || x.ders === z.ders) && uzak(x, z)).length; if (n < 3) no('günlük söze üç yanlış şık kalmıyor:', z.en, n); });
+UNITS.forEach(u => u.lessons.forEach(l => { if (!l.soz) return; if (l.words.length || l.sentences.length || l.dialogs.length) no('söz dersinde kelime, cümle ya da sohbet olmaz:', l.id); if (l.soz.length !== 6) no('söz dersi altı sözlük olmalı:', l.id); const [q, a, ...b] = l.sohbet; if (b.length !== 2 || new Set(l.sohbet).size !== 4) no('söz dersinin sohbeti dört ayrı söz olmalı:', l.id); l.sohbet.forEach(x => { if (!SOZ.has(x)) no('sohbette günlük söz olmayan:', l.id, x); else if (Number(SOZ.get(x).unit[1]) > Number(l.unit[1])) no('sohbette sonraki temanın sözü:', l.id, x); }); chat++; }));
+console.log(Object.keys(ALSO).length, 'kelimenin çakışması,', S.length, 'cümle,', yer, 'başka doğru sıra (hepsi ALT listesinde),', chat, 'sohbet,', Z.length, 'günlük söz,', bad, 'sorun'); process.exit(bad ? 1 : 0);

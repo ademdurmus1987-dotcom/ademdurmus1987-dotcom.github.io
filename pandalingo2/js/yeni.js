@@ -114,7 +114,7 @@ u6l15|vocab14|Can I have water?|Su alabilir miyim?|Can I have~alabilir miyim|wat
 u6l15|vocab12|Can I have a banana?|Bir muz alabilir miyim?|Can I have~alabilir miyim|a banana~Bir muz`.split('\n').map(r => { const [ders, img, en, tr, ...p] = r.split('|'), P = p.map(x => x.split('~')); PARTS[partKey(en)] = P; MEAN[partKey(en)] ||= tr; return { ders, img, en, tr, u: ders.slice(0, 2) }; });
 const YENI_EN = new Map(YENI.map(y => [partKey(y.en), y]));
 /** Cümleyi kim söyler? Yeni cümlelerin kaydı yalnızca Panda'nın parçalarında vardır, sahneye o çıkar */
-const whoSays = en => YENI_EN.has(partKey(en)) ? 'panda' : speakerOf(en);
+const whoSays = en => SOZ.get(en)?.who || (YENI_EN.has(partKey(en)) ? 'panda' : speakerOf(en));
 /** Parçanın bütün kaydı yoksa eldeki sözlerden okunur: "my classroom" → "my" + "classroom" */
 const PIECES = t => { if (WORDS[t] || PART_SAY[partKey(t)]) return [t]; const T = t.split(' '), out = []; for (let i = 0; i < T.length;) { let n = T.length - i; while (n > 1 && !WORDS[T.slice(i, i + n).join(' ')] && !PART_SAY[partKey(T.slice(i, i + n).join(' '))]) n--; out.push(T.slice(i, i + n).join(' ')); i += n; } return out; };
 /** Cümlenin Panda'daki parça kayıtları, sırasıyla. Biri bile yoksa boş */

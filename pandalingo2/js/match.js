@@ -65,7 +65,7 @@ const TAUGHT = new Set(Object.keys(WORDS).map(soundWords).filter(w => w.length =
 const taught = w => TAUGHT.has(w) || (w.endsWith('s') && TAUGHT.has(w.slice(0, -1))) || (w.endsWith('es') && TAUGHT.has(w.slice(0, -2))); // "books", "eyes" da öğretilen kelimedir
 const otherWord = (want, said) => want !== said && taught(said) && want + 's' !== said && said + 's' !== want;
 // Öğretilen kalıplar ve cümleler de birbirinin yerine geçmez ("It's raining" ≠ "It's snowing", "pink" ≠ "thank you")
-const LEARNED = new Set([...Object.keys(WORDS), ...UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(x => x[0])))].map(t => soundWords(t).join(' ')));
+const LEARNED = new Set([...Object.keys(WORDS), ...UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(x => x[0]))), ...SOZ.keys()].map(t => soundWords(t).join(' ')));
 function closeWord(want,said){
   if(want===said)return true;
   if(otherWord(want,said))return false;

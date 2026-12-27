@@ -266,3 +266,20 @@ section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukar
 .yol{display:grid;justify-items:center;gap:.5rem;margin-bottom:.9rem;width:100%}.kalip{font:600 1.35rem Fredoka;color:var(--ink)}.ornek{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}.orn{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.35rem .9rem;border:2px solid var(--selb);border-radius:1.4rem;background:var(--sel);color:var(--ink);font:600 1rem Fredoka}.orn svg{flex:none;width:1.2rem;color:var(--say)}.tight .micwrap>.yol{grid-column:1/-1;margin-bottom:.4rem}.res-ok .yol .tr-hint,.res-soft .yol .tr-hint{visibility:hidden}
 .spellpic.dikte .picsay{display:grid;place-items:center;background:var(--say2);color:#fff;border-radius:1.8rem}.spellpic.dikte .picsay svg{width:45%}
 .tight .opts.chat.bes{gap:.35rem}.tight .opts.chat.bes .opt{min-height:44px;padding:.15rem .8rem}@media(orientation:landscape) and (max-height:560px){.opts.chat.bes{grid-template-columns:1fr 1fr;gap:.5rem}}
+
+/* v25: günlük sözler */
+.durum{display:flex;align-items:center;gap:.8rem;font:500 1.14rem/1.4 Fredoka;color:var(--ink)}.durum .art{flex:none;width:min(4.4rem,11vh)}
+.durumk{align-self:center;width:min(100%,28rem);margin:1rem 0 auto;padding:.9rem 1.1rem;border:2px solid var(--line);border-radius:1.3rem;background:var(--card);display:grid;gap:.6rem}.durumk .anlam{font:600 1.4rem/1.25 Fredoka;color:var(--say);text-align:center}
+@media(max-width:560px){.bubble .durum{flex-direction:column;gap:.35rem;text-align:center}.scene:not(.big) .bubble:has(.durum){flex:1}}
+.t-duy .opts,.t-sec .opts{width:min(100%,30rem);align-self:center}.t-duy .opts.chat .opt,.t-sec .opts.chat .opt{min-height:3.6rem}
+.gstick.cumle.sozler{gap:.4rem}.gstick.cumle.sozler .stk{padding:.25rem .8rem}.gstick.cumle.sozler .stk .art{width:min(2.7rem,6vh)}.node .face>svg.balon{width:2.7rem}
+@media(orientation:landscape) and (max-height:560px){.durumk{margin:.4rem 0 auto;padding:.5rem .9rem;gap:.3rem}.gstick.cumle.sozler{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,50rem)}.gstick.cumle.sozler .stk{min-height:46px;grid-template-columns:2rem 1fr;gap:.5rem;padding:.2rem .6rem}.gstick.cumle.sozler .stk>b{font-size:1rem;line-height:1.15}.gstick.cumle.sozler .stk .art{width:2rem}}
+@media(max-height:640px) and (orientation:portrait){.durumk{margin:.5rem 0 auto;padding:.6rem .9rem;gap:.35rem}.durumk .anlam{font-size:1.25rem}.durum{font-size:1.08rem;line-height:1.3}.durum .art{width:min(3.6rem,9vh)}}
+/* Ders sonu: altı söz iki sütunda, başlık ve düğme kesilmesin */
+.got:has(.sozler){justify-content:safe center;overflow:hidden auto}.got .gstick.cumle.sozler{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;width:min(100%,30rem)}.got .sozler .stk{grid-template-columns:1fr;grid-template-rows:auto 1fr;justify-items:center;text-align:center;gap:.25rem;padding:.55rem .5rem}.got .sozler .stk .art{width:min(3.2rem,7vh)}.got .sozler .stk>b{font-size:1.05rem;line-height:1.2;align-self:center}
+@media(max-height:640px) and (orientation:portrait){.got .sozler .stk{padding:.35rem .4rem;gap:.1rem}.got .sozler .stk .art{width:min(2.6rem,6.2vh)}.got:has(.sozler){gap:.6rem;padding-block:.4rem}.got:has(.sozler) h1{font-size:1.6rem}}
+@media(orientation:landscape) and (max-height:560px){.got .gstick.cumle.sozler{grid-template-columns:repeat(3,1fr);width:min(100%,44rem);gap:.4rem}.got .sozler .stk{padding:.3rem .4rem;gap:.05rem}.got .gstick.cumle.sozler .stk{grid-template-columns:1fr}.got .gstick.cumle.sozler .stk .art{width:min(2.6rem,9vh)}.got:has(.sozler) .can{padding:.35rem .9rem;font-size:1.1rem}.got:has(.sozler) .mem{display:none}.got:has(.sozler) h1{font-size:1.5rem}.got:has(.sozler){gap:.4rem;padding-block:.3rem}}
+.step .bubble:has(>.durum)>.spk~.txt{flex:1 1 0;order:0}.step .bubble:has(>.durum)>.durum{flex-basis:100%}
+@media(max-height:860px){.got:has(.sozler) .mem~.mem{display:none}}
+/* Söz eşleştirme: söyleyen karakter yukarıda; yer yoksa görünmez */
+.pyuz{justify-content:center;margin:auto 0 0}.pyuz .who{width:min(8.5rem,17vh);margin:0}.pyuz+.pairs{margin-top:.6rem}@media(max-height:700px){.pyuz{display:none}}

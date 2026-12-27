@@ -7,6 +7,7 @@ const HOME = [
   ['u1l3', 'Okuldan gelince hâlini sorun. Sonra o size sorsun.', ['How are you?', 'I am fine, thank you.']],
   ['u1l7', 'Kahvaltıda takvime birlikte bakın. Bugünün adını İngilizce söylesin.', ['What day is it today?', 'Today is Monday.']],
   ['u1l12', 'Evin iki ucunda durun, birbirinizi İngilizce çağırın.', ['Come here, please.']],
+  ['u1l14', 'Akşam odasına giderken İngilizce vedalaşın.', ['See you tomorrow!', 'Bye!']],
   ['u2l1', 'Çantasından bir eşya çıkarıp sorun.', ['What is this?', 'This is a pencil.']],
   ['u2l5', 'Öğretmencilik oynayın. Siz söyleyin, o yapsın. Sonra yer değiştirin.', ['Stand up, please.']],
   ['u2l6', 'Siz söyleyin, o yapsın. Sonra o söylesin, siz yapın.', ['Open the book.', 'Close the door, please.']],
@@ -14,16 +15,19 @@ const HOME = [
   ['u2l12', 'Birlikte resim yaparken yapıştırıcıyı sizden İngilizce istesin.', ['Can I have the glue, please?', 'Yes, here you are.']],
   ['u2l15', 'Boya kalemlerinden birini gösterip sorun. Sonra o size sorsun.', ['What colour is it?', "It's yellow."]],
   ['u2l16', 'Öğretmencilik oynayın. Öğretmen siz olun, sizden İngilizce izin istesin.', ['Can I go to the bathroom, please?', 'Yes, you can.']],
+  ['u2l19', 'Birlikte resim yaparken söyleyin.', ['Are you ready?', "Let's start!"]],
   ['u3l3', 'Elini yüzünü yıkama zamanı gelince İngilizce söyleyin.', ['Wash your face.']],
   ['u3l4', 'Dokunma oyunu oynayın. Hızlı hızlı söyleyin, şaşıran gülsün.', ['Touch your nose.', 'Touch your ear.']],
   ['u3l6', 'Dışarı çıkarken montunu uzatıp söyleyin.', ['Put on your coat.']],
   ['u3l8', 'Akşam günün nasıl geçtiğini konuşurken sorun.', ['How do you feel?', 'I am happy.']],
   ['u3l11', 'Pencereden birlikte bakıp sorun. Cevabı havaya göre değiştirsin.', ["How's the weather?", "It's cold."]],
   ['u3l13', 'Kitaptaki bir çocuğun yüzünü gösterip sorun.', ['Is he happy?', 'Yes, he is.']],
+  ['u3l14', 'Yeni bir şey giydiğinde siz söyleyin, o şaşırsın.', ['You look great!', 'Really?']],
   ['u4l1', 'Bir aile fotoğrafına birlikte bakın, birini gösterip sorun.', ['Who is she?', 'She is my mother.']],
   ['u4l2', 'Yatmadan önce birbirinize söyleyin.', ['I love my family.']],
   ['u4l5', 'Sevdiği bir oyuncağı gösterip sorun. Robot yerine onun adını söyleyebilir.', ['What is this?', 'This is my robot.']],
   ['u4l6', 'Birbirinize küçük bir resim hazırlayıp verirken söyleyin.', ['This gift is for you.', 'Thank you!']],
+  ['u4l10', 'Kutu oyunu oynarken sırası gelen İngilizce söylesin.', ["It's my turn!", 'Good luck!']],
   ['u5l1', 'Evde saklambaç oynayın. Siz sorun, o saklandığı odayı söylesin.', ['Where are you?', 'I am in the kitchen.']],
   ['u5l3', 'Evdeki bir eşyayı gösterip rengini sorun.', ['What colour is the sofa?', 'The sofa is purple.']],
   ['u5l4', 'Evcil hayvanlardan konuşun. Hayvanı yoksa hayalindekini söyleyebilir.', ['Do you have a pet?', 'Yes, I have a dog.']],
@@ -36,10 +40,11 @@ const HOME = [
   ['u6l10', 'Sofrada ekmeği gösterip sorun. Cevabı kendisi seçsin.', ['Do you like bread?', 'Yes, I do.', "No, I don't."]],
   ['u6l13', 'Mutfağa girince sorun. Sonra o size başka bir şey sorsun.', ['Is there an elephant in the kitchen?', "No, there isn't."]],
   ['u6l15', 'Sofrada istediğini sizden İngilizce istesin.', ['Can I have bread?', 'Yes, you can.']],
+  ['u6l16', 'Sofra hazır olunca evdekileri o çağırsın.', ["It's lunchtime!", 'Hurry up!']],
 ];
 /** Oyundaki bütün cümleler → [İngilizce, Türkçe, resim], bölümü */
 const LINES = new Map(UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences.map(s => [s[0], [s, u]]))));
-const lineTr = en => LINES.get(en)?.[0][1] || UNITS.flatMap(u => u.lessons).flatMap(l => l.dialogs).flatMap(d => [[d[0], d[1]], [d[2], d[3]]]).find(x => x[0] === en)?.[1] || '';
+const lineTr = en => LINES.get(en)?.[0][1] || SOZ.get(en)?.tr || UNITS.flatMap(u => u.lessons).flatMap(l => l.dialogs).flatMap(d => [[d[0], d[1]], [d[2], d[3]]]).find(x => x[0] === en)?.[1] || '';
 
 /* ---------- Kayıttan özet ---------- */
 const Report = {
@@ -58,8 +63,8 @@ const Report = {
     const s = D.w[w].s || {}, k = Object.keys(s).filter(k => s[k][1]).sort((a, b) => s[b][1] - s[a][1] || s[a][0] - s[b][0] || (a === 'use') - (b === 'use'))[0], hears = k !== 'hear' && s.hear && s.hear[0] && !s.hear[1];
     const t = { hear: 'duyunca tanımakta zorlanıyor.', see: 'resmini bulurken karıştırıyor.', tr: 'Türkçesiyle eşlerken karıştırıyor.', oku: 'yazısını okuyunca karıştırıyor.', yaz: 'duyduğunu yazarken zorlanıyor.', spell: 'harflerini dizerken karıştırıyor.', use: 'cümle içinde kullanırken zorlanıyor.', say: 'söylerken zorlanıyor.' }[k]; return !t ? '' : hears ? 'Duyunca tanıyor, ' + t : t[0].toLocaleUpperCase('tr') + t.slice(1);
   },
-  lines() { return Object.keys(D.sen).filter(e => LINES.has(e) && D.sen[e].no && D.sen[e].b < 2).sort((a, b) => D.sen[b].no - D.sen[a].no || D.sen[b].t - D.sen[a].t); },
-  whyLine(e) { const x = D.sen[e], k = Object.keys(x.k).sort((a, b) => x.k[b] - x.k[a])[0]; return { missing: 'Bir parçasını unutuyor.', extra: 'Araya başka kelime karıştırıyor.', tr: 'Türkçesini kurarken zorlanıyor.', blank: 'Boşluğa uyan kelimeyi karıştırıyor.', say: 'Söylerken zorlanıyor.' }[k] || 'Kelimelerin sırasını karıştırıyor.'; },
+  lines() { return Object.keys(D.sen).filter(e => (LINES.has(e) || SOZ.has(e)) && D.sen[e].no && D.sen[e].b < 2).sort((a, b) => D.sen[b].no - D.sen[a].no || D.sen[b].t - D.sen[a].t); },
+  whyLine(e) { const x = D.sen[e], k = Object.keys(x.k).sort((a, b) => x.k[b] - x.k[a])[0]; return { missing: 'Bir parçasını unutuyor.', extra: 'Araya başka kelime karıştırıyor.', tr: 'Türkçesini kurarken zorlanıyor.', blank: 'Boşluğa uyan kelimeyi karıştırıyor.', say: 'Söylerken zorlanıyor.', anla: 'Duyunca anlamını karıştırıyor.', durum: 'Hangi durumda söyleneceğini karıştırıyor.' }[k] || 'Kelimelerin sırasını karıştırıyor.'; },
   /** Son bitirilen derslerin önerilerinden her gün biri */
   home() { const a = HOME.filter(x => D.done[x[0]]).slice(-5); return a.length ? a[Math.round(new Date(Store.day() + 'T12:00') / 864e5) % a.length] : null; },
   /** Günler sonra, ipucu vermeden ilk sorulduğunda hatırladıkları (son 28 gün) → [bildi, soruldu]. near: 1-2 gün sonra · far: en az 3 gün sonra */
@@ -72,7 +77,7 @@ const Report = {
   fresh() { const a = Store.day(-((new Date().getDay() + 6) % 7)); return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0 && (D.w[w].firstDay || '') >= a); },
   /** Bitirdiği derslerden, en yeni başta. does: "söyleyebiliyor" demeye kanıt var (kelimelerinin çoğunu resme bakıp kendisi söyledi; anlama derslerinde başka gün hatırladı) · sure: çoğunu başka bir gün de bildi.
       Kalıp dersinde kelimeler eskidir: kanıt cümlelerden aranır, en az ikisini kendisi söylemiş olmalı */
-  can() { return UNITS.flatMap(u => u.lessons.map(l => ({ l, u }))).filter(x => D.done[x.l.id] && CAN[x.l.id]).map(x => { const S = x.l.sentences, P = isPattern(x.l), W = P ? S.map(s => s[0]) : x.l.words, K = P ? D.sen : D.w, most = f => W.filter(w => K[w] && f(K[w])).length >= W.length * .6, t = CAN[x.l.id], sure = most(y => (P ? y.g : y.st) > 1), said = S.filter(s => D.sen[s[0]]?.p).length, own = P ? said > 1 : most(y => y.p) || said > 0; return { t, tr: x.l.tr, ws: W, img: P ? S[0][2] : WORDS[W[0]].img, hue: x.u.hue, sure, own, does: /anlayabiliyor$/.test(t) ? sure : own }; }).reverse(); },
+  can() { return UNITS.flatMap(u => u.lessons.map(l => ({ l, u }))).filter(x => D.done[x.l.id] && CAN[x.l.id]).map(x => { const S = x.l.sentences, P = isPattern(x.l) || !!x.l.soz, W = learns(x.l), K = P ? D.sen : D.w, most = f => W.filter(w => K[w] && f(K[w])).length >= W.length * .6, t = CAN[x.l.id], sure = most(y => (P ? y.g : y.st) > 1), said = (x.l.soz ? W : S.map(s => s[0])).filter(e => D.sen[e]?.p).length, own = P ? said > 1 : most(y => y.p) || said > 0; return { t, tr: x.l.tr, ws: W, img: x.l.soz ? x.l.soz.find(z => z.img).img : P ? S[0][2] : WORDS[W[0]].img, hue: x.u.hue, sure, own, does: /anlayabiliyor$/.test(t) ? sure : own }; }).reverse(); },
   /** Resme bakıp, ipucu almadan kendisinin söylediği kelimeler */
   said() { return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].p).length; },
   time(s) { const m = Math.round(s / 60); return !s ? '–' : m < 1 ? '1 dakikadan az' : m < 60 ? `${m} dakika` : `${m / 60 | 0} saat${m % 60 ? ` ${m % 60} dakika` : ''}`; },
@@ -150,7 +155,7 @@ const VIEW = {
       <div class="gun" role="img" aria-label="${w.days.map((x, i) => `${G[i]}: ${x.l || 0} ders`).join(', ')}" style="--n:${top}">${w.days.map((x, i) => `<div class="${x.o ? x.o > 0 ? 'gelecek' : '' : 'bugun'}"><span class="kut">${x.l ? '<i></i>'.repeat(Math.min(x.l, 5)) + (x.l > 5 ? `<b>${x.l}</b>` : '') : '<i class="bos"></i>'}</span><small>${x.o ? G[i] : 'Bugün'}</small></div>`).join('')}</div><p class="sub kck">Her kutu bir ders, tekrar ya da hikâye.</p>
       <div class="satirlar">${row('Çalışma süresi', Report.time(w.secs))}${row('İngilizce konuşma', w.say ? `${w.say} kez` : '–')}${row('İlk denemede doğru', w.ok + w.no ? `%${Math.round(w.ok / (w.ok + w.no) * 100)}` : '–')}</div>${w.part ? '<p class="sub kck">Süre günlere göre yeni sayılıyor, bu hafta eksik görünebilir.</p>' : ''}
       <section class="ev"><h3>Bugün evde birlikte</h3>${tip ? `<p>${esc(tip[1])}</p>${tip[2].map(en => `<div class="soz">${heard(en)}<span><b lang="en">${esc(en)}</b><small>${esc(lineTr(en))}</small></span></div>`).join('')}` : '<p>İlk ders bitince burada birlikte yapabileceğiniz kısa bir öneri çıkacak.</p>'}</section>
-      <h3>Şu an nerede?</h3>${cur ? `<div class="yer hue-${cur.u.hue}">${art(WORDS[(cur.l || cur.u.lessons.at(-1)).words[0]].img)}<div><b>${cur.u.id[1]}. tema: ${esc(cur.u.tr)}</b><small>Sırada: ${esc(cur.k === 'lesson' ? cur.l.tr : { chest: 'Hediye sandığı', story: 'Hikâye, ' + cur.u.story.tr, exam: 'Bölüm sonu' }[cur.k])}</small><div class="bar"><i style="width:${nodes.filter(isDone).length / nodes.length * 100}%"></i></div></div></div>` : '<p>Bütün temaları bitirdi. Tekrar sekmesiyle pekiştirebilir.</p>'}`;
+      <h3>Şu an nerede?</h3>${cur ? `<div class="yer hue-${cur.u.hue}">${lessonPic(cur.l || cur.u.lessons[0])}<div><b>${cur.u.id[1]}. tema: ${esc(cur.u.tr)}</b><small>Sırada: ${esc(cur.k === 'lesson' ? cur.l.tr : { chest: 'Hediye sandığı', story: 'Hikâye, ' + cur.u.story.tr, exam: 'Bölüm sonu' }[cur.k])}</small><div class="bar"><i style="width:${nodes.filter(isDone).length / nodes.length * 100}%"></i></div></div></div>` : '<p>Bütün temaları bitirdi. Tekrar sekmesiyle pekiştirebilir.</p>'}`;
   },
   words() {
     const Y = Report.can(), r = Report.words(), S = Report.lines(), n = r.good.length + r.mid.length + r.hard.length, K = [['good', 'İyi biliyor'], ['mid', 'Pekişiyor'], ['hard', 'Zorlanıyor']], list = (h, A, f, note) => A.length ? `<div class="yaplar"><h3>${h}</h3>${A.map((x, i) => `<div class="yap hue-${x.hue}" ${i > 3 ? 'hidden' : ''}>${art(x.img)}${f(x)}</div>`).join('')}${A.length > 4 ? `<button class="link" data-all>Hepsini göster (${A.length})</button>` : ''}<p class="sub kck">${note}</p></div>` : ''; if (!n) return '<h2>Henüz kelime yok</h2><p class="sub">İlk ders bitince öğrendiği kelimeler burada görünür.</p>';
@@ -159,7 +164,7 @@ const VIEW = {
       ${list('Artık şunları yapabiliyor', Y.filter(x => x.does), x => `<span>${esc(x.t[0].toLocaleUpperCase('tr') + x.t.slice(1))}</span><em class="ok">${x.own ? 'Söyledi' : 'Hatırladı'}</em>`, '“Söyledi”: sözlerinin çoğunu resme bakıp, ipucu almadan kendisi söyledi.')}
       ${list('Bunları tanıyor', Y.filter(x => !x.does), x => `<span>${esc(x.tr)}<small lang="en">${esc(x.ws.join(/[.!?]$/.test(x.ws[0]) ? ' ' : ', '))}</small></span><em class="${x.sure ? 'ok' : ''}">${x.sure ? 'Hatırladı' : 'Yeni'}</em>`, 'Duyunca ya da görünce biliyor. “Hatırladı”: çoğunu başka bir gün de bildi. Söylemesi için birlikte “Ailene göster” oynayın.')}
       <h3>En çok zorlandığı kelimeler</h3>${r.hard.length ? r.hard.slice(0, 6).map(w => { const y = Report.why(w); return `<div class="zor">${art(WORDS[w].img)}<div><b lang="en">${esc(w)}</b> <em>${esc(WORDS[w].tr)}</em>${y ? `<p>${y}</p>` : ''}</div>${heard(w)}</div>`; }).join('') : '<p class="sub">Şu an zorlandığı bir kelime görünmüyor.</p>'}
-      <h3>Zorlandığı cümleler</h3>${S.length ? S.slice(0, 4).map(en => `<div class="zor c"><div><b lang="en">${esc(en)}</b><br><em>${esc(lineTr(en))}</em><p>${Report.whyLine(en)}</p></div>${heard(en)}</div>`).join('') : `<p class="sub">${Object.keys(D.sen).length ? 'Şu an zorlandığı bir cümle görünmüyor.' : 'Cümleler yeni sayılmaya başladı, birkaç ders sonra burada görünür.'}</p>`}
+      <h3>Zorlandığı cümle ve sözler</h3>${S.length ? S.slice(0, 4).map(en => `<div class="zor c"><div><b lang="en">${esc(en)}</b><br><em>${esc(lineTr(en))}</em><p>${Report.whyLine(en)}</p></div>${heard(en)}</div>`).join('') : `<p class="sub">${Object.keys(D.sen).length ? 'Şu an zorlandığı bir cümle görünmüyor.' : 'Cümleler yeni sayılmaya başladı, birkaç ders sonra burada görünür.'}</p>`}
       ${n > 3 && (r.hard.length || S.length) ? '<button class="btn go" data-work>BUNLARLA 5 DAKİKA ÇALIŞ</button>' : ''}`;
   },
   set() {
@@ -185,6 +190,7 @@ async function tryMic(b) {
 /** Zorlandığı kelime ve cümlelerle kısa tekrar; dörtten az kelime varsa sırası gelenlerle tamamlanır */
 function hardLesson() {
   const ws = Report.words().hard.slice(0, 8), ls = new Set(); for (const w of Store.due()) { if (ws.length > 5) break; if (!ws.includes(w)) ws.push(w); } ws.forEach(w => ls.add(WORDS[w].lesson));
-  let ss = Report.lines().slice(0, 5).map(e => LINES.get(e)); if (!ss.length) ss = UNITS.flatMap(u => u.lessons.filter(l => ls.has(l.id) && D.done[l.id]).flatMap(l => l.sentences.map(s => [s, u]))); [...new Set([...ws.map(w => WORDS[w].unit), ...ss.map(x => x[1].id)])].forEach(Sound.preload);
-  new Lesson({ steps: Make.mixed(ws, ss, 10, ['listen', 'build', 'name', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak']), reward: 10, onEnd: ended });
+  let ss = Report.lines().filter(e => LINES.has(e)).slice(0, 5).map(e => LINES.get(e)); if (!ss.length) ss = UNITS.flatMap(u => u.lessons.filter(l => ls.has(l.id) && D.done[l.id]).flatMap(l => l.sentences.map(s => [s, u]))); [...new Set([...ws.map(w => WORDS[w].unit), ...ss.map(x => x[1].id)])].forEach(Sound.preload);
+  const zor = Report.lines().filter(e => SOZ.has(e)).slice(0, 2).map(e => ({ ...Make.soru(e, 'sec'), review: true })); zor.forEach(x => Sound.preload(x.unit)); // zorlandığı günlük sözler
+  new Lesson({ steps: [...zor, ...Make.mixed(ws, ss, 10 - zor.length, ['listen', 'build', 'name', 'spell', 'say', 'pairs', 'dictate', 'pick', 'speak'])], reward: 10, onEnd: ended });
 }

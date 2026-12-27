@@ -8,8 +8,8 @@ Bu tablo oyunun kendi değerlendirmesidir, MEB onayı değildir. PandaLingo prog
 
 - 180 söz: 174 ders kelimesi, 4 yalnızca cümlede, 2 yok. Cümlede geçenler: birthday, nice, beautiful, some. Olmayanlar: ayran (bilerek) ve alfabe şarkısı.
 - 57 dil kalıbı: 57 var. Hepsi derslerde, öğretilen cümlede ya da soru-cevapta geçer; yalnızca hikâyede duyulan sayılmaz. Son 21'i v22'nin soru-cevap dersleriyle eklendi (aşağıdaki tablo).
-- 53 günlük söz: 12 var. Olmayanlardan bazıları: Excuse me!, Sorry!, Bye!, See you tomorrow!, Well done!, Let's start!, Come on!, Time for lunch!
-- 32 sınıf yönergesi: 7 var. Program bunları öğretmenin derste sürekli kullanacağı sözler olarak verir.
+- 53 günlük söz: 53 var. Eksik 41 söz v25'te on bir söz dersiyle eklendi: söz bir durumun içinde tanıtılır, duyulur, duruma göre seçilir ve söylenir. Öteki 12 söz kelime, cümle ya da hikâye satırı olarak geçer.
+- 32 sınıf yönergesi: 32 var. Eksik 25 yönerge de aynı derslerde. Program bunları öğretmenin derste sürekli kullanacağı sözler olarak verir; oyunda çocuk onları hem anlar hem “öğretmen sensin” diyerek kendisi söyler.
 - 240 ders kelimesinin 40 tanesi programda yok; oyunun ekidir (duygular, taşıtlar, oyuncaklar, vahşi hayvanlar, koşmak ve zıplamak gibi fiiller). Veli panelinde de yazar.
 
 Birkaç sözde programdaki kelimenin eş anlamlısı öğretiliyor: student (pupil), principal (headmaster), gym (sports hall), eraser (rubber), living room (sitting room).

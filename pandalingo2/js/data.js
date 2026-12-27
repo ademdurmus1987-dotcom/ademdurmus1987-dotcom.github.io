@@ -359,8 +359,106 @@ const UNITS = [
     ['q', 'Tosbi ile Tarçın nereye gitti?', 'Parka', 'Okula', 'Hayvanat bahçesine'] ] } },
 ];
 
+/* ---------- Günlük sözler ---------- */
+/** Söz dersi: bir durumda bütün olarak söylenen sözler. İlk satır: tema | İngilizce adı | Türkçe adı | sohbet (soru ~ cevap ~ yanlış ~ yanlış)
+    Öteki satırlar: söyleyen | söz | Türkçesi | hangi durumda | takım | resmi.
+    Aynı takımdan iki söz aynı soruda seçenek olmaz: ikisi de doğru sayılabilirdi. Takım, sözün durumuna uyan bütün takımları yazar. */
+const SOZLER = `u1|Can I Come In?|Sınıfa girerken|Sorry!~That's OK!~Good morning, everybody!~Can I come in?
+cat|Good morning, everybody!|Herkese günaydın!|Sabah sınıfa girdin. Arkadaşlarına selam veriyorsun.|selam|supplies0
+fox|Can I come in?|Girebilir miyim?|Sınıfın kapısını çaldın. İçeri girmek için izin istiyorsun.|izin kapı|schoolkit12
+rabbit|Sorry!|Pardon!|Koridorda yanlışlıkla arkadaşına çarptın.|özür bekle moral şaşkın
+turtle|That's OK!|Sorun değil!|Arkadaşın senden özür diledi. Ona kızmadın.|tamam övgü moral|@intro-3
+rabbit|Can I sit here?|Buraya oturabilir miyim?|Boş bir sandalye gördün. Oturmak için izin istiyorsun.|izin|schoolkit7
+fox|Thanks!|Teşekkürler!|Arkadaşın sana kalemini verdi.|teşekkür övgü|schoolkit4
+
+u1|See You Tomorrow!|Yardım ve veda|Can I sit here?~Sure!~Well done!~See you tomorrow!
+turtle|Excuse me!|Affedersiniz!|Öğretmenine bir şey soracaksın. Önce kibarca sesleniyorsun.|özür bak selam izin kapı ver topla sıra|@school-0
+cat|Do you need help?|Yardıma ihtiyacın var mı?|Arkadaşın ağır çantasını taşıyamıyor. Ona yardım etmek istiyorsun.|yardım moral acele|schoolkit5
+fox|Sure!|Tabii!|Arkadaşın “Silgini alabilir miyim?” dedi. Seve seve veriyorsun.|tamam övgü ver|schoolkit8
+cat|Well done!|Aferin!|Arkadaşın zor soruyu doğru bildi. Onu kutluyorsun.|övgü tamam
+rabbit|Bye!|Hoşça kal!|Okul bitti, evine gidiyorsun. Arkadaşına el sallıyorsun.|veda|vocab2
+cat|See you tomorrow!|Yarın görüşürüz!|Okul bitti. Arkadaşınla yarın yine buluşacaksınız.|veda|@school-3
+
+u2|Raise Your Hand!|Öğretmencilik|Good job!~Thanks!~Sorry!~Can I come in?
+cat|Look at me!|Bana bak!|Öğretmen sensin. Öğrencin pencereden dışarı bakıyor, sana baksın istiyorsun.|bak dikkat|feel15
+cat|Be quiet, please!|Sessiz ol, lütfen!|Öğretmen sensin. Öğrencin çok gürültü yapıyor.|dikkat|supplies0
+cat|Repeat, please!|Tekrar et, lütfen!|Öğretmen sensin. Öğrencin söylediğin sözü bir daha söylesin istiyorsun.|dikkat
+cat|Raise your hand!|Elini kaldır!|Öğretmen sensin. Cevabı bilen, konuşmadan önce söz istesin.|dikkat|vocab9
+cat|Come to the board!|Tahtaya gel!|Öğretmen sensin. Öğrencin soruyu önde, herkesin görebileceği yerde çözecek.|gel|schoolkit11
+cat|Good job!|İyi iş çıkardın!|Öğretmen sensin. Öğrencin ödevini çok güzel yapmış.|övgü tamam|supplies7
+
+u2|Pass the Book, Please!|Sınıfta yardımlaşma|Do you need help?~Can you pass the glue?~Good job!~See you tomorrow!
+cat|Open the door!|Kapıyı aç!|Ellerin dolu, sınıftan çıkamıyorsun. Kapının yanındaki arkadaşına söylüyorsun.|kapı yardım|schoolkit12
+cat|Point to the window!|Pencereyi göster!|Öğretmen sensin. Öğrencin parmağıyla camı göstersin istiyorsun.|bak|schoolkit13
+turtle|Pass the book, please!|Kitabı uzat, lütfen!|Kitap arkadaşının önünde. Okumak istiyorsun ama uzanamıyorsun.|ver yardım|schoolkit6
+rabbit|Can you pass the glue?|Yapıştırıcıyı uzatır mısın?|Kâğıdı yapıştıracaksın. Yapıştırıcı arkadaşının önünde.|ver yardım|supplies12
+cat|Put your book in your bag!|Kitabını çantana koy!|Ders bitti. Arkadaşının kitabı masada kalmış, unutmasın istiyorsun.|topla dikkat|home14
+panda|Good!|Güzel!|Arkadaşın sana yazısını gösterdi. Yazısını beğendin.|övgü tamam|moves7
+
+u2|Let's Start!|Haydi resim yapalım|Are you ready?~Sure!~Thanks!~See you tomorrow!
+cat|Are you ready?|Hazır mısın?|Yarış birazdan başlayacak. Arkadaşına hazırlandı mı diye soruyorsun.|hazır|out12
+cat|Let's start!|Haydi başlayalım!|Herkes yerini aldı. Artık oyuna başlamak istiyorsun.|hazır acele sevinç|moves4
+cat|Draw it!|Onu çiz!|Arkadaşının önünde boş bir kâğıt var. Aklındaki evi kâğıda geçirsin istiyorsun.|resim|moves8
+cat|Colour it!|Onu boya!|Arkadaşının çizdiği ev bembeyaz kalmış. Renkli olsun istiyorsun.|resim|supplies8
+cat|Show your picture!|Resmini göster!|Arkadaşın çizdiği resmi arkasına sakladı. Sen de görmek istiyorsun.|resim bak
+rabbit|That looks great!|Harika görünüyor!|Arkadaşın sana yaptığı resmi gösterdi. Çok beğendin.|övgü tamam
+
+u3|You Look Great!|Güzel sözler|You look great!~Thanks!~Can I come in?~Are you ready?
+rabbit|Nice hair!|Saçın ne güzel!|Arkadaşın saçını yeni taramış. Saçını çok beğendin.|övgü|closet5
+fox|You look great!|Harika görünüyorsun!|Arkadaşın yeni elbisesini giymiş. Ona çok yakışmış.|övgü|play7
+rabbit|Really?|Gerçekten mi?|Arkadaşın “Evimizde bir aslan var!” dedi. İnanamadın.|şaşkın övgü|out5
+turtle|It's very lovely!|O çok hoş!|Arkadaşın yavru kedisini gösterdi. Çok sevimli buldun.|övgü tamam|@pets-1
+panda|Thanks for the gift!|Hediye için teşekkürler!|Doğum gününde arkadaşın sana bir paket verdi.|teşekkür övgü|play12
+cat|Say hello!|Merhaba de!|Eve misafir geldi. Küçük kardeşin ona selam versin istiyorsun.|selam|vocab0
+
+u3|It's Break Time!|Ders ve teneffüs|You're right!~Thanks!~Sorry!~Raise your hand!
+cat|Let's look at the picture!|Haydi resme bakalım!|Kitapta güzel bir resim var. Arkadaşınla birlikte incelemek istiyorsun.|bak|moves6
+fox|Look here!|Buraya bak!|Çimende bir uğur böceği buldun. Arkadaşına olduğun yeri gösteriyorsun.|bak dikkat gel
+turtle|You're right!|Haklısın!|Arkadaşın “İki, iki daha dört eder.” dedi. Sen de öyle düşünüyorsun.|övgü tamam
+rabbit|That's great!|Bu harika!|Arkadaşın “Yarın pikniğe gidiyoruz!” dedi. Çok sevindin.|övgü tamam
+cat|It's break time!|Teneffüs zamanı!|Zil çaldı. Herkes oynamak için bahçeye çıkıyor.|zaman acele sevinç|@room-3
+cat|Time is up!|Süre doldu!|Yarışmada saat durdu. Artık kimse cevap yazamaz.|zaman bekle|home15
+
+u4|It's My Turn!|Oyun oynarken|Are you ready?~Not yet!~Thanks!~Good job!
+fox|It's my turn!|Sıra bende!|Arkadaşın zarı attı. Şimdi zarı sen atacaksın.|sıra hazır
+rabbit|What's next?|Sırada ne var?|Oyun bitti. Şimdi ne yapacağınızı merak ediyorsun.|sıra hazır
+turtle|Not yet!|Henüz değil!|Arkadaşın “Resmin bitti mi?” dedi. Daha bitirmedin.|bekle|moves8
+panda|Good luck!|Bol şans!|Arkadaşın yarışa giriyor. Kazansın istiyorsun.|dilek hazır|moves0
+rabbit|Hurray!|Yaşasın!|Takımın maçı kazandı. Sevinçten zıplıyorsun.|sevinç övgü dilek|moves1
+panda|What about me?|Ya ben?|Herkese pasta verildi. Bir tek sana verilmedi.|sıra|play13
+
+u4|Cheer Up, Panda!|Arkadaşına moral ver|I'm sorry!~It's all right!~Good luck!~What's next?
+rabbit|Cheer up, Panda!|Neşelen, Panda!|Panda çok üzgün. Yüzü gülsün istiyorsun.|moral dilek
+fox|I'm sorry!|Özür dilerim!|Arkadaşının oyuncağını yanlışlıkla kırdın.|özür bekle moral|play3
+turtle|It's all right!|Önemli değil!|Arkadaşın yanlışlıkla suyunu döktü, çok üzüldü. Onu rahatlatıyorsun.|tamam moral övgü|vocab14
+fox|Come on!|Haydi!|Birlikte koşuyorsunuz. Arkadaşın yoruldu, durdu. Devam etsin istiyorsun.|acele moral dilek gel hazır bak sevinç|moves0
+panda|Great!|Harika!|Arkadaşın “Haydi top oynayalım!” dedi. Çok sevindin.|övgü tamam sevinç
+turtle|Listen to music!|Müzik dinle!|Kardeşin sıkıldı. Güzel şarkılar açmasını söylüyorsun.|müzik moral|feel14
+
+u5|Come and See!|Gezerken|Can you pass the glue?~Of course!~Cheer up, Panda!~Hurray!
+fox|Come and see!|Gel de gör!|Bahçede yavru kediler buldun. Evdeki arkadaşını yanına çağırıyorsun.|gel bak|@pets-1
+fox|Look around!|Etrafına bak!|Arkadaşın kaybolan topunu arıyor. Çevresini incelesin istiyorsun.|bak yardım
+turtle|Over there!|Şurada!|Arkadaşın “Park nerede?” dedi. Parmağınla uzağı gösteriyorsun.|yer bak|out13
+cat|Hold on!|Bekle biraz!|Arkadaşın yola çıkıyor ama sen daha ayakkabını giyiyorsun.|bekle yardım topla veda|play8
+rabbit|Wow!|Vay canına!|Gökyüzünde kocaman bir gökkuşağı gördün. Çok şaşırdın.|şaşkın övgü sevinç bak
+turtle|Of course!|Elbette!|Arkadaşın “Benimle oynar mısın?” dedi. Sen de çok istiyorsun.|tamam övgü sevinç ver|moves4
+
+u6|It's Lunchtime!|Sofrada|Here is an apple!~Thanks!~Hurry up!~See you tomorrow!
+turtle|It's lunchtime!|Öğle yemeği vakti!|Öğlen oldu, sınıf yemekhaneye gidiyor. Arkadaşına haber veriyorsun.|zaman acele|supplies1
+cat|Time for lunch!|Haydi öğle yemeğine!|Öğlen oldu, sofra hazır. Kardeşini yemeğe çağırıyorsun.|zaman acele gel|schoolkit1
+rabbit|Here is an apple!|İşte bir elma!|Arkadaşının canı meyve istedi. Ona meyve veriyorsun.|ver|vocab11
+panda|Nice!|Ne güzel!|Annen sofraya çiçek koymuş. Sofrayı çok beğendin.|övgü tamam|out2
+turtle|That's fine!|Böyle iyi!|Baban “Süt kalmadı, su ister misin?” dedi. Su da sana uyar.|tamam övgü|vocab14
+fox|Hurry up!|Acele et!|Okul servisi kapıda bekliyor. Kardeşin hâlâ ayakkabısını bağlıyor.|acele bekle dilek hazır|out11`;
+SOZLER.split('\n\n').forEach(b => {
+  const [bas, ...satir] = b.split('\n').map(r => r.split('|')), [u, en, tr, s] = bas, U = UNITS.find(x => x.id === u), l = L(en, tr, [], []);
+  l.soz = satir.map(([who, en, tr, durum, takim, img = '']) => ({ who, en, tr, durum, takim: takim.split(' '), img })); l.sohbet = s.split('~'); l.no = Math.max(...U.lessons.map((x, i) => x.no || i + 1)) + 1; U.lessons.push(l);
+});
+
 // kelime → tema (tekrar ve albüm için)
 UNITS.forEach(u => u.lessons.forEach((l, i) => { l.id = u.id + 'l' + (l.no || i + 1); l.unit = u.id; l.words.forEach(x => { WORDS[x].unit ||= u.id; WORDS[x].lesson ||= l.id; }); }));
+/** Günlük söz → söz + { ders, unit } */
+const SOZ = new Map(UNITS.flatMap(u => u.lessons.flatMap(l => (l.soz || []).map(z => [z.en, Object.assign(z, { ders: l.id, unit: u.id })]))));
 
 /* Panda'nın Türkçe sözleri. Kaydı olan okunur; kaydı olmayan yalnızca yazılır (Sound.has) */
 const SAY = {
@@ -368,7 +466,7 @@ const SAY = {
   back: 'Yaşasın, geldin! Seni özledim!',
   intro: 'Yeni kelime!', pick: 'Doğru resme dokun.', hear: 'Dinle ve doğru resme dokun.',
   build: 'Cümleyi çevir.', dictate: 'Duyduğun kelimeleri sırayla diz.', pairs: 'Eşleşen çiftlere dokun.',
-  speak: 'Şimdi sıra sende. Tekrar et!', recall: 'Resme bak, İngilizcesini söyle!', spell: 'Harfleri sırayla diz.', first: 'Hangi harfle başlıyor?',
+  speak: 'Şimdi sıra sende. Tekrar et!', sira: 'Şimdi sıra sende.', recall: 'Resme bak, İngilizcesini söyle!', spell: 'Harfleri sırayla diz.', first: 'Hangi harfle başlıyor?',
   yesno: 'Resim ile kelime aynı mı?', name: 'Bu resmin İngilizcesi hangisi?', move: 'Kalk bakalım! Dinle ve yap!', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur.',
   half: 'Yarısına geldin! Çok iyi gidiyorsun!', combo5: 'Beşte beş! İnanılmazsın!', combo10: 'On tane üst üste! Sen bir yıldızsın!',
   retry: 'Hadi, takıldıklarımıza bir daha bakalım.', done: 'Ders bitti! Seninle gurur duyuyorum!', perfect: 'Hiç hata yapmadın! Mükemmel!',
@@ -420,6 +518,7 @@ function allClips() {
       l.words.forEach(x => { const p = WORDS[x].unit; add(p, 'panda', 'en', x); add(p, speakerOf(x), 'en', x); add(p, speakerOf(x), 'en', x, 1); });
       l.sentences.forEach(([en]) => { add(u.id, speakerOf(en), 'en', en); add(u.id, speakerOf(en), 'en', en, 1); });
       l.dialogs.forEach(([q, , a, , ...b]) => { add(u.id, u.host, 'en', q); [a, ...b].forEach(x => add(u.id, 'panda', 'en', x)); });
+      (l.soz || []).forEach(z => add(u.id, z.who, 'en', z.en));
     });
     u.story.lines.forEach(([c, en, , ...bad]) => { if (c === 'q') return; add(u.id, c === '?' ? 'panda' : c, 'en', en); if (c === '?') bad.forEach(x => add(u.id, 'panda', 'en', x)); });
   });
@@ -427,4 +526,4 @@ function allClips() {
   return out;
 }
 const clipKey = (who, lang, text, slow) => `${who}|${lang}|${text}${slow ? '|s' : ''}`;
-if (typeof module !== 'undefined') module.exports = { UNITS, WORDS, allClips, clipKey };
+if (typeof module !== 'undefined') module.exports = { UNITS, WORDS, SOZ, allClips, clipKey };

@@ -81,7 +81,7 @@ const runs = Number(process.env.N || 10);
               testTime = +new Date(2027, 0, 4 + day, 10, (n % daily) * 10);
               const steps = Make.lesson(l, u, false);
               max = Math.max(max, steps.length); length += steps.length; count++;
-              if (!isPattern(l)) { sozlu++; new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.oku ? 'oku' : s.dikte ? 'dikte' : s.yeni ? 'yeni' : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1); }
+              if (!isPattern(l) && !l.soz) { sozlu++; new Set(steps.map(s => s.type === 'pairs' ? s.mode : s.oku ? 'oku' : s.dikte ? 'dikte' : s.yeni ? 'yeni' : s.type)).forEach(k => kinds[k] = (kinds[k] || 0) + 1); }
               for (const w of l.words) {
                 if (!taught.has(w)) taught.set(w, day);
                 if (!isPattern(l) && !steps.some(x => x.type === 'pick' && x.w === w)) throw Error('Eksik: ' + w); // kalıp dersinde kelimeler eskidir
@@ -119,7 +119,7 @@ const runs = Number(process.env.N || 10);
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 240);
-      assert.equal(stats.count, 75 * runs);
+      assert.equal(stats.count, 86 * runs);
       assert.equal(stats.late, 0);
       assert.equal(stats.missing, 0);
       assert.ok(stats.max <= 27 && stats.avg <= 26.3); // v16: en çok 29, ortalama 26,2
