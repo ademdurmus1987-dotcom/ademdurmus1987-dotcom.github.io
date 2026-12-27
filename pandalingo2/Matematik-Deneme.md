@@ -1,6 +1,6 @@
 # PandaLingo · Matematik bölümünü deneme ve sınama
 
-27 Aralık 2026 · v24 · Canlıdaki v22’nin üstüne kuruldu. Site henüz güncellenmedi. İngilizcesi canlıdaki v22 ile aynıdır; ChatGPT’nin ayrı test ettiği İngilizce v23 (`codex/pandalingo2-ingilizce-v23`) içinde değildir. İkisi birleşirken `gizlilik.html`, `index.html`, `js/store.js` ve `sw.js` elle birleştirilecek.
+27 Aralık 2026 · v24 · v22’nin üstüne kuruldu, Adem’in onayıyla 27 Aralık 2026’da canlı siteye kondu. İngilizcesi v22 ile aynıdır; ChatGPT’nin ayrı test ettiği İngilizce v23 (`codex/pandalingo2-ingilizce-v23`) içinde değildir. İkisi birleşirken `gizlilik.html`, `index.html`, `js/store.js` ve `sw.js` elle birleştirilecek.
 
 ## Nereden başlanır?
 
