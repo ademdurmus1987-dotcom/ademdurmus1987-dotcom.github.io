@@ -54,7 +54,7 @@ class Shop extends Game {
   draw() { const a = this.basket, box = $('.ic', this.el); box.replaceChildren(...a.map((w, i) => h(`<button data-i="${i}" aria-label="${esc(w)}, sepetten çıkar" style="--r:${i / 3 | 0};--c:${i % 3 - (Math.min(3, a.length - (i / 3 | 0) * 3) - 1) / 2}">${art(WORDS[w].img)}</button>`))); this.go.disabled = !a.length || !!this.busy; }
   put(b) {
     if (this.busy) return; const w = b.dataset.w; if (this.basket.length >= 6) { sfx('boing'); return toast('Sepet doldu. Fazlasını sepete dokunup çıkar.'); }
-    this.basket.push(w); this.draw(); const to = $('.ic', this.el).lastElementChild, a = b.getBoundingClientRect(), c = to.getBoundingClientRect(); sfx('drop'); Haptic('drop'); Sound.say(speakerOf(w), 'en', w); b.classList.remove('glow'); if (this.miss > 1) this.hint();
+    this.basket.push(w); this.draw(); const to = $('.ic', this.el).lastElementChild, a = b.getBoundingClientRect(), c = to.getBoundingClientRect(); sfx('drop'); Haptic('drop'); Sound.say('panda', 'en', w); b.classList.remove('glow'); if (this.miss > 1) this.hint();
     if (!calm.matches) to.animate([{ transform: `translate(${a.left + a.width / 2 - c.left - c.width / 2}px,${a.top + a.height / 2 - c.top - c.height / 2}px) scale(1.3)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.8,.3,1.15)' });
   }
   /** Sepete dokununca o ürün (ya da son konan) rafa döner */
@@ -85,7 +85,7 @@ class Catch extends Game {
     this.air = $('.hava', this.el); this.r = this.rig($('.pan', this.el), 'panda'); $('.emir .ses', this.el).onclick = () => this.word && !this.busy && this.say(); this.raf = requestAnimationFrame(t => this.move(t)); this.next(true);
   }
   close(d) { cancelAnimationFrame(this.raf); super.close(d); }
-  say() { this.r.play('listen', 1.6); return Sound.say(speakerOf(this.word), 'en', this.word); }
+  say() { this.r.play('listen', 1.6); return Sound.say('panda', 'en', this.word, { rig: this.r }); }
   /** Balonların evi; çevresinde yavaşça gezinirler, birbirlerine değmezler */
   home(i) { const W = this.air.clientWidth, H = this.air.clientHeight, wide = W > H * 1.25, P = wide ? [[11, 62], [30, 36], [50, 66], [70, 36], [89, 62]] : [[21, 29], [79, 26], [50, 46], [19, 65], [81, 63]]; this.size = Math.min(wide ? H * .34 : H * .165, wide ? W * .16 : W * .27); return [P[i][0] / 100 * W, P[i][1] / 100 * H]; }
   move(t) {
@@ -102,9 +102,9 @@ class Catch extends Game {
     if (this.busy || !this.word || b.gone) return; const w = this.word;
     if (b.w === w) {
       this.busy = true; b.gone = 1; const [x, y] = center(b.e); this.score([w], this.bad); sfx('match', 1 + this.n * .03); sfx('star', 1, .7, .08); Haptic('match'); FX.burst(x, y, 20, { k: ['star', 'dot'], c: ['#ffc93d', '#fff', '#ff9d2e'] }); this.r.play('happy', 1.6); b.e.classList.remove('glow'); b.e.classList.add('tuttu'); b.e.append(h(`<b lang="en">${esc(w)}</b>`)); this.B.forEach(o => o !== b && o.e.classList.add('sol'));
-      $('.emir b', this.el).textContent = `${w} = ${WORDS[w].tr}`; await wait(260); if (this.dead) return; await Promise.race([Sound.say(speakerOf(w), 'en', w), wait(1800)]); await wait(500); return this.next();
+      $('.emir b', this.el).textContent = `${w} = ${WORDS[w].tr}`; await wait(260); if (this.dead) return; await Promise.race([Sound.say('panda', 'en', w, { rig: this.r }), wait(1800)]); await wait(500); return this.next();
     }
-    this.busy = true; this.miss++; this.bad.add(w); sfx('wrong', 1.15, .5); Haptic('bad'); b.e.append(h(`<b lang="en">${esc(b.w)}</b>`)); b.e.classList.add('yanlis'); this.r.play('think', 1.4); await wait(200); if (this.dead) return; await Promise.race([Sound.say(speakerOf(b.w), 'en', b.w), wait(1800)]); await wait(250); if (this.dead) return; // kendi adını söyler, sonra uçar gider
+    this.busy = true; this.miss++; this.bad.add(w); sfx('wrong', 1.15, .5); Haptic('bad'); b.e.append(h(`<b lang="en">${esc(b.w)}</b>`)); b.e.classList.add('yanlis'); this.r.play('think', 1.4); await wait(200); if (this.dead) return; await Promise.race([Sound.say('panda', 'en', b.w, { rig: this.r }), wait(1800)]); await wait(250); if (this.dead) return; // kendi adını söyler, sonra uçar gider
     b.gone = 1; b.e.classList.add('sol'); b.e.disabled = true; sfx('pop', .9, .6); if (this.miss > 1) { $('.emir b', this.el).textContent = w; this.B.find(o => o.w === w).e.classList.add('glow'); } this.busy = false; this.say();
   }
 }

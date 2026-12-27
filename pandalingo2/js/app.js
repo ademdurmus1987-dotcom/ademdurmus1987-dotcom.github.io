@@ -185,7 +185,7 @@ const lv = n => `<span class="lv" aria-label="${n} yıldız">${[1, 2, 3].map(k =
 function albumView() {
   const v = h(`<div class="page"><h1>Kelime albümü</h1><p class="lead">Öğrendiğin her kelime bir çıkartma olur. Dokun ve dinle!</p>${Object.keys(D.w).some(w => WORDS[w]) ? `<div class="yildiz">${[['Bildin', 1], ['Başka gün hatırladın', 2], ['Günler sonra da hatırladın', 3]].map(([t, n]) => `<span>${lv(n)}${t}</span>`).join('')}</div>` : ''}</div>`);
   UNITS.forEach(u => { const ws = [...new Set(u.lessons.flatMap(l => l.words))].filter(w => WORDS[w].unit === u.id), n = ws.filter(w => D.w[w]).length; const s = h(`<section class="alb hue-${u.hue}"><h2>${esc(u.tr)} <span>${n}/${ws.length}</span></h2><div class="stick">${ws.map(w => D.w[w] ? `<button class="stk ${D.w[w].st > 2 ? 'altin' : ''}" data-w="${esc(w)}">${art(WORDS[w].img)}<b lang="en">${esc(w)}</b>${lv(D.w[w].st || 0)}</button>` : `<div class="stk off"><i class="art">?</i></div>`).join('')}</div></section>`); v.append(s); });
-  v.addEventListener('click', e => { const b = e.target.closest('.stk[data-w]'); if (!b) return; const w = WORDS[b.dataset.w]; b.animate([{ transform: 'scale(.85) rotate(-4deg)' }, { transform: 'scale(1.1) rotate(3deg)' }, { transform: 'none' }], { duration: 420, easing: spring }); Sound.say(speakerOf(w.en), 'en', w.en); toast(`${w.en} = ${w.tr}`); }); return v;
+  v.addEventListener('click', e => { const b = e.target.closest('.stk[data-w]'); if (!b) return; const w = WORDS[b.dataset.w]; b.animate([{ transform: 'scale(.85) rotate(-4deg)' }, { transform: 'scale(1.1) rotate(3deg)' }, { transform: 'none' }], { duration: 420, easing: spring }); Sound.say('panda', 'en', w.en); toast(`${w.en} = ${w.tr}`); }); return v;
 }
 /* ---------- Dolap ---------- */
 const SHOP = {
