@@ -124,7 +124,7 @@
   .pik-stock svg{width:100%;height:auto;max-height:30cqh}
   .pik-dish button:last-child{width:76%;height:clamp(48px,11cqh,70px)}
   .pik-dish button:first-child b{top:-5px;right:-2px;font-size:clamp(16px,5.6cqw,28px)}
-  .pik-dish button:first-child svg{transform:translateY(7%)}
+  .pik-dish button:first-child svg{height:90%;transform:translateY(4%)}
   .pik-share{gap:5cqh}
   .pik-share .pik-actions button{font-size:clamp(16px,5cqw,28px)}
   .pik-groups.pik-g2{flex-direction:column}

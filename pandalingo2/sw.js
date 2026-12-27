@@ -1,5 +1,5 @@
 /* Sürüm başına ayrı önbellek. Çevrimdışı paket verilen dosyalar gerçekten saklandığında doğrulanır. */
-const V = 'pandalingo2-v20-m1';
+const V = 'pandalingo2-v20-m2';
 const SHELL = [
   "./",
   "index.html",

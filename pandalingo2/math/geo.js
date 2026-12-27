@@ -29,7 +29,7 @@
       star:'<path d="M60 4L76 39L116 44L86 72L93 112L60 93L26 112L33 72L4 44L44 39Z"/>'};
     if(figures[id])return `<g fill="${c}" stroke="#362d55" stroke-width="3.2">${figures[id]}</g>`;
     if(id==='cube'||id==='box') {
-      const x=id==='box'?5:19,y=id==='box'?39:26,w=id==='box'?86:62,h=id==='box'?54:74;
+      const x=id==='box'?5:19,y=id==='box'?39:26,w=id==='box'?86:62,h=id==='box'?54:62;
       return `<g stroke="#364269" stroke-width="3.1" fill="${c}">
         <path d="M${x} ${y+12}l20 -14h${w}l-20 14Z"/><path d="M${x} ${y+12}l20 -14h${w}l-20 14Z" fill="#ffffff55"/>
         <path d="M${x+w} ${y+12}l20 -14v${h}l-20 14Z"/><path d="M${x+w} ${y+12}l20 -14v${h}l-20 14Z" fill="#362d5540"/>
@@ -56,7 +56,9 @@
     return `<g transform="translate(${x} ${y}) scale(${width/120} ${height/120})">${shape(id,c)}</g>`;
   }
   function house(parts=['box','ridge'],exploded=false){
-    const [body,roof]=parts, length=body==='cube'?101:142, x=100-length/2;
+    const [body,roof]=parts;
+    if(body==='pillar')return svg(group('pillar',43,62,114,114,2)+group(roof,38,-5,124,120,roof==='ridge'?0:1),'0 0 200 190','gx-house');
+    const length=body==='cube'?102:142, x=100-length/2;
     const color=roof==='blueRoof'?'#40a8fa':'#ff6b6b';
     return svg(`<ellipse cx="103" cy="179" rx="85" ry="10" fill="#27426122"/>
     ${body?`<g stroke="#473955" stroke-width="3.3"><path d="M${x} 99h${length-25}l25 -15H${x+25}Z" fill="#ffe6a6"/>
@@ -76,6 +78,7 @@
     return ids.map((id,i)=>btn(id,render(id,i),labels[id])).join('');
   }
   function choice(s,ids,art,render,labels=names,init) {
+    s.choices=ids;
     s.mount=api=>{
       const el=root(api,`<div class="gx-scene">${art}</div><div class="gx-line">${buttons(ids,render,labels)}</div>`,'gx-choice');
       const choices=q(el,'.gx-line');
@@ -103,37 +106,64 @@
     const tower=svg(group('pillar',48,59,82,89,3)+group('orb',58,6,62,62,0),'0 0 180 150');
     const gate=svg(group('cube',10,60,82,82,2)+group('cube',108,60,82,82,2)+group('box',14,-13,174,120,1),'0 0 200 150');
     const castle=svg(group('pillar',10,48,78,104,4)+group('pillar',110,48,78,104,4)+group('ridge',5,-2,88,77,0)+group('ridge',104,-2,88,77,0),'0 0 200 150');
-    for(const [id,title,text,art,opts,target,hint,success] of [
+    const models=[
       ['cati','Çatının biçimi','Evin çatısını hangi parçayla yaparsın?',house(parts,true),['box','ridge','pillar'],'ridge','Ön ve arka yüzü üçgen olan parçayı ara.','Üçgen prizmayı çatıda kullandın.'],
       ['fener','Kamp feneri','Işığın altındaki desteği bul.',tower,['pillar','orb','cube'],'pillar','Alt parçanın iki ucu daire biçiminde.','Küreyi bir silindir taşıyor.'],
       ['kopru','Köprünün ayakları','Köprünün iki ayağı hangi cisme benziyor?',gate,['pillar','box','cube'],'cube','İki sarı ayağa bak.','İki küp, dikdörtgen prizmayı taşıyor.'],
       ['kule','Gözetleme kuleleri','İki kulenin gövdelerini hangi parçayla kurarsın?',castle,['ridge','pillar','box'],'pillar','Çatıların altındaki mor gövdeleri incele.','İki silindirin üstüne iki üçgen prizma koyabilirsin.']
-    ]) steps.push(choice(base(id,title,text,hint,names[target]+' modelini yapının ilgili parçasıyla karşılaştır.',success,target,
+    ];
+    // Aynı yapıdaki diğer parçayı ayrı bir yönergeyle sor.
+    const other=[
+      ['Evin gövdesi','Çatının altındaki uzun parçayı bul.','box','Alt parçanın uzun yüzlerine bak.'],
+      ['Lamba','Fenerin en üstündeki ışığı hangi cisimle yaparsın?','orb','Her yandan yuvarlak olanı ara.'],
+      ['Köprü yolu','Ayakların üstündeki yolu yapan parçayı seç.','box','İki ayağı birden kaplayan uzun parçaya bak.'],
+      ['Kulelerin tepesi','Kulelerin çatılarında kullanılan cismi seç.','ridge','Mor gövdelerin üstündeki parçalara bak.']
+    ];
+    models.forEach(([id],j)=>{
+      const index=(j+seed)%4;
+      let [,title,text,art,opts,target,hint,success]=models[index];
+      if(Math.floor(seed/4)%2){
+        [title,text,target,hint]=other[index];
+        success=names[target]+' biçimindeki parçayı buldun.';
+      }
+      steps.push(choice(base(id,title,text,hint,names[target]+' modelini yapının ilgili parçasıyla karşılaştır.',success,target,
       id==='kule'?'yapı':'parçalama',{transfer:id==='kule'}),shift(opts,seed),art));
-    const build=base('kamp-evim','Kendi evin','Bir gövde ve bir çatı seçip evini kur.',
+    });
+    const build=base('kamp-evim','Kendi evin','Önce küp veya dikdörtgen prizma, sonra çatı seç.',
       'Önce düz yüzlü gövdeyi, sonra üçgen uçlu çatıyı seç.','Küp ya da uzun kutuyu yerleştir. Üstüne bir çatı koy.',
       'İki farklı cismi birleştirerek kendi kamp evini yaptın.',['cube','ridge'],'inşa',{transfer:true});
     build.check=v=>({ok:Array.isArray(v)&&v.length===2&&['cube','box'].includes(v[0])&&['ridge','blueRoof'].includes(v[1])});
+    const plan=seed%4;
+    if(plan){
+      const body=plan===1?'cube':plan===2?'box':'pillar';
+      build.prompt=names[body]+' gövdeli, üçgen prizma çatılı bir ev kur.';
+      build.hint='Önce gövdenin yüzlerini incele.';
+      build.demo=names[body]+' seç, sonra üçgen uçlu bir çatı ekle.';
+      build.solution=[body,'ridge'];
+      build.check=v=>({ok:Array.isArray(v)&&v.length===2&&v[0]===body&&['ridge','blueRoof'].includes(v[1])});
+    }
     build.mount=api=>{
-      const ids=['cube','box','ridge','blueRoof'];
+      const ids=['cube','box','pillar','ridge','blueRoof'];
       let pair=api.state.pair||[null,null];
       const el=root(api,'<div class="gx-scene"></div><div class="gx-line">'+buttons(ids,k=>icon(k,k==='ridge'?0:k==='blueRoof'?1:2))+'</div>','gx-choice');
       function show(){
         const scene=q(el,'.gx-scene');
-        scene.innerHTML=pair.some(Boolean)?house(pair):'<div class="gx-ghost">'+house()+'</div>';
+        scene.innerHTML=pair[0]&&(!['cube','box','pillar'].includes(pair[0])||pair[1]&&!['ridge','blueRoof'].includes(pair[1]))?
+          svg(group(pair[0],45,75,100)+group(pair[1],45,0,100),'0 0 190 180'):
+          pair.some(Boolean)?house(pair):'<span>Gövde + çatı</span>';
         all(el,'button').forEach(b=>b.setAttribute('aria-pressed',String(pair.includes(b.dataset.gx))));
       }
       bind(el,id=>{
-        const i=ids.indexOf(id)<2?0:1;
-        pair=[...pair];pair[i]=id;api.state.pair=pair;show();api.select(pair.every(Boolean)?pair:null);
+        if(pair[0]===null||pair[1]!==null)pair=[id,null];else pair=[pair[0],id];
+        api.state.pair=pair;show();api.select(pair.every(Boolean)?pair:null);
       });
-      show();return support(()=>one(el,pair[0]?'ridge':'cube').classList.add('gx-tip'));
+      show();return support(()=>one(el,pair[0]?'ridge':build.solution[0]).classList.add('gx-tip'));
     };
     return [...steps,build];
   }
 
   function design(seed) {
-    const motif=svg(group('tri',54,-4,83,81,0)+group('square',53,48,84,84,1)+group('rect',9,37,58,112,3)+group('disc',129,7,52,52,2)+group('ring',128,61,55,55,4),
+    const motif=svg(group('tri',54,-4,83,81,0)+group('square',53,48,84,84,1)+group('rect',15,29,34,112,3)+group('disc',129,7,52,52,2)+group('ring',128,61,55,55,4),
       '0 0 190 130');
     const plan=[
       ['iz','Deseni incele','Dört kenarı eşit olan kareye dokun.','square',['tri','square','disc'],'Karenin dört köşesini ve eşit kenarlarını izle.','Dört kenarı eşit kareyi buldun.'],
@@ -142,14 +172,23 @@
       ['daire','Güneş parçası','Yuvarlak ve içi dolu parçayı seç.','disc',['ring','disc','tri'],'Güneşin sınırını da içini de düşün.','Daire, çemberi ve iç bölgesini kapsar.'],
       ['kilim','Kilim deseni','İki uzun, iki kısa kenarlı parçayı seç.','rect',['square','tri','rect'],'Dört köşesi var. Karşılıklı kenarlarını karşılaştır.','Bu dikdörtgenin karşılıklı kenarları eşit.']
     ];
-    const steps=plan.map(([id,title,prompt,key,ids,hint,success],i)=>choice(
-      base(id,title,prompt,hint,names[key]+' modelini desenin içinde de ara.',success,key,i>2?'desen':'özellik',{assessed:i>0}),shift(ids,seed),motif,k=>icon(k,(i+seed)%5)));
-    const s=base('mozaik','Kendi desenin','En az iki farklı şekille üç yeri süsle.',
-      'Bir şekil seç, sonra boş bir göze dokun.','İki üçgenin yanına bir kare koyabilirsin.',
-      'Farklı şekilleri bir araya getirip yeni bir desen kurdun.',
-      ['tri','square','disc',null,null,null,null,null,null],'çizim',{transfer:true});
+    const steps=plan.map(([id],i)=>{
+      const index=i?1+(i-1+seed)%4:0;
+      let [,title,prompt,key,ids,hint,success]=plan[index];
+      if(i&&Math.floor(seed/4)%2){
+        prompt=['','Desenin en üstündeki şekli seç.','Sağ altta hangi şekil var?','Sağ üstteki şekli bul.','Soldaki ince uzun şekli bul.'][index];
+        title='Desendeki yeri';
+      }
+      return choice(
+      base(id,title,prompt,hint,names[key]+' modelini desenin içinde de ara.',success,key,i>2?'desen':'özellik',{assessed:i>0}),shift(ids,seed),motif,k=>icon(k,(i+seed)%5));
+    });
     const tiles=['tri','rect','square','ring','disc'];
-    s.check=v=>({ok:Array.isArray(v)&&v.length===9&&Array.from(v).every(k=>k===null||tiles.includes(k))&&v.filter(Boolean).length>=3&&new Set(v.filter(Boolean)).size>=2});
+    const pattern=shift(tiles,seed+1).slice(0,3);
+    const s=base('mozaik','Kendi desenin','Üst sırayı soldan sağa süsle. '+pattern.map(k=>names[k]).join(', ')+'.',
+      'Bir şekil seç, sonra boş bir göze dokun.','İlk kutuya '+names[pattern[0]].toLocaleLowerCase('tr')+' koy. Sonra sağa ilerle.',
+      'Farklı şekilleri bir araya getirip yeni bir desen kurdun.',
+      pattern.concat(Array(6).fill(null)),'çizim',{transfer:true});
+    s.check=v=>({ok:Array.isArray(v)&&v.length===9&&Array.from(v).every(k=>k===null||tiles.includes(k))&&pattern.every((k,i)=>v[i]===k)});
     s.mount=api=>{
       let chosen=api.state.chosen||'tri',grid=api.state.grid||Array(9).fill(null);
       const el=root(api,'<div class="gx-grid">'+repeat(9,i=>btn(i,'','Desen gözü '+(i+1)))+'</div><div class="gx-palette">'+buttons(tiles)+'</div>','gx-art');
@@ -164,7 +203,7 @@
         api.state.grid=grid;show();api.select(grid.filter(Boolean).length>=3?grid:null);
       });
       show();
-      return support(()=>{q(palette,'button').classList.add('gx-tip');const n=grid.indexOf(null);if(n>=0)one(board,n).classList.add('gx-tip');});
+      return support(()=>{const n=pattern.findIndex((k,i)=>grid[i]!==k);if(n>=0){one(palette,pattern[n]).classList.add('gx-tip');one(board,n).classList.add('gx-tip');}});
     };
     return [...steps,s];
   }
@@ -177,11 +216,17 @@
       ['kose','Hangi şekil?','Döndürülmüş kareyi aslıyla eşleştir.','square',['kite','rect','square'],45,1.26,-18],
       ['cati','Çatıyı döndür','Bu çatı parçası hangi cisme benziyor?','ridge',['ridge','cube','box'],150,1.05,14]
     ].map(([id,title,prompt,key,ids,r,z,t],i)=>{
+      if(i){
+        const objects=i===3||i===5, pool=objects?['pillar','box','cube','ridge']:['tri','rect','square','kite'];
+        key=pool[(pool.indexOf(key)+seed)%4];
+        ids=shift(pool,i);
+        if(i>=3){title='Biçimi koru';prompt=i===3?'Yana yatan cismin dik hâlini bul.':i===4?'Dönen şeklin ilk hâlini bul.':'Bu parça hangi cisme benziyor?';}
+      }
       const start=base(id,title,prompt,'Kenarları, köşeleri ya da yüzleri başta ve sonda karşılaştır.',
         'Dokunup geri çevir. '+names[key]+' biçimini koruyor.',names[key]+' aynı biçimde kaldı. Yönü, yeri veya boyu değişebilir.',key,
         i===3||i===5?'cisim':'şekil',{assessed:i!==0,transfer:i===5});
       const art=btn('move',svg('<g class="gx-moving">'+group(key,70,20,100,100,(seed+i)%5)+'</g>','0 0 240 140')+'<span>Dokun ve incele</span>','Değişimi izle','gx-move');
-      return choice(start,shift(ids,seed),art,k=>icon(k,(seed+i+2)%5),names,(el,api)=>{
+      return choice(start,shift(ids,seed*2+i),art,k=>icon(k,(seed+i+2)%5),names,(el,api)=>{
         const m=one(el,'move'),g=q(el,'.gx-moving');
         let on=false, manual=false;
         function toggle(){on=!on;g.style.transform=on?'translateX('+t+'px) rotate('+r+'deg) scale('+z+')':'none';}
@@ -204,13 +249,13 @@
   function liquid(seed) {
     const relation=(guess,total)=>guess<total?'low':guess>total?'high':'same';
     function pour(id,title,total,assessed=true,transfer=false) {
-      // Eş derinlikli kapların iç kesitleri. Aynı sürahiye küçükten 6,
-      // büyükten 3 ölçek sığar. Her bardak aynı seviyeye kadar doludur.
+      // Eş derinlikli kapların iç kesitleri. Ölçek sayısı kadar bardak bir sürahiyi doldurur.
       const size=(6+57*83/(total*51))/63;
       const labels={low:'Az',same:'Tam',high:'Fazla'};
       const s=base(id,title,'Kaç bardak sığar? Tahmin et, sonra dök.',
         'Bir bardak seçip sürahi dolana kadar aynı bardakla devam et.','Tahminin ölçümden küçükse az, büyükse fazla, eşitse tam.',
-        'Önce tahmin ettin, sonra ölçümle karşılaştırdın.',{guess:3,pours:total,result:relation(3,total)},'ölçüm',{assessed,transfer});
+        'Önce tahmin ettin, sonra ölçümle karşılaştırdın.',{guess:total,pours:total,result:'same'},'ölçüm',{assessed,transfer});
+      s.actual=total;
       s.check=v=>{
         const ok=!!v&&Number.isInteger(v.guess)&&v.guess>=1&&v.guess<=8&&v.pours===total&&v.result===relation(v.guess,total);
         return {ok,success:ok?'Tahminin '+v.guess+' bardaktı. Ölçünce '+v.pours+' bardak buldun.':s.success,
@@ -231,7 +276,7 @@
           }else if(st.pours<total){
             line.innerHTML=btn('pour','Bir bardak dök','Bir bardak dök')+btn('reset','Baştan','Ölçümü yeniden başlat');
             bind(line,k=>{
-              if(k==='reset'){st.guess=null;st.pours=0;}
+              if(k==='reset'){if(st.pours)api.assist();st.guess=null;st.pours=0;}
               else {st.pours++;api.tick();}
               show();api.save();
               if(k==='pour')q(el,'.gx-glass').classList.add('gx-tilt');
@@ -252,19 +297,18 @@
       return s;
     }
     const glasses=svg('<path d="M10 107H238" stroke="#784635" stroke-width="5"/>','0 0 250 120');
-    function compare(id,prompt,answer,hint,demo,success){
-      return choice(base(id,'Aynı sürahi',prompt,hint,demo,success,answer,'karşılaştırma',{transfer:true}),
-        shift(['small','big'],seed),'<div class="gx-water-pair">'+glass(1,1)+glasses+'</div>',
-        k=>glass(k==='small'?.34:.586,1,true),{small:'Küçük bardak',big:'Büyük bardak'});
+    function compare(id,offset){
+      const sizes=shift([2,3,4,6],seed+offset), [n,m,l]=sizes, less=(seed+offset)%2===0;
+      const labels={a:n+' bardak',b:m+' bardak',c:l+' bardak'};
+      const target=['a','b','c'][sizes.indexOf((less?Math.min:Math.max)(n,m,l))];
+      return choice(base(id,'Aynı sürahi','Aynı sürahiyi üç kez doldurduk. Hangi bardak en '+(less?'büyük?':'küçük?'),
+        'Her seferinde sürahi tamamen doldu.','Büyük bardakla daha az kez su dökersin.','Aynı sürahiye küçük bardaktan daha çok sığar.',target,'karşılaştırma',{transfer:true}),
+        shift(['a','b','c'],seed),'<div class="gx-water-pair">'+glass(1,1)+glasses+'</div>',k=>labels[k],labels);
     }
     return [
-      pour('dene','Benimle ölç',3,false),pour('mini','Küçük bardak',6),
-      pour('iri','Büyük bardak',3),
-      compare('hiz','Hangi bardakla daha az dökersin?','big','Bir seferde daha çok su alanı ara.',
-        'Büyük bardak her seferinde daha fazla su taşır.','Büyük bardakla aynı sürahiye daha az kez su dökersin.'),
-      pour('yeni','Kamp mutfağı',4+seed%2,true,true),
-      compare('tekrar','Hangi bardakla daha çok kez dökersin?','small','Bir seferde daha az su alanı ara.',
-        'Küçük bardağı daha çok kez doldurursun.','Aynı miktar su için küçük bardaktan daha çok gerekir.')
+      pour('dene','Benimle ölç',3,false),pour('mini','Küçük bardak',5+seed%4),
+      pour('iri','Büyük bardak',2+seed%4),compare('hiz',0),
+      pour('yeni','Kamp mutfağı',4+seed%4,true,true),compare('tekrar',1)
     ];
   }
 
@@ -273,6 +317,10 @@
     const adjacent=(a,b)=>Math.abs(a%4-b%4)+Math.abs(Math.floor(a/4)-Math.floor(b/4))===1;
     const cells=seq(12);
     function route(id,title,start,end,rocks,star=-1,assessed=true,transfer=false){
+      if(assessed){
+        const flip=[0,3,8,11][seed%4];
+        start^=flip;end^=flip;rocks=rocks.map(i=>i^flip);if(star>=0)star^=flip;
+      }
       const includes=p=>star<0||p.includes(star);
       const atEnd=p=>p.at(-1)===end && includes(p);
       const options=p=>cells.filter(i=>!rocks.includes(i)&&adjacent(p.at(-1),i));
@@ -357,28 +405,34 @@
       route('engel','Kaya düştü',8,3,[9,5]),
       route('ters','Dönüş yolu',3,8,[6,10]),
       route('yildiz','Yeni bir kural',8,11,[5],1),
-      route('ziyaret','Gezi planı',seed%2?3:0,seed%2?8:11,[5,6],seed%2?11:8,true,true)
+      route('ziyaret','Gezi planı',0,11,[5,6],8,true,true)
     ];
   }
 
   function symmetry(seed) {
     const labels={yes:'Örtüşür',no:'Örtüşmez'};
     function fold(i,same){
-      const s=base('kat-'+i,i?'Katlayıp dene':'Kelebeğin kanatları',
-        'İki kanat katlanınca tam üst üste gelir mi?',
-        'Kanatların şekline ve beneklerin yerine bak.','Katla düğmesine dokun. Beneklerin tam üst üste gelip gelmediğini izle.',
-        same?'Kanatlar ve benekler üst üste geldi. İki taraf birbirinin yansıması.':'Beneklerin yerleri farklı. Bu desen tam örtüşmüyor.',
+      const figures=[
+        ['Kelebek','M0 65C-98 -40 -120 52 -65 78C-110 140 -22 155 0 88Z'],
+        ['Yaprak','M0 12Q-116 73 0 138Z'],
+        ['T harfi','M0 16H-85V48H-18V134H0Z'],
+        ['Üçgen','M0 12L-87 132H0Z'],
+        ['Kalp','M0 39C-52 -33 -153 45 0 137Z']
+      ];
+      const [name,path]=figures[i?1+(seed+2*(i-1))%4:0];
+      const s=base('kat-'+i,name,name+' ortadaki çizgiden katlanınca tam örtüşür mü?',
+        'Çizginin iki yanını karşılaştır.','İki yarıdaki kenarların üst üste gelip gelmediğine bak.',
+        same?'İki taraf birbirinin yansıması.':'İki yarı tam örtüşmüyor.',
         same?'yes':'no','katlama',{assessed:i!==0});
-      const wing=(mirror,dy)=>`<g transform="translate(110 0) scale(${mirror?-1:1} 1)">
-        <path d="M0 65C-98 -40 -120 52 -65 78C-110 140 -22 155 0 88Z" fill="${colors[(i+4)%6]}" stroke="#362d55" stroke-width="4"/>
-        <path d="M-7 72L-63 52M-7 84L-43 105" stroke="#ffffff70" stroke-width="6"/>
-        <circle cx="-61" cy="${41+dy}" r="13" fill="#ffef8d" stroke="#533a59" stroke-width="3"/>
-        <circle cx="-40" cy="105" r="10" fill="#9af1dc" stroke="#533a59" stroke-width="3"/></g>`;
-      const art=btn('fold',svg(wing(true,0)+'<g class="gx-wing">'+wing(false,same?0:22)+'</g>'+
-        '<path d="M110 6V145" stroke="#313053" stroke-dasharray="5 5" stroke-width="3"/><path d="M110 59V105" stroke="#372a4a" stroke-width="12"/>','0 0 220 150')+'<span>Katla</span>','Kanatları katla','gx-move');
+      const wing=(mirror,shrink)=>`<g transform="translate(110 0) scale(${(mirror?-1:1)*(shrink ? .58 : 1)} 1)">
+        <path d="${path}" fill="${colors[(i+4)%6]}" stroke="#362d55" stroke-width="4"/>
+        ${i?'':'<circle cx="-61" cy="41" r="13" fill="#ffef8d"/><circle cx="-40" cy="105" r="10" fill="#9af1dc"/>'}</g>`;
+      const art=btn('fold',svg(wing(true,0)+'<g class="gx-wing">'+wing(false,!same)+'</g>'+
+        '<path d="M110 6V145" stroke="#313053" stroke-dasharray="5 5" stroke-width="3"/>','0 0 220 150')+'<span>Katla</span>','Şekli katla','gx-move');
       return choice(s,['yes','no'],art,k=>labels[k],labels,(el,api)=>{
         const foldButton=one(el,'fold');
         function toggle(){
+          if(i)api.assist();
           const closed=foldButton.classList.toggle('gx-folded');
           q(foldButton,'span').textContent=closed?'Aç':'Katla';
         }
@@ -389,6 +443,8 @@
     }
     function mirror(i,left) {
       const reflected=k=>4*Math.floor(k/4)+3-k%4;
+      const half=[0,1,4,5,8,9];
+      left=left.map(k=>half[(half.indexOf(k)+seed)%6]);
       const target=left.map(reflected);
       const s=base('ayna-'+i,i===2?'Yansıyan kilim':'Ayna oyunu','Soldaki desenin yansımasını sağa yerleştir.',
         'Çizgiye yakın kare sağda da yakın olmalı.','Aynı satırda çizgiden eşit uzaklıktaki kareleri seç.',
@@ -409,25 +465,28 @@
           });
         }
         function update(v){
-          selected=api.state.chosen=v;show();api.select(v.length?[...v]:null);
+          field.classList.remove('gx-check');one(el,'fold').textContent='Katla';
+          selected=api.state.chosen=v;preview=0;show();api.select(v.length?[...v]:null);
         }
         bind(field,id=>{const n=+id.slice(1);update(selected.includes(n)?selected.filter(k=>k!==n):[...selected,n]);});
         one(el,'clear').onclick=()=>update([]);
         one(el,'fold').onclick=()=>{
           const closed=field.classList.toggle('gx-check');
           one(el,'fold').textContent=closed?'Aç':'Katla';
-          preview=closed?target.length:0;show();
+          if(closed&&selected.length)api.assist();
+          preview=0;show();
         };
         show();
         return support(n=>{preview=n===1?1:target.length;show();});
       };
       return s;
     }
-    return [fold(0,true),fold(1,!!(seed%2)),fold(2,!(seed%2)),mirror(0,[1,8]),mirror(1,[0,5,8]),mirror(2,[1,4,5,9])];
+    const same=seed%2!==Math.floor(seed/4)%2;
+    return [fold(0,true),fold(1,same),fold(2,!same),mirror(0,[1,5]),mirror(1,[0,5,8]),mirror(2,[1,4,5,9])];
   }
 
   function survey(seed) {
-    const a=seed%2?2:4,b=seed%2?4:2, totals=[a,b];
+    const totals=[[5,2],[2,6],[7,1],[3,5],[6,1],[1,7],[5,3],[2,5]][seed%8], [a,b]=totals;
     const fruits=['apple','pear'], votes=shift([...Array(a).fill(0),...Array(b).fill(1)],2+seed);
     const labels={team:'Piknik grubu',one:'Sadece ben',fruit:'Hangi meyveyi seçer?',time:'Saat kaç?'};
     const topic=base('soru','Piknik hazırlığı','Grubun meyve seçimini öğrenmek için soru kur.',
@@ -445,7 +504,7 @@
       bind(el,k=>{pair=[...pair];pair[k==='team'||k==='one'?0:1]=k;api.state.pair=pair;show();api.select(pair.every(Boolean)?pair:null);});
       show();return support(()=>one(el,pair[0]==='team'?'fruit':'team').classList.add('gx-tip'));
     };
-    const gather=base('oylar','Her kişiye bir oy','Altı karta dokun. Herkesin seçimini topla.',
+    const gather=base('oylar','Her kişiye bir oy',votes.length+' karta dokun. Herkesin seçimini topla.',
       'Yüzü kapalı kartlara dokun.','Her kart bir arkadaşın seçimini gösteriyor.',
       'Herkesin seçimini bir kez kaydettin.',seq(votes.length),'toplama',{assessed:false});
     gather.check=v=>({ok:Array.isArray(v)&&v.length===votes.length&&seq(votes.length).every(k=>v.includes(k))});
@@ -465,7 +524,7 @@
       if(k==='freq')return '<b>'+n+'</b>';
       if(k==='tally')return svg(repeat(Math.min(4,n),i=>'<path d="M'+(11+i*15)+' 8v36" stroke="currentColor" stroke-width="5"/>')+
         (n>=5?'<path d="M5 41L62 10" stroke="currentColor" stroke-width="5"/>':'')+
-        (n>=6?'<path d="M81 8V44" stroke="currentColor" stroke-width="5"/>':''),'0 0 106 52');
+        repeat(Math.max(0,n-5),i=>'<path d="M'+(77+13*i)+' 8v36" stroke="currentColor" stroke-width="5"/>'),'0 0 114 52');
       return repeat(n,()=>icon('star',2));
     }
     const pairs=(kind,counts)=>fruits.map((f,i)=>'<div class="gx-data-row">'+icon(f)+'<span>'+unit(kind,counts[i])+'</span></div>').join('');
@@ -500,7 +559,7 @@
       'Her yıldız bir kişinin seçimi. Satırları yan yana düşün.',
       'Uzun satır daha çok seçilen meyveyi gösterir.',success,target,'yorum',{transfer}),fruits,table(counts));
     return [topic,gather,
-      enter('tally','Çetele','Her oy için doğru satıra bir çizgi ekle.','Elmalar üst sıraya, armutlar alt sıraya.','Kartlara tek tek bak. Artı düğmesine her kart için bir kez dokun.','Her kişiyi bir çizgi ile gösterdin.'),
+      enter('tally','Çetele','Her oya bir çizgi ekle. Beşinci çizgi dördünü keser.','Elmalar üst sıraya, armutlar alt sıraya.','Kartlara tek tek bak. Artı düğmesine her kart için bir kez dokun.','Her kişiyi bir çizgi ile gösterdin.'),
       enter('freq','Sıklık tablosu','Çizgi sayısını kendi satırına yaz.','Her satırı ayrı say.','Üstteki çizgiler elmaya, alttakiler armuda ait.','Çeteledeki çizgileri sayı ile gösterdin.','tally'),
       enter('chart','Şekil grafiği','Her kişi için bir yıldız ekle.','Tablodaki sayıya bak. Her yıldız bir kişiyi gösterir.','Meyveye bakıp kendi satırına o sayı kadar yıldız ekle.','Her oyu bir yıldız ile gösterdin.','freq'),
       choose('az','Grafiği oku','Hangi meyve daha az seçilmiş?',totals,best==='apple'?'pear':'apple','Daha kısa satırı buldun. Bu meyve daha az seçilmiş.',false),

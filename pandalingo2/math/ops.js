@@ -159,11 +159,11 @@
     };
   }
 
-  // Tahminin uzaklığı başarı ölçütü değildir. Eşit, eksik ya da fazla olduğunu çocuk yorumlar.
+  // İlk tahmin kilitlenir. Yakınlığı bütün dersler için okul hesaplar.
   const relation=(g,n)=>g===n?'eşit':g<n?'az':'fazla';
   function numeric(opts){
     const {answer,estimate=false,question,max=100}=opts;
-    const sample=Math.min(max,Math.round(answer/10)*10);
+    const sample=answer<10?answer:Math.min(max,Math.round(answer/10)*10);
     return {...opts,solution:estimate?{guess:sample,n:answer,compare:relation(sample,answer)}:answer,
       check(v){
         if(!estimate)return {ok:v===answer};
@@ -192,7 +192,8 @@
           tools.hidden=!ready;el.classList.toggle('op-locked',!!ready);
           if(estimate){
             guess.hidden=!!ready;
-            guess.querySelector('output').textContent=s.guess;
+            by(el,'fix').disabled=!s.chosen;
+            guess.querySelector('output').textContent=s.chosen?s.guess:'?';
             el.querySelector('.op-compare b').textContent=s.guess;
             for(const label of ['az','eşit','fazla']){
               by(el,label).setAttribute('aria-pressed',String(s.compare===label));
@@ -210,12 +211,12 @@
         if(estimate){
           const slider=el.querySelector('input');
           function adjust(n){
-            s.guess=Math.min(max,Math.max(0,n));slider.value=s.guess;
+            s.chosen=true;s.guess=Math.min(max,Math.max(0,n));slider.value=s.guess;
             refresh(false);api.save();api.tick();
           }
-          slider.oninput=()=>adjust(Number(slider.value));
+          slider.oninput=slider.onpointerup=()=>adjust(Number(slider.value));
           by(el,'less').onclick=()=>adjust(s.guess-1);by(el,'more').onclick=()=>adjust(s.guess+1);
-          by(el,'fix').onclick=()=>{s.lock=true;refresh();};
+          by(el,'fix').onclick=()=>{if(!s.chosen)return;s.lock=true;refresh();};
           for(const label of ['az','eşit','fazla'])by(el,label).onclick=()=>{s.compare=label;refresh();};
         }
         function key(k){
@@ -245,7 +246,7 @@
     function computeWeight(a,k,b){return calc(a,k,b).answer;}
     const total=weight(L,solution);
     if(total!==weight(R,solution))throw Error('Terazi dengelenmiyor');
-    const values=rotate(solution===0?[0,1,2]:[solution-1,solution,solution+1],seed);
+    const values=rotate(solution===0?[0,1,2]:L[1]==='×'&&solution===5?[3,4,5]:[solution-1,solution,solution+1],seed);
     return {
       id,title:teach?'Dengeyi bulalım':'İki taraf da eşit',
       prompt:teach?'Sayıları dene. Ağır olan taraf aşağı iner. Teraziyi dengele.':'Boşluğa hangi sayıyı koyarsan iki taraf eşit olur?',
@@ -258,25 +259,26 @@
         const el=board(api,'scale',`<div class="op-balance">
           <div class="op-stand"></div><div class="op-beam">
           ${[0,1].map(i=>`<div class="op-pan op-side${i}"><span></span><i></i></div>`).join('')}</div>
-          <div class="op-pivot">=</div></div>
+          <div class="op-pivot">?</div></div>
           <div class="op-row">${values.map(v=>btn(v,v)).join('')}</div>`);
         function paint(){
           const a=weight(L,s.pick??0),b=weight(R,s.pick??0);
-          const angle=Math.max(-10,Math.min(10,(b-a)*5));
+          const reveal=teach||s.checked, equal=reveal&&s.pick!=null&&a===b;
+          const angle=reveal?Math.max(-10,Math.min(10,(b-a)*5)):0;
           el.style.setProperty('--tilt',angle+'deg');
-          el.classList.toggle('op-equal',s.pick!=null&&a===b);
-          el.querySelector('.op-pivot').textContent=s.pick!=null&&a===b?'=':'?';
+          el.classList.toggle('op-equal',!!equal);
+          el.querySelector('.op-pivot').textContent=equal?'=':'?';
           el.querySelectorAll('.op-pan').forEach((e,i)=>{
             e.querySelector('span').innerHTML=show(i?R:L,s.pick);
-            e.querySelector('i').textContent=s.help&&(s.pick!=null||!(i?R:L).includes(null))?(i?b:a):'';
+            e.querySelector('i').textContent=reveal&&s.help&&(s.pick!=null||!(i?R:L).includes(null))?(i?b:a):'';
           });
           values.forEach(v=>by(el,v).setAttribute('aria-pressed',String(s.pick===v)));
         }
-        function put(v){s.pick=v;paint();api.select(v);}
+        function put(v){s.checked=false;s.pick=v;paint();api.select(v);}
         values.forEach(v=>by(el,v).onclick=()=>put(v));
         function help(n){s.help=n;paint();api.save();}
         paint();
-        return {help,wrong(v,n){help(n);}};
+        return {help,wrong(v,n){s.checked=true;help(n);},correct(){s.checked=true;paint();}};
       }
     };
   }
@@ -313,6 +315,7 @@
     const q=calc(a,'+',b),take=calc(c,'−',d);
     const l=13+k,m=15+k,n=11,all=calc(calc(l,'+',m).answer,'+',n).answer;
     const cash=50+k,cost=18+k,gift=9+k,rest=calc(calc(cash,'−',cost).answer,'+',gift).answer;
+    const packs=1+k%4;
     return [exchange(false),exchange(true),
       numeric({id:'op1-fidan',rep:'problem',title:'Kamp bahçesi',prompt:`${a} fidan vardı. ${b} fidan daha diktik. Şimdi kaç fidan var?`,
         question:leaf+card(a,'Önce')+' + '+card(b,'Yeni'),answer:q.answer,starter:(a%10)+' + '+(b%10)+' = ?',
@@ -322,10 +325,10 @@
         question:card(c,'Yol')+' − '+card(d,'Gittik'),answer:take.answer,starter:c+' − '+10*Math.floor(d/10)+' = '+(c-10*Math.floor(d/10)),
         hint:'Yürüdüğümüz bölümü yolun tamamından çıkar.',demo:'Önce tam onlukları çıkar. Sonra kalan birlikler kadar geri git.',
         success:`${take.expr} = ${take.answer}. Kalan yolu buldun.`}),
-      choice({id:'op1-paket',title:'Bir deste, bir düzine',rep:'model',prompt:'Bir deste kalemle bir düzine kalemi birleştir. Hangi işlem anlatır?',
-        question:card('1','Deste')+' + '+card('1','Düzine'),answers:['10 + 12','10 + 10','12 − 10'],solution:'10 + 12',
+      choice({id:'op1-paket',title:'Deste ve düzine',rep:'model',prompt:`${packs} deste kalemle bir düzine kalemi birleştir. Hangi işlem anlatır?`,
+        question:card(packs,'Deste')+' + '+card('1','Düzine'),answers:[packs*10+' + 12',packs*10+' + 10',packs*10+' − 10'],solution:packs*10+' + 12',
         hint:'Deste ve düzine aynı sayıda değil.',demo:'Bir deste 10, bir düzine 12 tanedir. İkisini birleştir.',
-        success:'10 ile 12’yi birleştirdin. Toplam 22 kalem oldu.'},seed+2),
+        success:`Toplam ${packs*10+12} kalem oldu.`},seed+2),
       numeric({id:'op1-uc',rep:'üç toplanan',title:'Üç kutu',prompt:'Üç kutudaki yıldızları tek kutuya koy. Kaç yıldız olur?',
         question:card(l,'Kutu 1')+' + '+card(m,'Kutu 2')+' + '+card(n,'Kutu 3'),answer:all,starter:l+' + '+m+' = '+(l+m),
         hint:'Önce iki kutuyu birleştir. Üçüncüyü de ekle.',demo:`İlk iki kutuda ${l+m} yıldız var. Buna ${n} daha ekle.`,
@@ -404,9 +407,9 @@
         hint:'İki sayı ve toplama işareti değişmesin.',demo:'İkinci sayı başa, birinci sayı sona gelsin.',success:'Toplananların yeri değişti. Toplam değişmedi.'},seed+1),
       mental(calc(38+n,'+',24+2*n),'op2-gun',`Sabah ${38+n}, akşam ${24+2*n} fidan diktik. Toplamı tahmin et ve hesapla.`,'Fidan bahçesi',true),
       mental(calc(87+n,'−',43+n*2),'op2-adim',`${87+n} adımın ${43+n*2} adımını attık. Kalanı tahmin et ve hesapla.`,'Patika',true),
-      choice({id:'op2-yol',title:'İki yol',rep:'strateji',prompt:'19 çıkarırken önce 20 çıkardım. Şimdi ne yapmalıyım?',
-        question:difference(67+n,19,'?'),answers:['1 daha çıkar','1 ekle','10 ekle'],solution:'1 ekle',
-        hint:'Gereğinden bir fazla çıkardın.',demo:'Fazla aldığın birliği geri ver.',success:'20 çıkarıp 1 ekledin. Böylece tam 19 çıkardın.'},seed+2)
+      choice({id:'op2-yol',title:'İki yol',rep:'strateji',prompt:`${19-n} çıkarırken önce 20 çıkardım. Şimdi ne yapmalıyım?`,
+        question:difference(67+n,19-n,'?'),answers:[(1+n)+' daha çıkar',(1+n)+' ekle','10 ekle'],solution:(1+n)+' ekle',
+        hint:'Gereğinden fazla çıkardın.',demo:'Fazla aldığın birlikleri geri ver.',success:`20 çıkarıp ${1+n} ekledin. Böylece tam ${19-n} çıkardın.`},seed+2)
     ];
   }
   function inverse(seed){
@@ -426,18 +429,26 @@
         question:leaf+card(y,'Dikilen')+card(a,'Kalan'),answer:y+a,starter:y+' + '+a,hint:'Kutudakilerle dikilenleri birleştir.',demo:'Dikilen fidanları geri koyarsan başlangıcı bulursun.',success:`${y} + ${a} = ${y+a}. İlk miktarı buldun.`})
     ];
   }
+  // Bir turda iki farklı işlem. Ardışık turlarda aynı çift tekrarlanmadan deste biter.
+  const products=[], divisions=[];
+  for(let b=2;b<=5;b++){
+    for(let a=b;a<=10;a++)products.push([a,b]);
+    for(let t=b;t<=20;t+=b)divisions.push([t,b]);
+  }
   function groups(seed){
-    const a=3+seed%3,b=2+seed%2,t=a*b,d=2+seed%4,c=3+seed%2;
+    const [a,b]=products[seed%30], [c,d]=products[(seed+15)%30];
+    const [t,y]=divisions[seed%25], [u,v]=divisions[(seed+13)%25], x=t/y;
+    const empty=2+seed%4;
     return [theatre(true,seed),
       mental(calc(a,'×',b),'op5-sira','Yıldız sıralarını düşün. Tahmin et, çarp ve karşılaştır.','Kaç yıldız?'),
-      mental(calc(t,'÷',b),'op5-bol','Önce tahmin et. Sonra eşit paylaştır ve karşılaştır.','Paylaşalım'),
-      choice({id:'op5-ters',title:'Çarpmayı kontrol et',rep:'ters işlem',prompt:`Çarpım doğru mu? ${b} eş gruba bölerek kontrol et.`,
-        question:card(a,'Çarpan')+' × '+card(b,'Çarpan')+' = '+card(t,'Çarpım'),answers:[t+' − '+b,t+' ÷ '+b,a+' × '+b],solution:t+' ÷ '+b,
-        hint:'Çarpımı bir çarpana böl.',demo:`${t} taneyi ${b} gruba paylaştır. Her gruba ${a} tane düşmeli.`,success:`${t} ÷ ${b} = ${a}. Çarpımı doğruladın.`},seed),
+      mental(calc(t,'÷',y),'op5-bol','Önce tahmin et. Sonra eşit paylaştır ve karşılaştır.','Paylaşalım'),
+      choice({id:'op5-ters',title:'Çarpmayı kontrol et',rep:'ters işlem',prompt:`Çarpım doğru mu? ${y} eş gruba bölerek kontrol et.`,
+        question:card(x,'Çarpan')+' × '+card(y,'Çarpan')+' = '+card(t,'Çarpım'),answers:[t+' − '+y,t+' ÷ '+y,x+' × '+y],solution:t+' ÷ '+y,
+        hint:'Çarpımı bir çarpana böl.',demo:`${t} taneyi ${y} gruba paylaştır. Her gruba ${x} tane düşmeli.`,success:`${t} ÷ ${y} = ${x}. Çarpımı doğruladın.`},seed),
       mental(calc(c,'×',d),'op5-saksi',`${c} saksının her birinde ${d} çiçek var. Toplamı tahmin et ve hesapla.`,'Çiçekler',true),
-      mental(calc(c*d,'÷',d),'op5-hediye',`${c*d} çiçeği ${d} kişiye eşit ver. Bir kişinin payını tahmin et ve bul.`,'Birer demet',true),
+      mental(calc(u,'÷',v),'op5-hediye',`${u} çiçeği ${v} kişiye eşit ver. Bir kişinin payını tahmin et ve bul.`,'Birer demet',true),
       choice({id:'op5-sifir',title:'Boş gruplar',rep:'karşılaştırma',prompt:'Hangi işlemde hiç yıldız kalmaz?',
-        question:star+card(a,'Grup'),solution:a+' × 0',answers:[a+' × 1','1 × '+a,a+' × 0'],
+        question:star+card(empty,'Grup'),solution:empty+' × 0',answers:[empty+' × 1','1 × '+empty,empty+' × 0'],
         hint:'Her grubun boş olduğunu düşün.',demo:'Birle çarparsan yıldız sayısı değişmez. Sıfırla çarparsan hiç yıldız olmaz.',success:'Sıfırla çarpınca sonuç sıfır olur.'},seed+1)
     ];
   }
@@ -448,8 +459,8 @@
       balance('op6-sag',[9+n],[null,'+',4],5+n,'Sağdaki sayılar birleşince soldaki değer olmalı.',seed+1),
       balance('op6-iki',[7+n,'+',3],[6+n,'+',null],4,'Sağdaki ilk sayı soldakinden bir eksik. Bunu nasıl tamamlarsın?',seed+2),
       balance('op6-cikar',[16+n,'−',null],[9],7+n,'Baştaki sayıyı dokuza indirmek için ne kadar çıkarmalısın?',seed),
-      balance('op6-carp',[3,'×',null],[3*(2+seed%3)],2+seed%3,'Sağdaki sayıyı üç eş gruba ayır.',seed+2),
-      balance('op6-bol',[12+4*(seed%3),'÷',4],[null,'+',1],2+seed%3,'Önce soldaki sayıyı dört eş gruba böl. Sonra bir eksilt.',seed+1),
+      balance('op6-carp',[3,'×',null],[3*(2+seed%4)],2+seed%4,'Sağdaki sayıyı üç eş gruba ayır.',seed+2),
+      balance('op6-bol',[[12,16,20,8][seed%4],'÷',4],[null,'+',1],[2,3,4,1][seed%4],'Önce soldaki sayıyı dört eş gruba böl. Sonra bir eksilt.',seed+1),
       balance('op6-sifir',[null,'+',2+n],[2+n],0,'Sayı değişmedi. Ne eklersen böyle olur?',seed)
     ];
   }

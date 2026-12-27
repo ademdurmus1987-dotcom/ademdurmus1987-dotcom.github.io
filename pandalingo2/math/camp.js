@@ -514,6 +514,28 @@
       demo:'Etiketi yandan incele. Ardından boncuğu ve tenis topunu çevir.',
       success:'Boncuğu ve tenis topunu biçimlerine göre grupladın.'})
   ].map((s,i)=>{
+    if(s.assessed){
+      const pairs=[['dice','block','cube'],['cup','jar','drum'],['book','case','rect'],['tent','roof','tri'],['ball','red','marble']];
+      const j=seed%5;
+      if(j){
+        const multi=Array.isArray(s.solution);
+        const k=(i+j)%pairs.length;
+        const [ref,first,second]=pairs[k];
+        const solution=multi?[first,second]:second;
+        const distractors=[1,2,3,4].map(d=>pairs[(k+d)%pairs.length][1]);
+        s=make({id:s.id,rep:s.rep,transfer:s.transfer,title:'Biçim avı',ref,solution,
+          items:[...distractors.slice(0,multi?3:4),...[solution].flat()],
+          prompt:toys[ref][0]+' ile aynı biçimde '+(multi?'iki nesne seç.':'bir nesne seç.'),
+          hint:'Nesneleri çevir. Düz ve eğri yüzlerine bak.',demo:'Üstteki nesnenin yüzlerini aşağıdakilerle karşılaştır.',
+          success:'Aynı biçimi farklı nesnelerde tanıdın.'});
+      }else{
+        const shapes=new Set([s.ref,...s.items].map(k=>toys[k][1]));
+        for(const k of ['cube','cylinder','tri','long','rect','globe']){
+          if(s.items.length>=5)break;
+          if(!shapes.has(toys[k][1])){s.items.push(k);shapes.add(toys[k][1]);}
+        }
+      }
+    }
     // Çocuk tekrar çalışırken bir önceki kartın konumunu ezberlemesin.
     if(seed && s.items.length){
       const n=1+((seed+i)%(s.items.length-1));

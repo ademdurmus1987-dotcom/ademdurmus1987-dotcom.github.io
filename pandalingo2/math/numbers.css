@@ -55,3 +55,7 @@
 .pn-panel:has(.pn-keys) .pn-stage>.pn-badge{padding:2px 13px;font-size:24px}
 .pn-keys{grid-template-columns:repeat(4,minmax(48px,1fr));gap:7px 5px}}
 @media(prefers-reduced-motion:reduce){.pn-zone *{animation:none!important;transition:none!important}}
+
+.pn-est [data-pn=show]:disabled{opacity:.5;cursor:default}
+
+.pn-est [data-pn=guess]{min-width:80px;font-size:clamp(15px,4cqw,22px);padding:2px 4px}

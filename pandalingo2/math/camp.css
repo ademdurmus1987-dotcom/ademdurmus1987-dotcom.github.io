@@ -144,3 +144,5 @@
   .pcamp .cmp-deck:has(>:nth-child(4)) .cmp-toy::before { bottom:0 }
   .pcamp .cmp-deck:not(:has(>:nth-child(4))) .cmp-toy::before { bottom:max(0px,calc(50% - 14cqw)) }
 }
+
+.pcamp .cmp-deck:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(48px,1fr));grid-template-rows:1fr;grid-auto-flow:row;gap:6px}

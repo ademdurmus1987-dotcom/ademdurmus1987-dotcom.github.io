@@ -209,7 +209,7 @@
     const support=v=>{
       if(v===m.total-m.size && isBerry) return `${number[m.count-1]} sepeti saydık. Bir sepet daha var. Onu da ekleyelim mi?`;
       if(v===m.count+m.size)return isBerry?
-        `${number[m.count]}, sepet sayısı. Beş, bir sepetteki çilek sayısı. Her sepete dokun.`:
+        `${number[m.count]}, sepet sayısı. ${number[m.size]}, bir sepetteki çilek sayısı. Her sepete dokun.`:
         `${number[m.count]}, tabak sayısı. Her tabakta ${m.size} meyve var. Tabaklara dokun.`;
       return hint;
     };
@@ -262,11 +262,11 @@
 
   function jumps(m){
     return {
-      id:'pik-sicra',title:'Beşer sayalım',prompt:'Her sepete dokun. Beşer beşer sıçrayalım!',
+      id:'pik-sicra',title:'Ritmik sayalım',prompt:`Her sepete dokun. ${m.size} adımlık sıçramalar yapalım!`,
       rep:'sayı doğrusu',assessed:false,transfer:false,solution:m.count,
       hint:'Her dokunuşta bir sepeti say. Çizgideki işareti de sürükleyebilirsin.',
-      demo:'Bir sepette beş tane var. Şimdi bir beş daha ekle.',
-      success:`${number[m.count]} tane beş var. Bunu daha kısa yazabiliriz.`,
+      demo:`Bir sepette ${m.size} tane var. Şimdi ${m.size} daha ekle.`,
+      success:`${number[m.count]} tane ${m.size} var. Bunu daha kısa yazabiliriz.`,
       check:v=>({ok:v===m.count}),
       mount(api){
         const el=element(api,'pik-jumps',groups(m,true)+'<div class="pik-line"></div><div class="pik-sum"></div>');
@@ -400,7 +400,7 @@
               }
             });
           }
-          const small=40;
+          const small=Math.min(40,480/n);
           el.querySelector('.pik-stock svg').innerHTML=repeat(n,i=>stamp('orange',245+(i-n/2)*small,6,small,i%2?8:-8));
           const tag=el.querySelector('.pik-stock b');
           tag.textContent='Kalan '+n;
@@ -434,7 +434,7 @@
           take[i].onclick=()=>{if(s.parts[i]){s.parts[i]--;show();}};
         });
         clear.onclick=()=>{s.parts.fill(0);show();};
-        give.onclick=()=>{if(left()>=m.count){s.parts=s.parts.map(n=>n+1);show();}};
+        give.onclick=()=>{if(left()>=m.count){api.assist();s.parts=s.parts.map(n=>n+1);show();}};
         show(true);
         function help(level){s.help=true;if(level>1&&left()===m.total)give.click();else show(true);api.save();}
         return {help,wrong(){help(1);}};
@@ -535,7 +535,7 @@
     const n=Number.isSafeInteger(seed)&&seed>=0?seed:0;
     const pick=values=>values[n%values.length];
     const platePack=pairs=>pack(...pick(pairs),'mandalina');
-    const berry=pack(pick([4,3,2]),5,'çilek');
+    const berry=pack(...pick([[4,5],[3,5],[2,5],[4,3]]),'çilek');
     const citrus=platePack([[3,4],[2,3],[4,3],[2,4],[3,3]]);
     return [
       totalStep('pik-ilk',berry,'Piknik sepetleri',`${number[berry.count]} sepette toplam kaç çilek var?`,false),
@@ -545,8 +545,8 @@
       share(citrus),
       subtract(citrus),
       modelStep(platePack([[3,2],[4,2],[3,3],[3,5]]),n),
-      eachStep(pack(pick([4,3,2]),1,'mandalina'),'pik-bir'),
-      eachStep(pack(pick([3,2,4]),0,'mandalina'),'pik-sifir'),
+      eachStep(pack(pick([4,3,2,5]),1,'mandalina'),'pik-bir'),
+      eachStep(pack(pick([3,2,4,5]),0,'mandalina'),'pik-sifir'),
       build(platePack([[2,5],[3,4],[2,4],[4,3],[3,5]]),'pik-donus',true,n)
     ];
   };
