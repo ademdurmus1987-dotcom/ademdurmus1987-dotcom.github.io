@@ -22,8 +22,9 @@ const Sound = (() => {
   let keys = null; const ready = () => index ||= fetch('audio/index.json').then(r => r.json()).then(ix => { keys = new Set(Object.values(ix).flatMap(p => Object.keys(p))); return ix; }).catch(e => { index = null; throw e; });
   /** Panda bu Türkçe sözü kaydetmiş mi? Kaydı olmayan yazının yanına hoparlör konmaz */
   const has = t => !!t && (!keys || keys.has(clipKey('panda', 'tr', t, 0)));
+  const playing = new Set(); // ders değişince süren efektler susar
   function sfx(name, rate = 1, vol = 1, delay = 0) {
-    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
+    if (!ctx || !cfg().sfx || !sfxBuf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate; g.gain.value = vol; playing.add(s); s.onended = () => playing.delete(s); s.connect(g); g.connect(sfxBus); s.start(ctx.currentTime + delay); if (name === 'lift') uiEnd = ctx.currentTime + .11;
   }
   async function find(key) { const ix = await ready(); for (const p in ix) if (ix[p][key]) return [p, ix[p][key]]; return null; }
   /** Bu sözü hangi karakter kaydetmiş? (veli paneli, karakter seçmeden okutur) */
@@ -47,7 +48,7 @@ const Sound = (() => {
     s.onended = () => { if (voice === v) { voice = null; v.end(); } }; s.start(t0); tick(); setTimeout(() => { if (voice === v) { voice = null; v.end(); } }, dur * 1000 + 1010); return fin;
   }
   const preload = pack => { if (!ctx) return; ready().catch(() => {}); bin(pack).catch(() => {}); };
-  return { boot, sfx, say, stop, preload, voiceOf, has, index: ready, get ctx() { return ctx; }, get talking() { return !!voice; } };
+  return { boot, sfx, say, stop, hush() { for (const s of playing) try { s.stop(); } catch (_) {} playing.clear(); }, preload, voiceOf, has, index: ready, get ctx() { return ctx; }, get talking() { return !!voice; } };
 })();
 const sfx = Sound.sfx;
 
@@ -55,7 +56,7 @@ const sfx = Sound.sfx;
 const Haptic = (() => {
   const P = { tap: 22, drop: 13, ok: [16, 55, 26], bad: [34, 60, 34], match: [12, 30, 14], combo: [14, 36, 18, 36, 24, 36, 44], win: [30, 60, 30, 60, 30, 90, 90], tick: 5, chest: [10, 60, 14, 60, 18, 60, 22, 90, 80], big: 38 };
   let label; const ios = () => { if (!label) { label = document.createElement('label'); label.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; label.innerHTML = '<input type="checkbox" switch tabindex="-1">'; label.ariaHidden = 'true'; document.body.append(label); } label.click(); };
-  return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
+  return n => { if (!Store.d.set.haptic) return; const p = P[n] || 9; try { if (window.NativePanda?.touch) NativePanda.touch(n); else if (navigator.vibrate) navigator.vibrate(p); else if (/iP(hone|ad)/.test(navigator.userAgent) && n !== 'tick') ios(); } catch (_) {} };
 })();
 
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.

@@ -3,7 +3,9 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms)), pick = a => a[Math.random() * a.length | 0];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.random() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/* Cihazın ya da oyunun “hareketi azalt” ayarı */
+const lessMove = matchMedia('(prefers-reduced-motion: reduce)'), calm = { get matches() { return lessMove.matches || !!Store.d.set.lessMotion; } };
+document.documentElement.dataset.calm = !!Store.d.set.lessMotion;
 // adoptNode: şablonun içi ayrı bir belgedir ve saati işlemez. Oradayken başlatılan hareket (animate) sonradan sayfaya konsa da hiç oynamaz, öğe ilk karede donar
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return document.adoptNode(t.content.firstElementChild); };
 const spring = 'cubic-bezier(.2,1.5,.4,1)', out = 'cubic-bezier(.2,.8,.2,1)';

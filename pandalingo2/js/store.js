@@ -4,7 +4,7 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yl: 1 });
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0) => { const x = new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
@@ -26,6 +26,7 @@ const Store = (() => {
   const merge = (a, m, t, k = '') => {
     if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
     if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli
+    if (/^math\.(runs|records|practice)\./.test(k)) return m === undefined ? t : m; // matematik dersi de bölünmez: adım numaraları toplanmaz
     if (/(^|\.)([a-z]+Day|qd)$/.test(k) && typeof m === 'string' && typeof t === 'string') return (m < t) === /firstDay$/.test(k) ? m : t; // günler: ilk gün en eskisi, ötekiler en yenisi
     if (typeof m === 'number' && typeof t === 'number') return TOP.test(k) ? Math.max(m, t) : /^(set|goal|v|yl)/.test(k) ? m : t + m - (typeof a === 'number' ? a : 0); // sayaçlar toplanır
     if (Array.isArray(m) && Array.isArray(t)) return [...m, ...t].every(x => typeof x === 'number') ? m.map((x, i) => x + (t[i] || 0) - (a?.[i] || 0)) : [...t, ...m.filter(x => !t.some(y => eq(x, y)))];
@@ -54,7 +55,7 @@ const Store = (() => {
     /** Yedeği yükler. Dosya bu oyunun değilse hiçbir şeye dokunmaz. → true: yüklendi */
     unpack(text) {
       let o; try { o = JSON.parse(text, ad); } catch (_) { return false; } if (!isObj(o) || o.oyun !== 'pandalingo2' || !isObj(o.kayit) || o.kayit.v !== 1) return false;
-      const F = FRESH(), ok = { ...F, dialogs: {} }, clean = x => typeof x === 'string' ? (/[<>&"`]/.test(x) || x.length > 80 ? undefined : x) : typeof x === 'number' ? (Number.isFinite(x) ? x : 0) : typeof x === 'boolean' ? x : Array.isArray(x) ? x.slice(0, 500).map(clean).filter(v => v !== undefined) : isObj(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !/[<>&"`]|__proto__/.test(k)).map(([k, v]) => [k, clean(v)]).filter(e => e[1] !== undefined)) : undefined;
+      const F = FRESH(), ok = { ...F, dialogs: {}, math: {} }, clean = x => typeof x === 'string' ? (/[<>&"`]/.test(x) || x.length > 80 ? undefined : x) : typeof x === 'number' ? (Number.isFinite(x) ? x : 0) : typeof x === 'boolean' ? x : Array.isArray(x) ? x.slice(0, 500).map(clean).filter(v => v !== undefined) : isObj(x) ? Object.fromEntries(Object.entries(x).filter(([k]) => !/[<>&"`]|__proto__/.test(k)).map(([k, v]) => [k, clean(v)]).filter(e => e[1] !== undefined)) : undefined;
       const x = {}; for (const k in ok) if (k in o.kayit) { const v = clean(o.kayit[k]); if (v !== undefined && typeof v === typeof ok[k]) x[k] = v; } x.v = 1; if (!('yl' in x)) x.yl = 0;
       try { if (seen) { localStorage.setItem(KEY + '-yedek', seen); localStorage.setItem(KEY + '-yedekgun', day()); } } catch (_) {} // yanlış dosya seçildiyse eskisi kenarda dursun
       put(fill(x)); return save();

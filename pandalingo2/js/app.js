@@ -43,7 +43,7 @@ function header() { $('#top').innerHTML = `<button class="stat-b" data-t="sun" a
 const TABS = [['path', 'Yol', ICON.tabPath], ['again', 'Tekrar', ICON.tabRepeat], ['quest', 'Görev', ICON.tabQuest], ['album', 'Albüm', ICON.tabAlbum], ['wear', 'Dolap', ICON.tabWear]];
 function tabs() { const due = Store.due().length > 5, q = quests().some(x => x.n >= x.of && !x.got); $('#tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${i}<span>${t}</span>${(k === 'quest' && q) || (k === 'again' && due && !Store.today().l) ? '<em></em>' : ''}</button>`).join(''); $$('#tabs button').forEach(b => b.onclick = () => { go(b.dataset.k); }); }
 function go(k) { const ch = k !== tab; tab = k; render(); if (ch) { const v = $('#view'); v.scrollTop = 0; v.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: out }); if (k === 'path') focusNow(); } }
-function render() { rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); if (tab === 'path') Scene.mount($('.path'), UNITS); }
+function render() { if (Subjects.mode !== 'english') return; /* matematik ve ders seçimi kendi ekranını çizer */ rigs.forEach(r => r.destroy()); rigs = []; header(); tabs(); const v = $('#view'); v.replaceChildren(({ path: pathView, again: againView, quest: questView, album: albumView, wear: wearView })[tab]()); if (tab === 'path') Scene.mount($('.path'), UNITS); Subjects.bind(); }
 
 // Son dersin kelimeleri için yeni bir ders veya sınav beklenmez.
 // Yarım kalırsa yalnızca cevabı henüz alınmamış olanlar yeniden sunulur.
@@ -102,14 +102,14 @@ function openNode(n, el) {
   if (!unlocked(n)) { el.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); return toast('Önce önceki durakları bitir!'); }
   const u = n.u, via = f => (...a) => navigator.onLine ? f(...a) : Offline.lacks(u.id).then(x => x ? noNet(u) : f(...a)); Sound.preload(u.id);
   if (n.k === 'chest') return isDone(n) ? toast('Bu sandığı açtın!') : openChest(n);
-  if (n.k === 'lesson' && !isDone(n) && full()) { Sound.say('panda', 'tr', TEACH.limit); return sheet(`<div class="rig-l" data-rig="happy"></div><h2>Bugünlük yeter!</h2><p>Bugün ${Store.today().n} yeni ders bitirdin. Yeni kelimeler yarını beklesin, öğrendiklerin iyice yerleşsin.</p>`, [['TEKRAR OYNA', 'go', () => go('again')], ['Bir ders daha (büyüğünle)', 'link', () => { gate(() => { Store.today().free = (Store.today().free || 0) + 1; Store.save(); wait(320).then(() => openNode(n, el)); }); }]]); }
+  if (n.k === 'lesson' && !isDone(n) && full()) { Sound.say('panda', 'tr', TEACH.limit); return sheet(`<div class="rig-l" data-rig="happy"></div><h2>Bugünlük yeter!</h2><p>Bugün ${(Store.today().n || 0) + (Store.today().mathN || 0)} yeni ders bitirdin. Yeni kelimeler yarını beklesin, öğrendiklerin iyice yerleşsin.</p>`, [['TEKRAR OYNA', 'go', () => go('again')], ['Bir ders daha (büyüğünle)', 'link', () => { gate(() => { Store.today().free = (Store.today().free || 0) + 1; Store.save(); wait(320).then(() => openNode(n, el)); }); }]]); }
   if (n.k === 'lesson') { const ok = isDone(n), tries = D.open?.[n.id]?.n || 0; return sheet(`<div class="hue-${u.hue}"><small class="cap">${u.id[1]}. TEMA · DERS ${u.lessons.indexOf(n.l) + 1}</small><h2>${esc(n.l.tr)}</h2><p class="en">${esc(n.l.en)}</p>${isPattern(n.l) ? `<div class="gstick cumle">${n.l.sentences.map(s => sticker(s[0], s[2])).join('')}</div>` /* kelimeleri eski: kartta yeni cümleleri durur */ : `<div class="chips">${n.l.words.map(w => `<button class="chip" data-w="${esc(w)}">${art(WORDS[w].img)}<span>${esc(w)}</span></button>`).join('')}</div>`}</div>`, [...goOn(n, ok ? 'TEKRAR YAP  +10 ' + ICON.bamboo : (tries ? 'BİR DAHA DENE  +15 ' : 'BAŞLA  +15 ') + ICON.bamboo, 'go', via(startLesson)),
     ...(!ok && tries > 2 ? [['Büyüğüm yanımda, bu dersi geçelim', 'link', () => { gate(() => { mark(n, { acc: 0 }); wait(320).then(() => after(n, { acc: 0 })); }, 'Ders bitmiş sayılacak. Oturmayan kelimeleri Panda sonra yeniden sorar. '); }]] : [])]).addEventListener('click', e => { const c = e.target.closest('[data-w]'); if (c) Sound.say(isPattern(n.l) ? speakerOf(c.dataset.w) : 'panda', 'en', c.dataset.w); }); }
   if (n.k === 'story') return sheet(`<div class="duoRig"><div data-rig="wave" data-who="${u.story.cast[0]}"></div><div data-rig="happy" data-who="${u.story.cast[1]}"></div></div><small class="cap">HİKÂYE</small><h2>${esc(u.story.tr)}</h2><p class="en">${esc(u.story.en)}</p>`, [['DİNLEMEYE BAŞLA', 'go', () => { via(() => { const was = isDone(n); new Story(u, r => after(n, r, was), r => mark(n, r)); })(); }]]);
   return sheet(`<div class="rig-l" data-rig="cheer"></div><small class="cap">BÖLÜM SONU</small><h2>${esc(u.tr)}</h2><p>Bu temada öğrendiklerini göster, kupayı kazan! ${isDone(n) ? '' : 'Soruların çoğunu ilk seferde bilmelisin.'}</p>`, goOn(n, 'KUPAYA KOŞ  +30 ' + ICON.bamboo, 'sun', via(startExam)));
 }
 /** Günlük yeni ders sınırı doldu mu? (veli panelinden ayarlanır, 0 = sınırsız) */
-const full = () => D.set.daily && (Store.today().n || 0) >= D.set.daily + (Store.today().free || 0);
+const full = () => D.set.daily && (Store.today().n || 0) + (Store.today().mathN || 0) >= D.set.daily + (Store.today().free || 0);
 const startLesson = (n, half) => { const again = isDone(n), steps = half ? half.queue : Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review).flatMap(s => s.unit || (s.ws || [s.w || s.en]).map(w => WORDS[w].unit)))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, id: n.id, half, learn: again ? [] : isPattern(n.l) ? n.l.sentences.map(s => s[0]) : n.l.words, got: D.open?.[n.id]?.ok, can: CAN[n.id], onSave: r => mark(n, r), onEnd: r => after(n, r, again) }); };
 /** Derslerde en az bir kez doğru cevapladığı soru-cevaplar: [sohbet, bölümü]. İki şıklı ilk sohbet girmez: yazı tura atan da bilir */
 const knownTalks = L => L.flatMap(([l, u]) => l.dialogs.filter(d => d.length > 5 && D.dialogs?.[partKey(d[0])]).map(d => [d, u]));
@@ -236,12 +236,13 @@ const Back = {
   press() {
     const top = q => $$(q).at(-1), s = top('.sheet:not(.bye)'); if (s) return s.click();
     const k = top('.kazan .btn,.chestview .btn'); if (k) return k.click(); if ($('.chestview,.welcome')) return;
-    const x = top('section.lesson [data-x]') || $('.vp [data-x]'); if (x) return x.click();
+    const x = top('section.lesson [data-x]') || $('.vp [data-x]') || $('#mx [data-exit],#mx [data-map]'); if (x) return x.click();
+    if (Subjects.mode === 'math') return Subjects.home(); if (Subjects.mode === 'home') { toast('Çıkmak için bir daha geri bas'); return false; }
     if (tab !== 'path') return go('path'); toast('Çıkmak için bir daha geri bas'); return false;
   },
 };
 addEventListener('click', () => Back.arm(), true);
 addEventListener('popstate', e => { if (e.state?.panda) { Back.on = true; return; } Back.on = false; if (Back.press() !== false) Back.arm(); });
 
-applyTheme(); render(); requestAnimationFrame(() => focusNow()); if (!D.tips.hi) welcome();
+applyTheme(); /[?&]deneme=\d[gye](?![a-z0-9])/.test(location.search) ? Subjects.english() : Subjects.home(); // çocuk denemesi yalnızca İngilizceyi ölçer
 document.fonts?.ready.then(() => document.documentElement.classList.add('fonts'));
