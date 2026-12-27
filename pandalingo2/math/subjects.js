@@ -24,7 +24,7 @@ window.Subjects = (()=>{
     const el=MathSchool.draw(`<div class="choose">
       <div class="logo" aria-label="PandaLingo">${[...'PandaLingo'].map((c,i)=>'<b style="--i:'+i+'">'+c+'</b>').join('')}</div>
       <div class="mx-panda"></div><h1>Bugün ne öğrenelim?</h1>
-      <div class="choices">${card('english','İngilizce',n?.l?.tr||n?.u?.tr||'Okul Hayatı',!!D.half||Object.keys(D.done).length>0)}${card('math','Matematik',m.name,D.math&&(Object.keys(D.math.runs).length||Object.keys(D.math.records).length))}</div></div>`);
+      <div class="choices">${card('english','İngilizce',n?.l?.tr||n?.u?.tr||'Okul Hayatı',!!D.half||Object.keys(D.done).length>0)}${card('math','Matematik',m.topic,D.math&&(Object.keys(D.math.runs).length||Object.keys(D.math.records).length))}</div></div>`);
     $('[data-subject=english]',el).onclick=english;
     $('[data-subject=math]',el).onclick=maths;
   }
@@ -50,12 +50,12 @@ const MathParent = (() => {
         const r=rec[m.code],run=active[m.code], a=run?.answers||practice[m.code]?.answers||r?.answers||[], mistakes=a.filter(x=>x.attempts),help=a.filter(x=>x.help||x.deferred), first=a.filter(x=>x.test&&x.independent);
         const repeated=run?.step?.attempts>1?run.step:mistakes.filter(x=>x.attempts>1).at(-1), error=repeated?.errors?.[0]?.hint;
         const estimates=a.flatMap(x=>x.estimates||[]);
-        const label=run?'Devam ediyor':practice[m.code]?'Birlikte çalışalım':r.learned?'Başka gün de başardı':r.passed?'Pekiştiriyor':'Birlikte çalışalım';
-        return `<article class="mx-summary"><b>${m.name} · ${label}</b><p>İlk denemede yardımsız ${first.length} / ${a.filter(x=>x.test).length}. Düzelttiği adım ${mistakes.length}. Destek veya erteleme ${help.length}.</p>
+        const label=run?'Devam ediyor':practice[m.code]?'Birlikte çalışın':r.learned?'Başka gün de başardı':r.passed?'Kendi başına yaptı':'Tamamladı, pekiştirsin';
+        return `<article class="mx-summary"><b>${m.name} · ${label}</b><p>İlk denemede yardımsız ${first.length} / ${a.filter(x=>x.test).length}. Yanlış yaptığı ${mistakes.length}. İpucu aldığı ${help.filter(x=>!x.attempts).length}.</p>
           ${estimates.length?'<p>Yakın tahmin '+estimates.filter(e=>e.near).length+' / '+estimates.length+' · Tahmin → sonuç '+esc(estimates.map(e=>e.guess+' → '+e.actual).join(', '))+'</p>':''}
           ${mistakes.length?'<p>Tekrar bakılacak konu · '+esc(mistakes.map(x=>name[x.rep]||x.rep.replaceAll('-',' ')).filter((x,i,l)=>l.indexOf(x)===i).join(', '))+'</p>':''}
           ${error?'<p>Birden fazla denedi. Birlikte bakın · '+esc(error)+'</p>':''}
-          ${run?'<p>Şu anda '+(run.step.i+1)+'. adımda. '+(run.step.deferred?'Daha sonra denemek istedi.':run.step.attempts?'İpucuyla çalışıyor.':'')+'</p>':''}
+          ${run?.step?'<p>Şu anda '+(run.redo?.length&&run.step.i>=run.answers.length?'yanlışlarını düzeltiyor.':(run.step.i+1)+'. adımda.')+(run.step.attempts?' İpucuyla çalışıyor.':'')+'</p>':''}
           <p><b>Evde</b> · ${esc(m.home)}</p>
           <button class="btn" data-school="${m.code}">Etkinliğe git</button></article>`;
       }).join('')}

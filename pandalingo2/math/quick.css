@@ -1,0 +1,89 @@
+/* Ortak soru türleri (math/quick.js). Üstte problem ve resim, altta tek bir cevap yolu. */
+.mq-story{justify-self:center;margin:0 auto;padding:clamp(7px,1.4vh,13px) clamp(14px,3vw,24px);border-radius:20px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px var(--edge);font:700 clamp(18px,2.6vh,25px)/1.25 Nunito,sans-serif;color:var(--ink);text-align:center;text-wrap:balance;max-width:660px}
+.mx-zone>.mq-story{margin-bottom:12px}
+.mx-quick .mx-work{container:mq/size}
+.mq{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(8px,2.2cqh,20px);max-width:760px;margin:auto;padding-bottom:5px}
+.mq-see{min-height:0;display:flex;flex-direction:column;gap:clamp(8px,2cqh,14px);justify-content:center}
+.mq-story{flex:none}
+.mq-pic{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:clamp(6px,2cqh,16px) clamp(8px,2.6cqw,22px);border-radius:26px;background:#F6F4FF;box-shadow:inset 0 0 0 2px #DCD6F5;color:#352D55}
+.mq-pic[hidden]{display:none}
+.mq-pic>svg{width:100%;height:100%;max-width:560px;max-height:300px;min-height:0}
+.mq-new{background:#FFF8E2;box-shadow:inset 0 0 0 2px #F1D38A;animation:mx-reveal .3s ease-out}
+.mq-done .mq-new{background:#E7FAF1;box-shadow:inset 0 0 0 2px #97DFC0}
+/* resim yoksa soru ile cevap ortada, bir arada durur */
+.mq:has(.mq-pic[hidden]){grid-template-rows:auto auto;align-content:center;gap:clamp(12px,5cqh,34px)}.mq-see:has(>.mq-pic[hidden]:only-child){display:none}
+.mq:has(.mq-pic[hidden]) .mq-story{font-size:clamp(20px,3.6cqh,30px)}
+.mq-work{display:flex;flex-direction:column;gap:clamp(9px,2.4cqh,20px);align-items:center;justify-content:center;min-width:0}
+.mq button,.mq-slot,.mq-num,.mq-op,.mq-word,.mq-table{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+.mq button{color:var(--ink);background:var(--card);border:2px solid var(--line);box-shadow:0 4px var(--edge);border-radius:18px;min-height:52px;min-width:48px;padding:4px 8px;font-size:clamp(21px,3.4cqh,30px);line-height:1.12;transition:background-color .15s,box-shadow .15s}
+.mq button:active:not(:disabled){translate:0 3px;box-shadow:0 1px var(--edge)}
+.mq button[aria-pressed=true]{background:var(--sel);border-color:var(--selb);box-shadow:0 4px var(--say2)}
+/* seçme */
+.mq-opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(9px,2cqh,16px);width:min(100%,560px)}
+.mq-opts button{min-height:clamp(54px,11cqh,84px);font-size:clamp(22px,4.4cqh,34px)}
+.mq-wide button{font-size:clamp(19px,4cqh,29px)}
+.mq-art{width:min(100%,640px)}
+.mq-art button{display:grid;place-items:center;padding:8px;height:clamp(92px,25cqh,170px);background:#fff;border-color:#DCD6F5}
+.mq-art button[aria-pressed=true]{background:#EDEAFF}
+.mq-art svg{width:100%;height:100%;min-height:0;max-height:100%}
+.mq:has(.mq-art){grid-template-rows:auto minmax(0,1fr)}.mq:has(.mq-art) .mq-see:has(>.mq-pic:not([hidden])){min-height:0;height:clamp(84px,27cqh,200px)}
+.mq:has(.mq-art):has(.mq-pic[hidden]){grid-template-rows:auto minmax(0,1fr)}.mq:has(.mq-art):has(.mq-pic[hidden]:only-child){grid-template-rows:minmax(0,1fr)}.mq:has(.mq-art) .mq-work{min-height:0;height:100%}.mq:has(.mq-art) .mq-opts{height:100%;grid-template-rows:minmax(0,1fr) minmax(0,1fr);max-height:380px}.mq-art button{height:auto;min-height:0}.mq-art button>*{min-width:0}
+.mq button.mq-no{opacity:.38;text-decoration:line-through;box-shadow:none}
+.mq button.mq-ok,.mq .mq-ok{background:var(--okbg);border-color:var(--okt);color:var(--okt);opacity:1;box-shadow:0 4px var(--okt)}
+/* yazma */
+.mq-ask{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.8cqw,13px);max-width:100%;flex-wrap:nowrap}
+.mq-num,.mq-op,.mq-word,.mq-slot{font-size:clamp(27px,5.4cqh,44px);line-height:1.1}
+.mq-op{color:var(--say)}.mq-word{font-size:clamp(20px,3.6cqh,28px);color:var(--mut)}
+.mq-slot,.mq .mq-ask button{display:grid;place-items:center;min-width:clamp(60px,15cqw,96px);min-height:clamp(52px,10cqh,72px);padding:0 10px;border:3px solid var(--selb);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:none;font-size:clamp(27px,5.4cqh,44px)}
+.mq-slot.mq-empty,.mq .mq-ask button.mq-empty{border-style:dashed;color:var(--mut);background:var(--sel)}
+.mq .mq-ask button.mq-ok{background:var(--okbg);border-color:var(--okt);color:var(--okt);box-shadow:0 4px var(--okt)}
+.mq-pad{display:grid;grid-template-columns:repeat(6,minmax(48px,1fr));gap:clamp(7px,1.4cqh,11px);width:min(100%,560px)}
+.mq-pad button{min-height:clamp(50px,9.5cqh,68px)}
+.mq-pad [data-q=del]{grid-column:6;grid-row:1/3;display:grid;place-items:center;color:var(--mut)}.mq-pad svg{width:34px}
+.mq-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(9px,2cqh,15px);width:min(100%,560px)}
+.mq-tiles button{flex:0 1 21%;min-width:62px;min-height:clamp(54px,11cqh,76px);font-size:clamp(23px,4.4cqh,34px)}
+.mq-tiles button:disabled{opacity:.25;box-shadow:none}
+.mq-trail{gap:9px}.mq-trail .mq-slot{min-width:clamp(56px,15cqw,86px)}
+.mq-table{border-collapse:separate;border-spacing:5px;font-size:clamp(20px,3.8cqh,30px);max-width:100%}
+.mq-table th,.mq-table td{padding:clamp(4px,1.2cqh,10px) clamp(6px,2cqw,16px);border-radius:13px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);text-align:center;white-space:nowrap}
+.mq-table th{background:var(--sel);color:var(--say);font:800 clamp(16px,2.9cqh,22px) Nunito,sans-serif}
+.mq-table td:has(.mq-slot){padding:0;box-shadow:none;background:none}.mq-table .mq-slot{min-width:58px;min-height:48px;font-size:clamp(22px,4.2cqh,32px);border-radius:13px}
+/* sayı doğrusu */
+.mq-line{width:min(100%,680px);padding:clamp(62px,13cqh,92px) 30px 52px;touch-action:none;cursor:pointer;border-radius:26px;background:#F6F4FF;box-shadow:inset 0 0 0 2px #DCD6F5;color:#352D55}
+.mq-line .mq-rail{position:relative;height:8px;border-radius:8px;background:#8D82CF}
+.mq-rail i{position:absolute;top:-10px;width:4px;height:28px;margin-left:-2px;border-radius:4px;background:#8D82CF;font-style:normal}
+.mq-rail i b{position:absolute;top:34px;left:50%;translate:-50%;font:600 clamp(17px,3cqh,22px) Fredoka,sans-serif}
+.mq-rail i.mq-mark{width:14px;height:14px;margin-left:-7px;top:-3px;border-radius:50%;background:#F39A1E;box-shadow:0 0 0 4px #FFE3B0}
+.mq-rail i.mq-mark b{top:28px}
+.mq-pin{position:absolute;bottom:13px;left:0;translate:-50%;display:grid;place-items:center;pointer-events:none}
+.mq-pin[hidden]{display:none}
+.mq-pin em{font:600 clamp(20px,3.6cqh,27px)/1 Fredoka,sans-serif;font-style:normal;min-width:46px;text-align:center;padding:9px 8px;border-radius:14px;background:#6A5AF0;color:#fff;box-shadow:0 3px #4A3BC4}
+.mq-pin:after{content:'';width:0;border:8px solid transparent;border-top-color:#4A3BC4;border-bottom:0}
+.mq .mq-pin.mq-ok{background:none;box-shadow:none}.mq-pin.mq-ok em{background:#15a879;box-shadow:0 3px #0d7a57}
+@container mq (min-aspect-ratio:16/10) and (max-height:430px) and (min-width:440px){
+.mq{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(min(318px,64cqw),1.2fr);align-items:center;max-width:1000px;gap:14px}
+.mq-pad{gap:6px;grid-template-columns:repeat(6,minmax(44px,1fr))}.mq .mq-pad button{min-width:44px}.mq-ask{gap:7px}.mq-slot,.mq .mq-ask button{min-width:56px}.mq-trail .mq-slot{min-width:52px}.mq-table{border-spacing:3px;font-size:19px}.mq-table th,.mq-table td{padding:2px 8px}.mq-table th{font-size:16px}.mq-table .mq-slot{min-width:50px;min-height:32px;font-size:20px;border-width:2px}
+.mq:has(.mq-table):has(.mq-see>.mq-pic[hidden]:only-child) .mq-work{flex-direction:row;gap:22px}.mq-num,.mq-op,.mq-slot,.mq .mq-ask button{font-size:28px}.mq-word{font-size:19px}
+.mq:has(.mq-art){grid-template:minmax(0,1fr)/minmax(0,.8fr) minmax(0,1.2fr)}.mq:has(.mq-art) .mq-see:has(>.mq-pic:not([hidden])){height:100%}
+.mq:has(.mq-see>.mq-pic[hidden]:only-child){grid-template:minmax(0,1fr)/minmax(0,1fr)}.mq:has(.mq-story+.mq-pic[hidden]){align-content:stretch;gap:14px}
+.mq-see{height:100%}.mq-line{padding-inline:26px}.mq-line .mq-rail i b{font-size:15px}
+.mq .mq-work{gap:9px}.mq-story{font-size:18px}
+.mq-line:only-child{padding-top:66px}
+.mq:has(.mq-line):has(.mq-story){grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.mq:has(.mq-line) .mq-see{flex-direction:row;align-items:center;height:auto}
+}
+@container mq (max-width:370px){.mq-num,.mq-op,.mq-slot,.mq .mq-ask button{font-size:26px}.mq-ask{gap:5px}.mq-slot,.mq .mq-ask button{min-width:54px;padding:0 5px}.mq-trail .mq-slot{min-width:50px}.mq-table{border-spacing:4px;font-size:19px}.mq-table th,.mq-table td{padding-inline:6px}.mq-table .mq-slot{min-width:46px}.mq-line{padding-inline:24px}}
+@container mq (max-width:330px){.mq-pad{gap:5px;grid-template-columns:repeat(6,minmax(44px,1fr))}.mq .mq-pad button{min-width:44px}}
+/* cevap belli olunca telefonda tuşlar kalkar, neden resmi büyür */
+@container mq (max-width:560px){.mq-done .mq-pad,.mq-done .mq-tiles{display:none}}
+@container mq (max-width:560px) and (max-height:340px){.mq,.mq-work,.mq-see{gap:6px}.mq .mq-pad button{min-height:44px;font-size:20px}.mq-story{padding:4px 12px;font-size:17px;border-radius:14px}.mq-pic{padding:3px 8px;border-radius:14px}.mq-slot,.mq .mq-ask button{min-height:44px}.mq-num,.mq-op,.mq-slot{font-size:23px}.mq-table .mq-slot{min-height:32px}.mq-table th,.mq-table td{padding-block:2px}}
+/* eski etkinliklerde doğru cevabın yeşil hâli */
+#mx :is(.gx-ok,.op-ok,.pik-ok){background:var(--okbg)!important;border-color:var(--okt)!important;color:var(--okt)!important;opacity:1}
+.op-result{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.op-result[hidden]{display:none}
+.op-result span{display:grid;justify-items:center;padding:5px 16px;border-radius:16px;background:var(--softbg);color:var(--softt);font:600 clamp(18px,2.6vh,25px) Fredoka,sans-serif}.op-result small{font:800 14px Nunito,sans-serif}.op-result .op-yes{background:var(--okbg);color:var(--okt)}
+/* sıvı ölçme ve katlama ekranları */
+.gx-pair{display:grid;grid-template-columns:1fr 1fr;height:100%;width:min(100%,360px)}.gx-pair svg{width:100%;height:100%;min-height:0}
+.gx-water{grid-template-rows:minmax(0,1fr) auto auto!important}.gx-jug{grid-template-columns:1fr 1fr!important}
+.gx-count{display:flex;justify-content:center;gap:4px;min-height:clamp(46px,14cqh,76px)}.gx-count i{position:relative;width:clamp(34px,9cqw,60px)}.gx-count svg{width:100%;height:100%}.gx-count b{position:absolute;left:50%;top:58%;translate:-50% -50%;font:600 20px Fredoka;color:#1c4f80}
+.gx-pics .gx-line{grid-auto-flow:row;grid-template:repeat(2,minmax(0,1fr))/1fr 1fr}.gx-pics .gx-line button{max-height:100%;background:#fff}
+.gx-pics:has(.gx-scene[hidden]){grid-template-rows:minmax(0,1fr)!important}.gx-pics .gx-scene[hidden]{display:none}
+@media(max-height:510px) and (min-width:641px){.gx-pics .gx-line{grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr))}.mq-story{padding:5px 14px}}

@@ -59,3 +59,9 @@
 .pn-est [data-pn=show]:disabled{opacity:.5;cursor:default}
 
 .pn-est [data-pn=guess]{min-width:80px;font-size:clamp(15px,4cqw,22px);padding:2px 4px}
+/* telefonda dört şık ikişer ikişer: yazı bölünmez, dokunma alanı büyür */
+@container pn (min-height:400px) and (max-width:560px){.pn-actions:has([data-pn=pick3]){flex-wrap:wrap}.pn-actions:has([data-pn=pick3]) button{flex:1 1 40%;min-height:62px;font-size:clamp(19px,5.6cqw,27px)}}
+.pn-right .pn-actions button[aria-pressed=true]{background:var(--okbg);border-color:var(--okt);color:var(--okt);box-shadow:0 4px var(--okt)}.pn-right .pn-actions button[aria-pressed=true]::after{display:none}
+.pn-right .pn-badge{background:var(--okbg);color:var(--okt);box-shadow:0 3px var(--okt)}
+@container pn (min-height:400px) and (max-width:560px){.pn-tray:not(:has(>span:nth-child(7))) span{width:clamp(52px,22%,96px);height:min(44%,96px)}}
+@container pn (max-width:330px){.pn-actions:has([data-pn=pick3]):not(.pn-art) button{font-size:clamp(14px,4.5cqw,16px);padding:1px;letter-spacing:-.02em}}

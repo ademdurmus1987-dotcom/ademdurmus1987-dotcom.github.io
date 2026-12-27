@@ -14,6 +14,7 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
   static final String HOST="appassets.androidplatform.net", BASE="https://"+HOST+"/pandalingo2/";
   WebView web;
+  android.widget.FrameLayout frame;
   PermissionRequest pending;
   ValueCallback<Uri[]> file;
   String backupText;
@@ -35,30 +36,36 @@ public final class MainActivity extends Activity {
     @JavascriptInterface public void touch(String event) {
       final int kind="ok".equals(event)||"win".equals(event)?(android.os.Build.VERSION.SDK_INT>=30?16:1):
         "bad".equals(event)?(android.os.Build.VERSION.SDK_INT>=30?17:1):"tick".equals(event)?4:1;
-      runOnUiThread(()->{if(foreground)web.performHapticFeedback(kind);});
+      runOnUiThread(new Runnable(){public void run(){if(foreground)web.performHapticFeedback(kind);}});
     }
-    @JavascriptInterface public void backup(String body) {
+    @JavascriptInterface public void backup(final String body) {
       if(body==null||body.length()>6000000)return;
-      runOnUiThread(()->{
+      runOnUiThread(new Runnable(){public void run(){
         if(backupText!=null||!foreground)return;
         backupText=body;
         Intent out=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
           .setType("application/json").putExtra(Intent.EXTRA_TITLE,"PandaLingo-yedek.json");
         try{startActivityForResult(out,3);}catch(Exception e){backupText=null;notice("Dosya yöneticisi bulunamadı.");}
-      });
+      }});
     }
   }
   private void notice(String text){android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_SHORT).show();}
   @Override public void onCreate(Bundle b){
     super.onCreate(b);web=new WebView(this);
     web.setBackgroundColor(Color.rgb(91,66,196));
-    web.setOnApplyWindowInsetsListener((v,insets)->{
-      if(android.os.Build.VERSION.SDK_INT>=35){
-        android.graphics.Insets a=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+    // Android 15'ten beri uygulama sistem çubuklarının altına kadar uzar. WebView'e verilen iç boşluk sayfayı kaydırmaz,
+    // bu yüzden boşluk sayfayı taşıyan kutuya verilir: düğmeler gezinme çubuğunun ve klavyenin üstünde kalır.
+    frame=new android.widget.FrameLayout(this);
+    frame.setBackgroundColor(Color.rgb(91,66,196));
+    frame.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+    if(android.os.Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){
+      @Override public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){
+        android.graphics.Insets a=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
         v.setPadding(a.left,a.top,a.right,a.bottom);
-      } return insets;
+        return WindowInsets.CONSUMED;
+      }
     });
-    setContentView(web);
+    setContentView(frame);
     WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
     s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -116,7 +123,9 @@ public final class MainActivity extends Activity {
   @Override protected void onResume(){super.onResume();foreground=true;web.onResume();}
   @Override protected void onPause(){foreground=false;web.evaluateJavascript("Sound.stop();Mic.stop(true);",null);web.onPause();super.onPause();}
   @Override public void onBackPressed(){
-    web.evaluateJavascript("(function(){const e=document.querySelector('.sheet .link:last-child,.vp [data-x],.lesson [data-x],[data-exit],[data-map],[data-subject-switch]');if(e){e.click();return true}return false})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
+    web.evaluateJavascript("(function(){const e=document.querySelector('.sheet .link:last-child,.vp [data-x],.lesson [data-x],[data-exit],[data-map],[data-subject-switch]');if(e){e.click();return true}return false})()",new ValueCallback<String>(){
+      @Override public void onReceiveValue(String v){if(!"true".equals(v))moveTaskToBack(true);}
+    });
   }
-  @Override protected void onDestroy(){if(pending!=null)pending.deny();web.destroy();super.onDestroy();}
+  @Override protected void onDestroy(){if(pending!=null)pending.deny();frame.removeView(web);web.destroy();super.onDestroy();}
 }

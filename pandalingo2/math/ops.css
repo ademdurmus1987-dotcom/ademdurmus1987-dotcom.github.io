@@ -75,7 +75,7 @@
 @container operations (max-width:321px){
   .op-body{padding-inline:1px}
   .op-pad{column-gap:2px}
-  .op-card small{font-size:12px}
+  .op-card small{font-size:14px}
 }
 @container operations (max-width:299px){
   .op-pad{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,48px);height:160px}
@@ -86,7 +86,7 @@
   .op-head{height:100%;gap:3px;flex-wrap:wrap;align-content:center}
   .op-card{height:47%;gap:6px}
   .op-card b{font-size:clamp(20px,4.5cqw,28px);min-height:38px}
-  .op-card small{font-size:clamp(12px,2.3cqw,14px)}
+  .op-card small{font-size:14px}
   .op-list button{height:48px;font-size:clamp(16px,3.4cqw,23px)}
   .op-row button,.op-estimate button,.op-compare button{font-size:18px}
   .op-estimate{font-size:18px}

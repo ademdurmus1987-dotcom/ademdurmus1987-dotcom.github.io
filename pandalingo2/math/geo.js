@@ -18,7 +18,10 @@
     return {id,title,prompt,hint,demo,success,rep,solution,assessed:true,transfer:false,
       check:value=>({ok:value===solution}),...extra};
   }
-  const support=f=>({wrong:(_,n)=>f(n),help:f});
+  const FACT={box:'Karşılıklı yüzleri eş dikdörtgendir.',cube:'Altı yüzü de karedir.',ridge:'İki ucu üçgendir.',pillar:'İki ucu dairedir.',orb:'Her yanı yuvarlaktır.'};
+  /** right: çözümü ekrana koyar ve yeşil yakar; hem iki yanlıştan sonra hem doğru cevapta kullanılır */
+  const support=(f,right)=>({wrong:(_,n)=>f(n),help:f,...(right?{reveal:right,correct:right}:{})});
+  const green=(...e)=>e.flat().forEach(x=>{x?.classList.remove('gx-tip');x?.classList.add('gx-ok');});
   function shift(list,seed){const n=seed%list.length;return list.slice(n).concat(list.slice(0,n));}
   function shape(id,i=1){
     const c=colors[i%colors.length];
@@ -77,8 +80,9 @@
   function buttons(ids,render=icon,labels=names) {
     return ids.map((id,i)=>btn(id,render(id,i),labels[id])).join('');
   }
+  const id0=s=>s.id==='ayir'; // yalnızca ev etkinliğinde doğru cevapla çatı açılır
   function choice(s,ids,art,render,labels=names,init) {
-    s.choices=ids;
+    s.choices=ids;s.label=k=>labels[k]||names[k]||'';
     s.mount=api=>{
       const el=root(api,`<div class="gx-scene">${art}</div><div class="gx-line">${buttons(ids,render,labels)}</div>`,'gx-choice');
       const choices=q(el,'.gx-line');
@@ -87,7 +91,7 @@
       return support(n=>{
         help?.(n);
         if(n>=2) one(choices,s.solution)?.classList.add('gx-tip');else q(el,'.gx-scene').classList.add('gx-look');
-      });
+      },()=>{if(s.after)q(el,'.gx-scene').innerHTML=s.after;else if(id0(s))help?.(3);green(one(choices,s.solution));});
     };
     return s;
   }
@@ -95,7 +99,7 @@
     const parts=['box','ridge'], pieces=shift(['pillar','ridge','cube','box'],seed);
     const demo=base('ayir','Kamp evini incele','Çatıyı kaldır. Altında hangi cisim var?',
       'Çatıya dokun. Şimdi duvarlara bak.','Altta uzun bir kutu var. Dikdörtgen prizmayı seç.',
-      'Evi bir dikdörtgen prizma ve bir üçgen prizmaya ayırdın.','box','parçalama',{assessed:false});
+      'Çatının altında bir dikdörtgen prizma var.','box','parçalama',{assessed:false});
     const steps=[choice(demo,pieces,btn('open',house(parts),'Çatıyı aç ve kapat','gx-disassemble'),undefined,names,(el,api)=>{
       const open=one(el,'open');
       function show(v){api.state.open=v;open.innerHTML=house(parts,v);api.save();}
@@ -107,41 +111,42 @@
     const gate=svg(group('cube',10,60,82,82,2)+group('cube',108,60,82,82,2)+group('box',14,-13,174,120,1),'0 0 200 150');
     const castle=svg(group('pillar',10,48,78,104,4)+group('pillar',110,48,78,104,4)+group('ridge',5,-2,88,77,0)+group('ridge',104,-2,88,77,0),'0 0 200 150');
     const models=[
-      ['cati','Çatının biçimi','Evin çatısını hangi parçayla yaparsın?',house(parts,true),['box','ridge','pillar'],'ridge','Ön ve arka yüzü üçgen olan parçayı ara.','Üçgen prizmayı çatıda kullandın.'],
-      ['fener','Kamp feneri','Işığın altındaki desteği bul.',tower,['pillar','orb','cube'],'pillar','Alt parçanın iki ucu daire biçiminde.','Küreyi bir silindir taşıyor.'],
-      ['kopru','Köprünün ayakları','Köprünün iki ayağı hangi cisme benziyor?',gate,['pillar','box','cube'],'cube','İki sarı ayağa bak.','İki küp, dikdörtgen prizmayı taşıyor.'],
-      ['kule','Gözetleme kuleleri','İki kulenin gövdelerini hangi parçayla kurarsın?',castle,['ridge','pillar','box'],'pillar','Çatıların altındaki mor gövdeleri incele.','İki silindirin üstüne iki üçgen prizma koyabilirsin.']
+      ['cati','Çatının biçimi','Evin çatısı hangi cisme benziyor?',house(parts,true),['box','ridge','pillar','cube'],'ridge','Ön ve arka yüzü üçgen olan parçayı ara.','Çatının iki ucu üçgendir.'],
+      ['fener','Kamp feneri','Işığın altındaki cisim hangisi?',tower,['pillar','orb','cube','ridge'],'pillar','Alt parçanın iki ucu daire biçiminde.','Küreyi bir silindir taşıyor.'],
+      ['kopru','Köprünün ayakları','Köprünün iki ayağı hangi cisme benziyor?',gate,['pillar','box','cube','orb'],'cube','İki sarı ayağa bak.','İki küp, dikdörtgen prizmayı taşıyor.'],
+      ['kule','Gözetleme kuleleri','Kulelerin gövdesi hangi cisme benziyor?',castle,['ridge','pillar','box','orb'],'pillar','Çatıların altındaki mor gövdeleri incele.','İki silindirin üstüne iki üçgen prizma koyabilirsin.']
     ];
     // Aynı yapıdaki diğer parçayı ayrı bir yönergeyle sor.
     const other=[
-      ['Evin gövdesi','Çatının altındaki uzun parçayı bul.','box','Alt parçanın uzun yüzlerine bak.'],
-      ['Lamba','Fenerin en üstündeki ışığı hangi cisimle yaparsın?','orb','Her yandan yuvarlak olanı ara.'],
-      ['Köprü yolu','Ayakların üstündeki yolu yapan parçayı seç.','box','İki ayağı birden kaplayan uzun parçaya bak.'],
-      ['Kulelerin tepesi','Kulelerin çatılarında kullanılan cismi seç.','ridge','Mor gövdelerin üstündeki parçalara bak.']
+      ['Evin gövdesi','Çatının altındaki uzun cisim hangisi?','box','Alt parçanın uzun yüzlerine bak.'],
+      ['Lamba','Fenerin ışığı hangi cisme benziyor?','orb','Her yandan yuvarlak olanı ara.'],
+      ['Köprü yolu','Köprünün yolu hangi cisme benziyor?','box','İki ayağı birden kaplayan uzun parçaya bak.'],
+      ['Kulelerin tepesi','Kulelerin çatısı hangi cisme benziyor?','ridge','Mor gövdelerin üstündeki parçalara bak.']
     ];
     models.forEach(([id],j)=>{
       const index=(j+seed)%4;
       let [,title,text,art,opts,target,hint,success]=models[index];
       if(Math.floor(seed/4)%2){
         [title,text,target,hint]=other[index];
-        success=names[target]+' biçimindeki parçayı buldun.';
+        success=FACT[target];
       }
       steps.push(choice(base(id,title,text,hint,names[target]+' modelini yapının ilgili parçasıyla karşılaştır.',success,target,
       id==='kule'?'yapı':'parçalama',{transfer:id==='kule'}),shift(opts,seed),art));
     });
-    const build=base('kamp-evim','Kendi evin','Önce küp veya dikdörtgen prizma, sonra çatı seç.',
+    const build=base('kamp-evim','Kendi evin','Önce gövdeyi, sonra çatıyı seç.',
       'Önce düz yüzlü gövdeyi, sonra üçgen uçlu çatıyı seç.','Küp ya da uzun kutuyu yerleştir. Üstüne bir çatı koy.',
-      'İki farklı cismi birleştirerek kendi kamp evini yaptın.',['cube','ridge'],'inşa',{transfer:true});
+      'Gövde altta, çatı üstte durur.',['cube','ridge'],'inşa',{transfer:true});
     build.check=v=>({ok:Array.isArray(v)&&v.length===2&&['cube','box'].includes(v[0])&&['ridge','blueRoof'].includes(v[1])});
     const plan=seed%4;
     if(plan){
       const body=plan===1?'cube':plan===2?'box':'pillar';
-      build.prompt=names[body]+' gövdeli, üçgen prizma çatılı bir ev kur.';
+      build.prompt='Gövdesi '+names[body].toLocaleLowerCase('tr')+' olan evi kur.';
       build.hint='Önce gövdenin yüzlerini incele.';
       build.demo=names[body]+' seç, sonra üçgen uçlu bir çatı ekle.';
       build.solution=[body,'ridge'];
       build.check=v=>({ok:Array.isArray(v)&&v.length===2&&v[0]===body&&['ridge','blueRoof'].includes(v[1])});
     }
+    build.truth='Doğrusu '+names[build.solution[0]].toLocaleLowerCase('tr')+' ve üçgen prizma. Gövde altta, çatı üstte durur.';
     build.mount=api=>{
       const ids=['cube','box','pillar','ridge','blueRoof'];
       let pair=api.state.pair||[null,null];
@@ -157,7 +162,7 @@
         if(pair[0]===null||pair[1]!==null)pair=[id,null];else pair=[pair[0],id];
         api.state.pair=pair;show();api.select(pair.every(Boolean)?pair:null);
       });
-      show();return support(()=>one(el,pair[0]?'ridge':build.solution[0]).classList.add('gx-tip'));
+      show();return support(()=>one(el,pair[0]?'ridge':build.solution[0]).classList.add('gx-tip'),()=>{if(!build.check(pair).ok)pair=[...build.solution];show();green(pair.map(k=>one(el,k)));});
     };
     return [...steps,build];
   }
@@ -166,11 +171,11 @@
     const motif=svg(group('tri',54,-4,83,81,0)+group('square',53,48,84,84,1)+group('rect',15,29,34,112,3)+group('disc',129,7,52,52,2)+group('ring',128,61,55,55,4),
       '0 0 190 130');
     const plan=[
-      ['iz','Deseni incele','Dört kenarı eşit olan kareye dokun.','square',['tri','square','disc'],'Karenin dört köşesini ve eşit kenarlarını izle.','Dört kenarı eşit kareyi buldun.'],
-      ['uc','Köşeleri say','Üç köşesi olan parçayı bul.','tri',['tri','rect','ring'],'Parmağınla kenarları izle. Her dönüşte bir köşe var.','Üçgenin üç kenarı ve üç köşesi var.'],
-      ['cember','Halkanın izi','Yalnızca yuvarlak sınırı göster.','ring',['disc','square','ring'],'İçi boş halkaya bak.','Çember sadece yuvarlak sınırdır.'],
-      ['daire','Güneş parçası','Yuvarlak ve içi dolu parçayı seç.','disc',['ring','disc','tri'],'Güneşin sınırını da içini de düşün.','Daire, çemberi ve iç bölgesini kapsar.'],
-      ['kilim','Kilim deseni','İki uzun, iki kısa kenarlı parçayı seç.','rect',['square','tri','rect'],'Dört köşesi var. Karşılıklı kenarlarını karşılaştır.','Bu dikdörtgenin karşılıklı kenarları eşit.']
+      ['iz','Deseni incele','Dört kenarı eşit olan kareye dokun.','square',['tri','square','disc','rect'],'Karenin dört köşesini ve eşit kenarlarını izle.','Karenin dört kenarı da eşittir.'],
+      ['uc','Köşeleri say','Üç köşesi olan parçayı bul.','tri',['tri','rect','ring','square'],'Parmağınla kenarları izle. Her dönüşte bir köşe var.','Üçgenin üç kenarı ve üç köşesi var.'],
+      ['cember','Halkanın izi','İçi boş yuvarlak hangisi?','ring',['disc','square','ring','tri'],'İçi boş halkaya bak.','Bunun adı çember. İçi boştur.'],
+      ['daire','Güneş parçası','İçi dolu yuvarlak hangisi?','disc',['ring','disc','tri','square'],'Güneşin sınırını da içini de düşün.','Bunun adı daire. İçi doludur.'],
+      ['kilim','Kilim deseni','İki uzun, iki kısa kenarlı parçayı seç.','rect',['square','tri','rect','disc'],'Dört köşesi var. Karşılıklı kenarlarını karşılaştır.','Bu dikdörtgenin karşılıklı kenarları eşit.']
     ];
     const steps=plan.map(([id],i)=>{
       const index=i?1+(i-1+seed)%4:0;
@@ -184,10 +189,11 @@
     });
     const tiles=['tri','rect','square','ring','disc'];
     const pattern=shift(tiles,seed+1).slice(0,3);
-    const s=base('mozaik','Kendi desenin','Üst sırayı soldan sağa süsle. '+pattern.map(k=>names[k]).join(', ')+'.',
+    const s=base('mozaik','Kendi desenin','Üst sıraya diz. '+pattern.map(k=>names[k]).join(', ')+'.',
       'Bir şekil seç, sonra boş bir göze dokun.','İlk kutuya '+names[pattern[0]].toLocaleLowerCase('tr')+' koy. Sonra sağa ilerle.',
-      'Farklı şekilleri bir araya getirip yeni bir desen kurdun.',
+      'Üst sıra tamam.',
       pattern.concat(Array(6).fill(null)),'çizim',{transfer:true});
+    s.truth='Doğrusu '+pattern.map(k=>names[k].toLocaleLowerCase('tr')).join(', ')+'.';
     s.check=v=>({ok:Array.isArray(v)&&v.length===9&&Array.from(v).every(k=>k===null||tiles.includes(k))&&pattern.every((k,i)=>v[i]===k)});
     s.mount=api=>{
       let chosen=api.state.chosen||'tri',grid=api.state.grid||Array(9).fill(null);
@@ -203,15 +209,15 @@
         api.state.grid=grid;show();api.select(grid.filter(Boolean).length>=3?grid:null);
       });
       show();
-      return support(()=>{const n=pattern.findIndex((k,i)=>grid[i]!==k);if(n>=0){one(palette,pattern[n]).classList.add('gx-tip');one(board,n).classList.add('gx-tip');}});
+      return support(()=>{const n=pattern.findIndex((k,i)=>grid[i]!==k);if(n>=0){one(palette,pattern[n]).classList.add('gx-tip');one(board,n).classList.add('gx-tip');}},()=>{grid=grid.map((k,i)=>pattern[i]||k);show();green([0,1,2].map(i=>one(board,i)));});
     };
     return [...steps,s];
   }
   function transforms(seed) {
     return [
-      ['dondur','Döndür ve bak','Köşesi yukarı bakan şeklin eşini seç.','square',['rect','square','kite'],45,1,0],
-      ['tasi','Yer değiştir','Bu şekli sağa taşı. Biçimi hangisi?', 'tri',['disc','rect','tri'],0,1,38],
-      ['buyut','Yakından bak','Büyüyen şeklin küçüğünü bul.','rect',['rect','square','tri'],0,1.42,0],
+      ['dondur','Döndür ve bak','Dönen şekil hangisi?','square',['rect','square','kite','tri'],45,1,0],
+      ['tasi','Yer değiştir','Kayan şekil hangisi?', 'tri',['disc','rect','tri'],0,1,38],
+      ['buyut','Yakından bak','Büyüyen şekil hangisi?','rect',['rect','square','tri'],0,1.42,0],
       ['yan','Yana yatır','Yana yatan cismin dik duran hâlini bul.','pillar',['orb','pillar','box'],90,1,0],
       ['kose','Hangi şekil?','Döndürülmüş kareyi aslıyla eşleştir.','square',['kite','rect','square'],45,1.26,-18],
       ['cati','Çatıyı döndür','Bu çatı parçası hangi cisme benziyor?','ridge',['ridge','cube','box'],150,1.05,14]
@@ -220,7 +226,7 @@
         const objects=i===3||i===5, pool=objects?['pillar','box','cube','ridge']:['tri','rect','square','kite'];
         key=pool[(pool.indexOf(key)+seed)%4];
         ids=shift(pool,i);
-        if(i>=3){title='Biçimi koru';prompt=i===3?'Yana yatan cismin dik hâlini bul.':i===4?'Dönen şeklin ilk hâlini bul.':'Bu parça hangi cisme benziyor?';}
+        if(i>=3){title='Biçimi koru';prompt=i===3?'Yatan cismin dik hâli hangisi?':i===4?'Dönen şekil hangisi?':'Çevrilen cisim hangisi?';}
       }
       const start=base(id,title,prompt,'Kenarları, köşeleri ya da yüzleri başta ve sonda karşılaştır.',
         'Dokunup geri çevir. '+names[key]+' biçimini koruyor.',names[key]+' aynı biçimde kaldı. Yönü, yeri veya boyu değişebilir.',key,
@@ -246,71 +252,32 @@
       <path d="M${x+9} ${top+10}v${76-top}" stroke="#fff" stroke-width="5" opacity=".7"/>
       <path d="M${x-3} ${top+4}h${w+6}"/></g>`);
   }
-  function liquid(seed) {
-    const relation=(guess,total)=>guess<total?'low':guess>total?'high':'same';
-    function pour(id,title,total,assessed=true,transfer=false) {
-      // Eş derinlikli kapların iç kesitleri. Ölçek sayısı kadar bardak bir sürahiyi doldurur.
-      const size=(6+57*83/(total*51))/63;
-      const labels={low:'Az',same:'Tam',high:'Fazla'};
-      const s=base(id,title,'Kaç bardak sığar? Tahmin et, sonra dök.',
-        'Bir bardak seçip sürahi dolana kadar aynı bardakla devam et.','Tahminin ölçümden küçükse az, büyükse fazla, eşitse tam.',
-        'Önce tahmin ettin, sonra ölçümle karşılaştırdın.',{guess:total,pours:total,result:'same'},'ölçüm',{assessed,transfer});
-      s.actual=total;
-      s.check=v=>{
-        const ok=!!v&&Number.isInteger(v.guess)&&v.guess>=1&&v.guess<=8&&v.pours===total&&v.result===relation(v.guess,total);
-        return {ok,success:ok?'Tahminin '+v.guess+' bardaktı. Ölçünce '+v.pours+' bardak buldun.':s.success,
-          hint:'Tahminin ile dolan bardak sayısını karşılaştır.'};
-      };
-      s.mount=api=>{
-        const st=api.state;
-        st.pours??=0;
-        const el=root(api,'<div class="gx-jug"></div><div class="gx-tools"></div>','gx-water');
-        const jug=q(el,'.gx-jug'),line=q(el,'.gx-tools');
-        function show(){
-          jug.innerHTML='<div class="gx-jar">'+glass(1,st.pours/total)+'</div>'+
-            '<div class="gx-meter">'+(st.guess?'<b>Tahminim '+st.guess+'</b><b>Ölçtüm '+st.pours+'</b>':'<b>Kaç bardak?</b>')+'</div>'+
-            '<div class="gx-glass">'+glass(size,1,true)+'</div>';
-          if(!st.guess){
-            line.innerHTML=repeat(8,i=>btn('n'+(i+1),i+1,(i+1)+' bardak'));
-            bind(line,k=>{st.guess=+k.slice(1);show();api.save();});
-          }else if(st.pours<total){
-            line.innerHTML=btn('pour','Bir bardak dök','Bir bardak dök')+btn('reset','Baştan','Ölçümü yeniden başlat');
-            bind(line,k=>{
-              if(k==='reset'){if(st.pours)api.assist();st.guess=null;st.pours=0;}
-              else {st.pours++;api.tick();}
-              show();api.save();
-              if(k==='pour')q(el,'.gx-glass').classList.add('gx-tilt');
-            });
-          }else {
-            line.innerHTML='<span>Tahminim...</span>'+buttons(['low','same','high'],id=>labels[id],labels);
-            mark(line,api.value?.result);
-            bind(line,k=>{mark(line,k);api.select({guess:st.guess,pours:st.pours,result:k});});
-          }
-        }
-        show();
-        return support(n=>{
-          const target=st.pours===total?one(line,relation(st.guess,total)):st.guess?one(line,'pour'):null;
-          if(target&&(n>1||st.pours!==total))target.classList.add('gx-tip');
-          else jug.classList.add('gx-look');
-        });
-      };
-      return s;
-    }
-    const glasses=svg('<path d="M10 107H238" stroke="#784635" stroke-width="5"/>','0 0 250 120');
-    function compare(id,offset){
-      const sizes=shift([2,3,4,6],seed+offset), [n,m,l]=sizes, less=(seed+offset)%2===0;
-      const labels={a:n+' bardak',b:m+' bardak',c:l+' bardak'};
-      const target=['a','b','c'][sizes.indexOf((less?Math.min:Math.max)(n,m,l))];
-      return choice(base(id,'Aynı sürahi','Aynı sürahiyi üç kez doldurduk. Hangi bardak en '+(less?'büyük?':'küçük?'),
-        'Her seferinde sürahi tamamen doldu.','Büyük bardakla daha az kez su dökersin.','Aynı sürahiye küçük bardaktan daha çok sığar.',target,'karşılaştırma',{transfer:true}),
-        shift(['a','b','c'],seed),'<div class="gx-water-pair">'+glass(1,1)+glasses+'</div>',k=>labels[k],labels);
-    }
-    return [
-      pour('dene','Benimle ölç',3,false),pour('mini','Küçük bardak',5+seed%4),
-      pour('iri','Büyük bardak',2+seed%4),compare('hiz',0),
-      pour('yeni','Kamp mutfağı',4+seed%4,true,true),compare('tekrar',1)
-    ];
+  /** Bir bardakla sürahiyi doldur, kaç bardak olduğunu söyle. Tahmin kendi ekranında sorulur (math/plan2.js). */
+  const cup=total=>(6+57*83/(total*51))/63; // eş derinlikli kapların iç kesiti: tam `total` bardak bir sürahi eder
+  const jugs=(total,level=0)=>'<div class="gx-pair">'+glass(1,level)+glass(cup(total),1,true)+'</div>';
+  function pour(id,total,assessed=true,transfer=false) {
+    const s=base(id,'Kaç bardak?','Doldur ve say. Kaç bardak sığdı?','Döktüğün bardakları tek tek say.','Sürahi dolana kadar aynı bardakla dök.',
+      'Sürahiye '+total+' bardak sığdı.',total,'sıvı ölçme',{assessed,transfer});
+    s.total=total;
+    s.mount=api=>{
+      const st=api.state;st.pours??=0;
+      const el=root(api,'<div class="gx-jug"></div><div class="gx-count"></div><div class="gx-tools"></div>','gx-water');
+      const jug=q(el,'.gx-jug'),row=q(el,'.gx-count'),line=q(el,'.gx-tools');
+      function show(tilt){
+        const full=st.pours===total;
+        jug.innerHTML='<div class="gx-jar">'+glass(1,st.pours/total)+'</div><div class="gx-glass'+(tilt?' gx-tilt':'')+'">'+glass(cup(total),full?0:1,true)+'</div>';
+        row.innerHTML=repeat(st.pours,i=>'<i>'+glass(cup(total),0,true)+(st.count?'<b>'+(i+1)+'</b>':'')+'</i>');
+        line.innerHTML=full?repeat(8,i=>btn('n'+(i+1),i+1,(i+1)+' bardak')):btn('pour','Bir bardak dök','Bir bardak dök');
+        mark(line,api.value==null?'':'n'+api.value);
+        bind(line,k=>{if(k==='pour'){st.pours++;api.tick();api.save();show(true);}else{mark(line,k);api.select(+k.slice(1));}});
+      }
+      show();
+      return {...support(n=>{if(st.pours===total){st.count=1;show();}else one(line,'pour').classList.add('gx-tip');}),
+        reveal(){st.pours=total;st.count=1;show();green(one(line,'n'+total));},correct(){st.count=1;show();green(one(line,'n'+total));}};
+    };
+    return s;
   }
+  const liquid=seed=>[pour('dene',3,false),pour('mini',5+seed%4),pour('iri',2+(seed+1)%4),pour('yeni',4+(seed+2)%4,true,true)];
 
   // Yalnızca ilk bulunan yol değil, kurala uyan her en kısa yol geçerlidir.
   function routes(seed) {
@@ -333,9 +300,9 @@
         if(seen.has(state))continue;
         seen.add(state);options(path).forEach(i=>queue.push([...path,i]));
       }
-      const prompt=!assessed?'Sarı kareye, sonra sağdaki çadıra dokun.':star<0?'Bayraktan çadıra en kısa yolu çiz.':'Yıldıza uğrayıp çadıra en kısa yoldan git.';
-      const s=base(id,title,prompt,'Sadece komşu karelere geç. Kayalardan uzak dur.',
-        'Sarı izi takip et. Gerekirse son adımını geri al.','Kurala uyan en kısa yolu çizdin.',
+      const prompt=!assessed?'Sarı kareye, sonra sağdaki çadıra dokun.':star<0?'Bayraktan çadıra en kısa yolu çiz.':'Yıldıza uğra. Çadıra en kısa yoldan git.';
+      const s=base(id,title,prompt,'Yandaki kareye geç. Kayaya girme.',
+        'Sarı izi takip et. Gerekirse son adımını geri al.','En kısa yol '+(best.length-1)+' adım.',
         best,star<0?'yön':'uğrak',{assessed,transfer});
       s.check=v=>{
         if(!Array.isArray(v)||v[0]!==start||v.some((i,k)=>!cells.includes(i)||rocks.includes(i)||(k>0&&!adjacent(v[k-1],i))))return {ok:false};
@@ -395,7 +362,7 @@
         field.addEventListener('click',e=>{if(e.detail>0)e.stopImmediatePropagation();},true);
         if(!assessed)preview=1;
         show();
-        return support(n=>{preview=n>1?best.length:1;show();});
+        return support(n=>{preview=n>1?best.length:1;show();},()=>{preview=0;if(!s.check(path).ok)path=[...best];show();all(field,'.gx-near').forEach(b=>b.classList.remove('gx-near'));green(path.map(i=>one(field,'p'+i)));});
       };
       return s;
     }
@@ -410,45 +377,49 @@
   }
 
   function symmetry(seed) {
-    const labels={yes:'Örtüşür',no:'Örtüşmez'};
-    function fold(i,same){
-      const figures=[
-        ['Kelebek','M0 65C-98 -40 -120 52 -65 78C-110 140 -22 155 0 88Z'],
-        ['Yaprak','M0 12Q-116 73 0 138Z'],
-        ['T harfi','M0 16H-85V48H-18V134H0Z'],
-        ['Üçgen','M0 12L-87 132H0Z'],
-        ['Kalp','M0 39C-52 -33 -153 45 0 137Z']
-      ];
-      const [name,path]=figures[i?1+(seed+2*(i-1))%4:0];
-      const s=base('kat-'+i,name,name+' ortadaki çizgiden katlanınca tam örtüşür mü?',
-        'Çizginin iki yanını karşılaştır.','İki yarıdaki kenarların üst üste gelip gelmediğine bak.',
-        same?'İki taraf birbirinin yansıması.':'İki yarı tam örtüşmüyor.',
-        same?'yes':'no','katlama',{assessed:i!==0});
-      const wing=(mirror,shrink)=>`<g transform="translate(110 0) scale(${(mirror?-1:1)*(shrink ? .58 : 1)} 1)">
-        <path d="${path}" fill="${colors[(i+4)%6]}" stroke="#362d55" stroke-width="4"/>
-        ${i?'':'<circle cx="-61" cy="41" r="13" fill="#ffef8d"/><circle cx="-40" cy="105" r="10" fill="#9af1dc"/>'}</g>`;
-      const art=btn('fold',svg(wing(true,0)+'<g class="gx-wing">'+wing(false,!same)+'</g>'+
-        '<path d="M110 6V145" stroke="#313053" stroke-dasharray="5 5" stroke-width="3"/>','0 0 220 150')+'<span>Katla</span>','Şekli katla','gx-move');
-      return choice(s,['yes','no'],art,k=>labels[k],labels,(el,api)=>{
-        const foldButton=one(el,'fold');
-        function toggle(){
-          if(i)api.assist();
-          const closed=foldButton.classList.toggle('gx-folded');
-          q(foldButton,'span').textContent=closed?'Aç':'Katla';
-        }
-        foldButton.onclick=toggle;
-        if(!i)api.after(()=>{if(!foldButton.classList.contains('gx-folded'))toggle();},820);
-        return ()=>{if(!foldButton.classList.contains('gx-folded'))toggle();};
-      });
+    const figures=[
+      ['Kelebek','M0 65C-98 -40 -120 52 -65 78C-110 140 -22 155 0 88Z'],
+      ['Yaprak','M0 12Q-116 73 0 138Z'],
+      ['T harfi','M0 16H-85V48H-18V134H0Z'],
+      ['Üçgen','M0 12L-87 132H0Z'],
+      ['Kalp','M0 39C-52 -33 -153 45 0 137Z'],
+      ['Ağaç','M0 10L-64 68H-34L-84 116H-16V140H0Z']
+    ];
+    // side: 1 sol yarı, -1 onun yansıması. bad: 1 küçük, 2 ters duran, 3 kaymış yarı
+    const half=(k,side,c,bad)=>`<path transform="translate(110 0) scale(${side} 1) ${['','translate(0 34) scale(.58 .55)','translate(0 150) scale(1 -1)','translate(0 22) scale(.72 .8)'][bad||0]}" d="${figures[k][1]}" fill="${colors[c%6]}" stroke="#362d55" stroke-width="4"/>`;
+    const axis='<path d="M110 2V150" stroke="#313053" stroke-dasharray="6 6" stroke-width="4"/>';
+    const whole=(k,c,bad)=>svg(half(k,1,c)+half(k,-1,c,bad)+axis,'0 0 220 154');
+    // Dört şekilden yalnızca birinin iki yarısı katlanınca üst üste gelir.
+    function fold(i){
+      const k=(seed+i*2)%6, others=[1,2,3].map(j=>(k+j)%6), items=shift([k,...others],seed+i*3), bad=j=>1+(j+i)%3===2&&j===1?3:1+(j+i)%3; // yaprak baş aşağı da aynı görünür
+      const ids=items.map(x=>'f'+x), labels=Object.fromEntries(items.map(x=>['f'+x,figures[x][0]]));
+      const s=base('kat-'+i,'Katla','Katlanınca hangisi örtüşür?','Çizginin iki yanı aynı mı?','İki yarının boyuna ve yerine bak.',
+        figures[k][0]+' ortadan katlanınca iki yarısı üst üste gelir.','f'+k,'katlama',{assessed:i!==0});
+      return pictures(s,ids,x=>{const n=+x.slice(1);return whole(n,n+i,n===k?0:bad(n));},labels);
+    }
+    // Yarısı verilmiş şeklin eşi: doğru yansıma, yön değiştirmemiş, ters duran ve küçük yarı
+    function pair(i){
+      const k=(seed+i*2+1)%6, c=seed+i, kinds=shift(['ok','same','down','small'],seed+i*3+1).map(x=>x+k);
+      const labels={['ok'+k]:'Karşılıklı duran yarı',['same'+k]:'Aynı yöne bakan yarı',['down'+k]:k===1?'Kaymış yarı':'Baş aşağı duran yarı',['small'+k]:'Küçük yarı'};
+      const s=base('esi-'+i,'Yarım şekil','Şeklin eşi hangisi?','Eşi aynada görünen gibi durur.','Çizgiye değen kenar yine çizgide kalır. Boyu aynıdır.',
+        'Eşi, çizginin öbür yanında aynı boyda durur.','ok'+k,'yansıma',{assessed:i!==0});
+      const right={ok:half(k,-1,c),same:`<g transform="translate(88 0)">${half(k,1,c)}</g>`,down:half(k,-1,c,k===1?3:2),small:half(k,-1,c,1)};
+      s.after=whole(k,c,0);
+      return pictures(s,kinds,x=>svg(axis+right[x.slice(0,-1)],'104 0 108 154'),labels,svg(half(k,1,c)+axis+'<text x="160" y="96" font-size="58" font-family="Fredoka" fill="#8d82cf" text-anchor="middle">?</text>','0 0 220 154'));
+    }
+    function pictures(s,ids,render,labels,scene=''){
+      choice(s,ids,scene,render,labels);const mount=s.mount;
+      s.mount=api=>{const x=mount(api);api.root.firstElementChild.classList.add('gx-pics');if(!scene)q(api.root,'.gx-scene').hidden=true;return x;};
+      return s;
     }
     function mirror(i,left) {
       const reflected=k=>4*Math.floor(k/4)+3-k%4;
       const half=[0,1,4,5,8,9];
       left=left.map(k=>half[(half.indexOf(k)+seed)%6]);
       const target=left.map(reflected);
-      const s=base('ayna-'+i,i===2?'Yansıyan kilim':'Ayna oyunu','Soldaki desenin yansımasını sağa yerleştir.',
+      const s=base('ayna-'+i,i===2?'Yansıyan kilim':'Ayna oyunu','Desenin yansımasını sağa yap.',
         'Çizgiye yakın kare sağda da yakın olmalı.','Aynı satırda çizgiden eşit uzaklıktaki kareleri seç.',
-        'Deseni çizginin iki yanında eşit uzaklığa yerleştirdin.',target,'yansıma',{transfer:i===2});
+        'Her yıldızın eşi, çizgiye aynı uzaklıktadır.',target,'yansıma',{transfer:i===2});
       s.check=v=>({ok:Array.isArray(v)&&v.length===target.length&&target.every(k=>v.includes(k))});
       s.mount=api=>{
         let selected=api.state.chosen||[],preview=0;
@@ -477,21 +448,20 @@
           preview=0;show();
         };
         show();
-        return support(n=>{preview=n===1?1:target.length;show();});
+        return support(n=>{preview=n===1?1:target.length;show();},()=>{preview=0;selected=[...target];show();green(target.map(k=>one(field,'p'+k)));});
       };
       return s;
     }
-    const same=seed%2!==Math.floor(seed/4)%2;
-    return [fold(0,true),fold(1,same),fold(2,!same),mirror(0,[1,5]),mirror(1,[0,5,8]),mirror(2,[1,4,5,9])];
+    return [fold(0),pair(0),fold(1),fold(2),fold(3),pair(1),pair(2),mirror(0,[1,5]),mirror(1,[0,5,8]),mirror(2,[1,4,5,9])];
   }
 
   function survey(seed) {
     const totals=[[5,2],[2,6],[7,1],[3,5],[6,1],[1,7],[5,3],[2,5]][seed%8], [a,b]=totals;
     const fruits=['apple','pear'], votes=shift([...Array(a).fill(0),...Array(b).fill(1)],2+seed);
     const labels={team:'Piknik grubu',one:'Sadece ben',fruit:'Hangi meyveyi seçer?',time:'Saat kaç?'};
-    const topic=base('soru','Piknik hazırlığı','Grubun meyve seçimini öğrenmek için soru kur.',
+    const topic=base('soru','Piknik hazırlığı','Kime, ne soracağız? Seç.',
       'Kime soracağız? Neyi öğrenmek istiyoruz?','Piknik grubunu ve meyve seçimini birleştir.',
-      'Araştırma sorunu kurdun. Şimdi herkesin seçimini öğrenelim.',['team','fruit'],'plan',{assessed:false});
+      'Gruba, hangi meyveyi seçtiğini soracağız.',['team','fruit'],'plan',{assessed:false});
     topic.check=v=>({ok:Array.isArray(v)&&v.length===2&&v[0]==='team'&&v[1]==='fruit'});
     topic.mount=api=>{
       let pair=api.state.pair||[null,null];
@@ -502,11 +472,11 @@
         q(el,'.gx-question').textContent=(labels[pair[0]]||'Kim')+' · '+(labels[pair[1]]||'Hangi soru?');
       }
       bind(el,k=>{pair=[...pair];pair[k==='team'||k==='one'?0:1]=k;api.state.pair=pair;show();api.select(pair.every(Boolean)?pair:null);});
-      show();return support(()=>one(el,pair[0]==='team'?'fruit':'team').classList.add('gx-tip'));
+      show();return support(()=>one(el,pair[0]==='team'?'fruit':'team').classList.add('gx-tip'),()=>{pair=['team','fruit'];show();green(pair.map(k=>one(el,k)));});
     };
-    const gather=base('oylar','Her kişiye bir oy',votes.length+' karta dokun. Herkesin seçimini topla.',
+    const gather=base('oylar','Her kişiye bir oy','Kartları aç. Herkesin oyunu gör.',
       'Yüzü kapalı kartlara dokun.','Her kart bir arkadaşın seçimini gösteriyor.',
-      'Herkesin seçimini bir kez kaydettin.',seq(votes.length),'toplama',{assessed:false});
+      'Her kart bir kişinin oyudur.',seq(votes.length),'toplama',{assessed:false});
     gather.check=v=>({ok:Array.isArray(v)&&v.length===votes.length&&seq(votes.length).every(k=>v.includes(k))});
     gather.mount=api=>{
       const seen=api.state.seen||[];
@@ -530,6 +500,7 @@
     const pairs=(kind,counts)=>fruits.map((f,i)=>'<div class="gx-data-row">'+icon(f)+'<span>'+unit(kind,counts[i])+'</span></div>').join('');
     function enter(id,title,prompt,hint,demo,success,prior=null) {
       const s=base(id,title,prompt,hint,demo,success,totals,id);
+      s.truth=`Doğrusu elma ${a}, armut ${b}. ${success}`;
       s.check=v=>({ok:Array.isArray(v)&&v.length===2&&v[0]===a&&v[1]===b});
       s.mount=api=>{
         let counts=api.state.counts||[0,0];
@@ -549,26 +520,17 @@
           const i=counts.findIndex((n,j)=>n!==totals[j]);if(i<0)return;
           all(el,'.gx-edit')[i].classList.add('gx-look');
           if(level>=2)one(el,(counts[i]<totals[i]?'p':'m')+i).classList.add('gx-tip');
-        });
+        },()=>{counts=[...totals];show();green(all(el,'.gx-edit span'));});
       };
       return s;
     }
-    const best=a>b?'apple':'pear';
-    const table=(counts)=>'<div class="gx-summary gx-chart">'+pairs('chart',counts)+'</div>';
-    const choose=(id,title,text,counts,target,success,transfer)=>choice(base(id,title,text,
-      'Her yıldız bir kişinin seçimi. Satırları yan yana düşün.',
-      'Uzun satır daha çok seçilen meyveyi gösterir.',success,target,'yorum',{transfer}),fruits,table(counts));
     return [topic,gather,
-      enter('tally','Çetele','Her oya bir çizgi ekle. Beşinci çizgi dördünü keser.','Elmalar üst sıraya, armutlar alt sıraya.','Kartlara tek tek bak. Artı düğmesine her kart için bir kez dokun.','Her kişiyi bir çizgi ile gösterdin.'),
-      enter('freq','Sıklık tablosu','Çizgi sayısını kendi satırına yaz.','Her satırı ayrı say.','Üstteki çizgiler elmaya, alttakiler armuda ait.','Çeteledeki çizgileri sayı ile gösterdin.','tally'),
-      enter('chart','Şekil grafiği','Her kişi için bir yıldız ekle.','Tablodaki sayıya bak. Her yıldız bir kişiyi gösterir.','Meyveye bakıp kendi satırına o sayı kadar yıldız ekle.','Her oyu bir yıldız ile gösterdin.','freq'),
-      choose('az','Grafiği oku','Hangi meyve daha az seçilmiş?',totals,best==='apple'?'pear':'apple','Daha kısa satırı buldun. Bu meyve daha az seçilmiş.',false),
-      choose('karar','Pikniğe gidelim','Pikniğe hangi meyveden daha çok götürelim?',totals,best,
-        names[best]+' daha çok seçildi. Piknik kararını grafiğe göre verdin.',true),
-      choose('baska','Başka bir grup','Yeni grubun en çok seçtiği meyve hangisi?',[b,a],best==='apple'?'pear':'apple',
-        'Bu grupta seçim değişti. Her grup aynı meyveyi seçmeyebilir.',true)
+      enter('tally','Çetele','Oyları çizgiyle işaretle.','Elmalar üst sıraya, armutlar alt sıraya.','Kartlara tek tek bak. Her kart için artıya bir kez dokun.','Her çizgi bir oydur.'),
+      enter('freq','Sıklık tablosu','Çizgileri say, sayıyı yaz.','Her satırı ayrı say.','Üstteki çizgiler elmaya, alttakiler armuda ait.','Sayılar, çizgilerin sayısıdır.','tally'),
+      enter('chart','Şekil grafiği','Her kişiye bir yıldız koy.','Tablodaki sayıya bak. Her yıldız bir kişi.','O sayı kadar yıldız ekle.','Her yıldız bir oydur.','freq')
     ];
   }
   const lessons={'MAT.2.3.2':structure,'MAT.2.3.3':design,'MAT.2.3.4':transforms,'MAT.2.3.5':liquid,'MAT.2.3.6':routes,'MAT.2.3.7':symmetry,'MAT.2.4.1':survey};
   window.MathGeo=(code,seed=0)=>lessons[code]?.(seed)||[];
+  window.MathGeo.art={icon,group,names,jugs};
 })();

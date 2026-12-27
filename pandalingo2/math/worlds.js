@@ -15,7 +15,10 @@
     ['4.1','Meyve Araştırması']]]
   ];
   const weeks={"MAT.2.3.1": [1], "MAT.2.3.2": [2], "MAT.2.3.3": [3], "MAT.2.3.4": [4], "MAT.2.3.5": [5], "MAT.2.1.1": [6, 7], "MAT.2.1.2": [7, 8], "MAT.2.1.3": [9, 10], "MAT.2.1.4": [10, 11], "MAT.2.1.5": [12, 13], "MAT.2.1.6": [13, 14], "MAT.2.2.1": [14, 15, 16], "MAT.2.2.2": [17, 18], "MAT.2.2.3": [19, 20], "MAT.2.2.4": [20, 21], "MAT.2.2.5": [22, 23], "MAT.2.2.6": [24, 25, 26], "MAT.2.1.7": [26, 27], "MAT.2.1.8": [27, 28], "MAT.2.1.9": [28, 29], "MAT.2.1.10": [30], "MAT.2.1.11": [31, 32], "MAT.2.3.6": [32, 33], "MAT.2.3.7": [33, 34], "MAT.2.4.1": [35, 36]};
-  const all=window.MathWorlds=worlds.flatMap(([world,color,edge,home,lessons],wi)=>lessons.map(([id,name,task],i)=>({code:'MAT.2.'+id,world,color,edge,home:task||home,i,wi,name,weeks:weeks['MAT.2.'+id]})));
+  // Haritada ders adının altında yazar: ad oyunu, konu ne öğrenildiğini söyler.
+  const topics={'1.1':'100’e kadar sayılar','1.2':'Onluk ve birlik','1.3':'Sıralama ve yuvarlama','1.4':'Ritmik sayma','1.5':'Örüntüler','1.6':'Tahmin etme','1.7':'Yarım ve çeyrek','1.8':'Paralarımız','1.9':'Zaman ölçme','1.10':'Ölçme birimleri','1.11':'Uzunluk ve tartma',
+    '2.1':'Toplama ve çıkarma','2.2':'Zihinden toplama, çıkarma','2.3':'Ters işlem','2.4':'Çarpmaya başlangıç','2.5':'Çarpma ve bölme','2.6':'Eşitlik','3.1':'Geometrik cisimler','3.2':'Cisimlerle yapı','3.3':'Geometrik şekiller','3.4':'Değişmeyen özellikler','3.5':'Sıvı ölçme','3.6':'Yön ve yol','3.7':'Simetri','4.1':'Veri ve grafik'};
+  const all=window.MathWorlds=worlds.flatMap(([world,color,edge,home,lessons],wi)=>lessons.map(([id,name,task],i)=>({code:'MAT.2.'+id,world,color,edge,home:task||home,i,wi,name,topic:topics[id],weeks:weeks['MAT.2.'+id]})));
   // Bir öğrenme çıktısının anahtarı ve bir dünya içindeki yeri birbirinden bağımsızdır.
   function landscape(night,wi){
     const forest=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="25" ry="6" fill="#20556a" opacity=".12"/><rect x="-6" y="-36" width="12" height="36" rx="4" fill="#925947"/>${[0,1,2].map(k=>`<path d="M0 -95Q6 -96 8 -86L41 -30Q46 -18 28 -18Q0 -14 -30 -18Q-45 -19 -40 -30L-7 -88Q-4 -95 0 -95" fill="${c[k]}" transform="translate(0 ${-26*k}) scale(${1-.15*k})"/>`).join('')}</g>`;
@@ -47,7 +50,7 @@
       <div class="mx-caption"><span>${wi+1}. Dünya</span><h1>${name}</h1><small>${items.filter(x=>rec[x.code]).length} / ${items.length}</small></div>
       <div class="mx-guide mx-panda"></div>${answer&&window.MathCampHouse?'<div class="mx-house">'+MathCampHouse(answer)+'</div>':''}
       <div class="mx-stops"><svg class="mx-road" style="height:${items.length*126}px" aria-hidden="true" viewBox="0 0 100 ${items.length*126}" preserveAspectRatio="none">${['#d29f68','#ffeaba','#f8cf86'].map((c,i)=>`<path d="${line}" fill="none" stroke="${c}" stroke-width="${[38,31,4][i]}" ${i===2?'stroke-dasharray="5 11"':''} stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
-      ${items.map((m,i)=>`<button style="left:${xs[i]}%;top:${65+i*126}px" class="mx-stop ${rec[m.code]?'visited':''}" data-math-code="${m.code}" ${chosen===m?'aria-current="step"':''}><b>${rec[m.code]?ICON.ok:i+1}</b><span>${m.name}</span>${d.runs[m.code]?'<em>Devam et</em>':rec[m.code]?.due<=Store.day()?'<em>Hatırla</em>':chosen===m&&!rec[m.code]?'<em>Başla</em>':''}</button>`).join('')}</div></div></div></div>`);
+      ${items.map((m,i)=>`<button style="left:${xs[i]}%;top:${65+i*126}px" class="mx-stop ${rec[m.code]?'visited':''}" data-math-code="${m.code}" ${chosen===m?'aria-current="step"':''}><b>${rec[m.code]?ICON.ok:i+1}</b><span>${m.name}<small>${m.topic}</small></span>${d.runs[m.code]?'<em>Devam et</em>':rec[m.code]?.due<=Store.day()?'<em>Hatırla</em>':chosen===m&&!rec[m.code]?'<em>Başla</em>':''}</button>`).join('')}</div></div></div></div>`);
     $('[data-subject-switch]',el).onclick=Subjects.home;
     $('[data-options]',el).onclick=settings;
     $$('[data-world]',el).forEach(b=>b.onclick=()=>MathMap(+b.dataset.world));

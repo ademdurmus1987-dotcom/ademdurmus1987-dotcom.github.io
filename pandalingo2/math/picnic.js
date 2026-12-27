@@ -200,9 +200,12 @@
       e.preventDefault();input(e.key==='Backspace'?'del':e.key);
     };
     fill();
-    return ()=>{s.edit=true; fill();api.select(null);api.save();};
+    const retry=()=>{s.edit=true; fill();api.select(null);api.save();};
+    retry.show=n=>{output.textContent=n;output.classList.remove('pik-old');output.classList.add('pik-ok');};
+    return retry;
   }
 
+  const both=f=>({reveal:f,correct:f}); // iki yanlıştan sonra da doğru cevapta da aynı çözüm görünür
   function totalStep(id,m,title,prompt,transfer) {
     const isBerry=m.fruit==='çilek', item=isBerry?'sepet':'tabak';
     const hint=`Her ${isBerry?'sepette':'tabakta'} ${m.size} ${m.fruit} var. ${m.size} ekleyerek sayalım.`;
@@ -216,7 +219,7 @@
     return {
       id,title,prompt,transfer,assessed:true,rep:'nesne',solution:m.total,
       hint,demo:`Sayı doğrusunda birlikte ilerleyelim. ${m.count} kez ${m.size} ekle.`,
-      success:`${m.count} tane ${m.size} ile ${m.total} ${m.fruit} buldun!`,
+      success:`${m.count} tane ${m.size}, ${m.total} eder.`,
       check(v){return {ok:v===m.total,hint:support(v)};},
       mount(api){
         const s=api.state;
@@ -254,7 +257,7 @@
             explain(s.mode??null,true);
             if(level>1&&!s.order.length)set([0]);
           },
-          correct(){s.assist=true;s.mode=null;line.hidden=false;roles.hidden=true;el.classList.add('pik-aided');set(range(m.count),true);}
+          ...both(()=>{s.assist=true;s.mode=null;line.hidden=false;roles.hidden=true;cells.forEach(c=>c.classList.remove('peek'));el.classList.add('pik-aided');set(range(m.count),true);reset.show(m.total);})
         };
       }
     };
@@ -294,7 +297,7 @@
       rep:'sembol',assessed:transfer,transfer,solution,
       hint:`İlk kutu ${isBerry?'sepet':'tabak'} sayısını gösterir. İkinci kutu tek bir grubu anlatır.`,
       demo:`${m.count} grup var. Her grupta ${m.size} ${m.fruit} var. Son kutuya hepsini koy.`,
-      success:`${m.count} çarpı ${m.size} eşittir ${m.total}. Her grubun yerini buldun!`,
+      success:`${m.count} grup, her birinde ${m.size}. ${m.count} × ${m.size} = ${m.total}.`,
       check:v=>({ok:Array.isArray(v)&&v.length===3&&solution.every((a,i)=>a===v[i]),hint:v?.[0]===m.size&&v?.[1]===m.count&&v?.[2]===m.total?'Sonucun doğru. Bu defa grup sayısını başa yerleştirelim.':undefined}),
       mount(api){
         const s=api.state;
@@ -365,7 +368,7 @@
           if(s.next<0)s.next=null;
           paint();api.save();
         }
-        return {wrong:help,help};
+        return {wrong:help,help,...both(()=>{s.help=true;s.slots=[...solution];s.next=null;paint();slots.forEach(b=>b.classList.add('pik-ok'));cards.forEach(c=>{c.classList.add('counted');const t=c.querySelector('b');t.hidden=false;t.textContent=m.size;});})};
       }
     };
   }
@@ -377,7 +380,7 @@
       solution,rep:'paylaşım',assessed:true,transfer:true,
       hint:'Her turda her tabağa birer tane koy. Dolu tabaklardan geri alabilirsin.',
       demo:'Tabakları yan yana karşılaştır. En az olandan başla.',
-      success:`${m.total} mandalinayı ${m.count} tabağa paylaştırdın. Her tabağa ${m.size} tane düştü.`,
+      success:`Her tabağa ${m.size} mandalina düşer. ${m.total} ÷ ${m.count} = ${m.size}.`,
       check:v=>({ok:isEqual(v),hint:'Hepsi dağıtıldı. Sayıları karşılaştır. Fazla olan tabaktan geri al.'}),
       mount(api){
         const s=api.state;
@@ -437,7 +440,7 @@
         give.onclick=()=>{if(left()>=m.count){api.assist();s.parts=s.parts.map(n=>n+1);show();}};
         show(true);
         function help(level){s.help=true;if(level>1&&left()===m.total)give.click();else show(true);api.save();}
-        return {help,wrong(){help(1);}};
+        return {help,wrong(){help(1);},...both(()=>{s.parts=[...solution];show(true);add.forEach(b=>b.classList.add('pik-ok'));})};
       }
     };
   }
@@ -478,13 +481,14 @@
     const formula=(count,size)=>Array(count).fill(size).join(' + ');
     const solution=formula(m.count,m.size), tally=m.count===m.size ? formula(m.count,m.size+1) : m.count+' + '+m.size;
     const missing=formula(m.count-1,m.size);
-    const options=[[tally,solution,missing],[solution,missing,tally],[missing,tally,solution]][seed%3];
+    const more=formula(m.count+1,m.size);
+    const options=[[tally,solution,missing,more],[solution,missing,more,tally],[missing,more,tally,solution],[more,tally,solution,missing]][seed%4];
     return {
-      id:'pik-neden',title:'Nereden anladın?',prompt:'Her tabak için bir sayı seçsek, toplamı nasıl yazarız?',
+      id:'pik-neden',title:'Nereden anladın?',prompt:'Resme uyan toplama hangisi?',
       rep:'toplama',assessed:true,transfer:true,solution,choices:options,
       hint:'Bir tabakta kaç tane var? Her tabak için aynı sayıyı yaz.',
       demo:'Her tabağa bir sayı koydum. Soldan sağa bu sayıları topla.',
-      success:`Her tabak için bir ${m.size} yazdın. Toplam ${m.total} mandalina var.`,
+      success:`${m.count} tabak var, ${m.count} tane ${m.size} toplanır.`,
       check:v=>({ok:v===solution,hint:v===tally && m.count===m.size?'Bir tabağı yeniden say. Her tabakta aynı sayıda meyve olmalı.':v===tally?`${number[m.count]}, tabak sayısı. Her tabağın meyvelerini ayrı ayrı toplayalım.`:'Bir tabak daha var. Her tabağa bir sayı düşüyor mu?'}),
       mount(api){
         const s=api.state;
@@ -499,14 +503,15 @@
         });
         label();
         function help(level){s.help=level>1?m.count:1;label();api.save();}
-        return {wrong(v,n){help(n);},help};
+        const right=()=>{s.choice=options.indexOf(solution);help(2);optionsUI[s.choice].classList.add('pik-ok');};
+        return {wrong(v,n){help(n);},help,reveal:right,correct:right};
       }
     };
   }
   function eachStep(m,id){
     const empty=m.size===0;
     return {
-      id,title:empty?'Boş tabaklar':'Birer tane',prompt:empty?'Bu tabaklardaki mandalinaların toplamı kaç?':'Her tabakta bir mandalina var. Toplam kaç mandalina var?',
+      id,title:empty?'Boş tabaklar':'Birer tane',prompt:empty?'Toplam kaç mandalina var?':'Toplam kaç mandalina var?',
       rep:'nesne',assessed:true,transfer:true,solution:m.total,
       hint:empty?'Tabakları değil, içindeki meyveleri say.':'Her tabak bir meyve ekliyor.',
       demo:empty?'Bir tabakta hiç meyve yok. Öbür tabaklara da bak.':'İlk tabakta bir, ikinci tabakla birlikte iki. Saymaya devam et.',
@@ -525,7 +530,7 @@
           });api.save();
         }
         if(s.level)show(s.level);
-        return {wrong(v,n){retry();show(n);},help:show,correct(){show(2);}};
+        return {wrong(v,n){retry();show(n);},help:show,...both(()=>{show(2);retry.show(m.total);})};
       }
     };
   }

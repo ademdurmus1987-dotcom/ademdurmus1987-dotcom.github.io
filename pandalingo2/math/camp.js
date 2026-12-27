@@ -436,17 +436,14 @@
     return {
       wrong(value,attempts){support(attempts);},
       help(level){support(level);},
+      reveal(){selected=solution;done=true;refresh();sideBySide();el.classList.add('cmp-solved');},
       correct(){done=true; refresh(); el.classList.add('cmp-solved');}
     };
   }
-  window.MathCampProof=value=>(Array.isArray(value)?value:[value]).filter(id=>Object.hasOwn(toys,id)).map(toy).join('');
-  window.MathCampPaint=canvas=>{
-    const id=canvas.parentElement.dataset.campToy, [, , , , , y=.57,p=-.35]=toys[id];
-    draw(canvas,id,y,p);
-  };
   function make(spec) {
     const step={rep:'nesneden-modele',assessed:true,transfer:false,items:[],...spec};
     const {solution}=step;
+    step.label=v=>toys[v]?.[0];
     step.mount=api=>board(api,step);
     step.check=value=>{
       const group=Array.isArray(solution);
@@ -458,7 +455,7 @@
     return step;
   }
   window.MathCamp=(seed=0)=>[
-    make({id:'bag',title:'Kamp çantası',prompt:'Topla aynı biçimde olanı bul.',
+    make({id:'bag',title:'Kamp çantası',prompt:'Topa benzeyen hangisi?',
       ref:'ball',items:['block','globe','cup'],solution:'globe',assessed:false,
       hint:'Topu parmağınla çevir. Düz bir yüzü var mı?',
       demo:'Küpün köşeleri var. Kutunun altı düz. Top ise her yandan yuvarlak.',
@@ -473,46 +470,46 @@
       hint:'Topun yanında onun gibi yuvarlak bir nesne olmalı.',
       demo:'Küçük mavi misketi alıp sepete bırakalım.',
       success:'Büyük top da küçük misket de küreye benziyor.'}),
-    make({id:'round',title:'Şimdi sen',prompt:'Top gibi olan iki nesneyi seç.',
+    make({id:'round',title:'Şimdi sen',prompt:'Top gibi iki nesne seç.',
       ref:'ball',items:['paper','red','drum','marble'],solution:['red','marble'],rep:'gruplama',
       hint:'Biri küçük, diğeri büyük. İkisi de her yönden yuvarlak.',
       demo:'Daireyi yandan incele. Misket ve topun biçimi nasıl?',
-      success:'Renklerine bakmadan iki küreyi buldun.'}),
-    make({id:'dice',title:'Oyun zamanı',prompt:'Zarla aynı biçimdeki modeli bul.',
+      success:'İkisi de her yönden yuvarlak.'}),
+    make({id:'dice',title:'Oyun zamanı',prompt:'Zar hangi modele benziyor?',
       ref:'dice',items:['cube','long','tri'],solution:'cube',
       hint:'Zarın üstüne, önüne, yanına bak. Yüzleri birbirine benziyor mu?',
       demo:'Zarın bütün yüzleri eş kareler. Küpün de öyle.',
-      success:'Zar bir küpe benziyor. Altı yüzü de kare.'}),
-    make({id:'jar',title:'Kamp mutfağı',prompt:'Kutunun biçimi hangi modele benziyor?',
+      success:'Zarın altı yüzü de kare.'}),
+    make({id:'jar',title:'Kamp mutfağı',prompt:'Kutu hangi modele benziyor?',
       ref:'cup',items:['globe','rect','cylinder'],solution:'cylinder',
       hint:'Kutuyu eğ. Altı ve üstü nasıl görünüyor?',
       demo:'Üstü ve altı düz, yan yüzü eğri. Bir silindir bul.',
-      success:'Kutunun iki düz dairesel yüzünü gördün. Bu bir silindir.'}),
-    make({id:'drum',title:'Nereden anladın?',prompt:'İki düz dairesel yüzü olan nesneyi seç.',
+      success:'Kutunun altı ve üstü dairedir.'}),
+    make({id:'drum',title:'Nereden anladın?',prompt:'Silindire benzeyen hangisi?',
       ref:'cylinder',items:['dice','drum','red'],solution:'drum',rep:'modelden-nesneye',
       hint:'Davulu, zarı ve topu çevir. İki düz daireyi ara.',
       demo:'Silindirin üst ve alt yüzleri düz birer daire. Davulu incele.',
-      success:'Davulun altı ve üstü düz, yanı eğri. O da silindire benziyor.'}),
-    make({id:'parcel',title:'Kamp malzemeleri',prompt:'Uzun kutunun iki ucu kare. Eşini bul.',
+      success:'Davulun altı ve üstü dairedir.'}),
+    make({id:'parcel',title:'Kamp malzemeleri',prompt:'Uzun kutunun eşi hangisi?',
       ref:'pack',items:['tri','long','cube'],solution:'long',
       hint:'Kutunun iki ucu kare, yanları ise uzun.',
       demo:'Bu bir kare prizma. Küpteki gibi her yüzü kare değil.',
-      success:'İki kare ucu ve uzun yan yüzleriyle kare prizmayı buldun.'}),
+      success:'İki ucu kare, yanları uzundur.'}),
     make({id:'book',title:'Masal vakti',prompt:'Kitap hangi modele benziyor?',
       ref:'book',items:['rect','cube','cylinder'],solution:'rect',transfer:true,
       hint:'Kitabın kapağına ve ince yanlarına bak.',
       demo:'Kapak ve yan yüzler dikdörtgen. Kitap, dikdörtgen prizmaya benziyor.',
-      success:'Kitabı inceleyerek dikdörtgen prizmayı buldun.'}),
-    make({id:'tent',title:'Çadırı kuralım',prompt:'Çadırın gövdesine benzeyen modeli bul.',
+      success:'Kitabın bütün yüzleri dikdörtgendir.'}),
+    make({id:'tent',title:'Çadırı kuralım',prompt:'Çadır hangi modele benziyor?',
       ref:'tent',items:['long','cylinder','tri'],solution:'tri',transfer:true,
       hint:'Çadıra kapıdan ve arkadan bak. İki uçtaki şekli bul.',
       demo:'İki ucu üçgen, yan yüzleri dikdörtgen. Bu bir üçgen prizma.',
-      success:'Çadırın üçgen uçlarını fark ettin. Üçgen prizmayı buldun.'}),
+      success:'Çadırın iki ucu üçgendir.'}),
     make({id:'trail',title:'Yeni bir keşif',prompt:'Küreye benzeyen iki nesneyi bul.',
       ref:'globe',items:['bubble','dot','block','tennis'],solution:['bubble','tennis'],rep:'modelden-nesneye',transfer:true,
       hint:'İki nesne de döndüğünde her yandan yuvarlak kalıyor.',
       demo:'Etiketi yandan incele. Ardından boncuğu ve tenis topunu çevir.',
-      success:'Boncuğu ve tenis topunu biçimlerine göre grupladın.'})
+      success:'Boncuk ve tenis topu yuvarlaktır.'})
   ].map((s,i)=>{
     if(s.assessed){
       const pairs=[['dice','block','cube'],['cup','jar','drum'],['book','case','rect'],['tent','roof','tri'],['ball','red','marble']];
@@ -525,9 +522,9 @@
         const distractors=[1,2,3,4].map(d=>pairs[(k+d)%pairs.length][1]);
         s=make({id:s.id,rep:s.rep,transfer:s.transfer,title:'Biçim avı',ref,solution,
           items:[...distractors.slice(0,multi?3:4),...[solution].flat()],
-          prompt:toys[ref][0]+' ile aynı biçimde '+(multi?'iki nesne seç.':'bir nesne seç.'),
+          prompt:'Aynı biçimde '+(multi?'iki nesne seç.':'olan hangisi?'),
           hint:'Nesneleri çevir. Düz ve eğri yüzlerine bak.',demo:'Üstteki nesnenin yüzlerini aşağıdakilerle karşılaştır.',
-          success:'Aynı biçimi farklı nesnelerde tanıdın.'});
+          success:'İkisinin biçimi aynı.'});
       }else{
         const shapes=new Set([s.ref,...s.items].map(k=>toys[k][1]));
         for(const k of ['cube','cylinder','tri','long','rect','globe']){
