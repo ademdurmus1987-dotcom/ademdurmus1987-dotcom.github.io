@@ -316,7 +316,7 @@ const Make = {
 };
 
 /* ---------- Oynatıcı ---------- */
-const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur', name: 'Bu resmin İngilizcesi hangisi?', pop: 'Dinle, doğru balona dokun', move: 'Dinle ve yap!', oku: 'Oku ve doğru resme dokun', yeni: 'Cümleyi çevir', sen: 'Sen ne cevap verirsin?', dikte: 'Dinle, harfleri sırayla diz', cevap: 'Soruya cevap ver', ad: 'Kendi adını söyle', yas: 'Kendi yaşını söyle', tanis: 'Sözü tanı', duy: 'Dinle, anlamını bul', sec: 'Oku, ne diyeceğini bul', kendin: 'Oku, İngilizcesini söyle', ses: 'Aynı sesle başlayanı bul', fark: 'Farklı sesle başlayanı bul', resim: 'Resmi sen anlat', sev: 'Kendi cümleni kur', var: 'Kendi cümleni kur' };
+const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resme dokun', hear: 'Dinle ve doğru resme dokun', build: 'Cümleyi çevir', dictate: 'Duyduğunu sırayla diz', pairs: 'Eşleşen çiftlere dokun', speak: 'Tekrar et', spell: 'Harfleri sırayla diz', first: 'Hangi harfle başlıyor?', yesno: 'Resim ile kelime aynı mı?', chat: 'Ne cevap verirsin?', blank: 'Boşluğu doldur', name: 'Bu resmin İngilizcesi hangisi?', pop: 'Dinle, doğru balona dokun', move: 'Dinle ve yap!', oku: 'Oku ve doğru resme dokun', yeni: 'Cümleyi çevir', sen: 'Sen ne cevap verirsin?', dikte: 'Dinle, harfleri sırayla diz', cevap: 'Soruya cevap ver', ad: 'Kendi adını söyle', yas: 'Kendi yaşını söyle', tanis: 'Sözü tanı', duy: 'Dinle, anlamını bul', sec: 'Oku, ne diyeceğini bul', kendin: 'Oku, İngilizcesini söyle', kart: 'Konuşma kartları', ses: 'Aynı sesle başlayanı bul', fark: 'Farklı sesle başlayanı bul', resim: 'Resmi sen anlat', sev: 'Kendi cümleni kur', var: 'Kendi cümleni kur' };
 /** Aynı türün özel hâlleri: başlığı ve ölçtüğü beceri ayrıdır */
 const halOf = s => s.fark ? 'fark' : s.oku ? 'oku' : s.yeni ? 'yeni' : s.sen ? 'sen' : s.dikte ? 'dikte' : s.soru ? TITLE[s.kind] ? s.kind : 'cevap' : s.durum ? 'kendin' : '';
 /** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş) */
@@ -326,16 +326,16 @@ const TALK = k => { if (/^(resim|sev|var)$/.test(k)) return ''; /* baloncuk zate
 const PROBE = new Set(['pick', 'name', 'pop']);
 
 /** Yarım derste saklanan alanlar */
-const KEEP = ['queue', 'i', 'done', 'total', 'one', 'tried', 'combo', 'best', 'right', 'wrong', 'said', 'mine', 'own', 'know', 'round', 'extra', 'redos', 'firmN', 'firmAt', 'p', 'back', 'halfDone', 'retryNote', 'tries', 'mute'];
+const KEEP = ['queue', 'i', 'done', 'total', 'one', 'tried', 'combo', 'best', 'right', 'wrong', 'said', 'mine', 'own', 'know', 'round', 'extra', 'redos', 'firmN', 'firmAt', 'p', 'back', 'halfDone', 'retryNote', 'tries', 'mute', 'kart'];
 class Lesson {
   /** need: geçmek için ilk seferde doğru yüzdesi (bölüm sonu) · learn: öğrenilmeden dersin bitmeyeceği kelimeler (kalıp dersinde cümleler)
-      onSave: bitiş ekranı açılmadan sonucu kaydeder · id: yarım kalırsa bugün kaldığı yerden sürer · half: o yarım ders · got: önceki denemede öğrendikleri · borc: konuşma borcu dersi, denenen her söz borçtan düşer */
-  constructor({ steps, title, unit, onEnd, onSave, reward = 15, noSpeak = false, need = 0, learn = [], id = '', half = null, can = '', got = [], borc = false }) {
-    Object.assign(this, { title, unit, onEnd, onSave, reward, need, learn, id, can, borc }); this.one = { ok: 0, no: 0 }; this.tried = 0; this.weak = new Set(); this.know = Object.fromEntries(got.map(w => [w, { run: 1, need: 1 }])); this.round = this.extra = this.redos = this.firmN = this.firmAt = this.p = 0; this.back = { ok: 0, of: 0 }; this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
+      onSave: bitiş ekranı açılmadan sonucu kaydeder · id: yarım kalırsa bugün kaldığı yerden sürer · half: o yarım ders · got: önceki denemede öğrendikleri · borc: konuşma borcu dersi, denenen her söz borçtan düşer · kart: ders konuşma kartlarıyla biter, kelimeler: kartlara önce girecek ders kelimeleri */
+  constructor({ steps, title, unit, onEnd, onSave, reward = 15, noSpeak = false, need = 0, learn = [], id = '', half = null, can = '', got = [], borc = false, kart = false, kelimeler = [] }) {
+    Object.assign(this, { title, unit, onEnd, onSave, reward, need, learn, id, can, borc, kart, kelimeler, kartli: kart }); this.one = { ok: 0, no: 0 }; this.tried = 0; this.weak = new Set(); this.know = Object.fromEntries(got.map(w => [w, { run: 1, need: 1 }])); this.round = this.extra = this.redos = this.firmN = this.firmAt = this.p = 0; this.back = { ok: 0, of: 0 }; this.canSpeak = Store.d.set.speak && !noSpeak && Mic.canRecord;
     // Konuşma sahnesindeki cümle tanıtımları tek başına alıştırma sayılmaz.
     this.speechOnly = steps.some(s => s.type === 'speak') && steps.every(s => ['speak', 'meet', 'tanis'].includes(s.type));
     this.speechCount = this.speechOnly ? steps.filter(s => s.type === 'speak').length : 0;
-    this.queue = steps.filter(s => this.canSpeak || s.type !== 'speak'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = this.mine = this.own = 0; this.t0 = Store.clock(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set(); if (half) this.wake(half);
+    this.queue = steps.filter(s => this.canSpeak ? !(kart && s.rest) /* söz turunun yerini kartlar alır */ : s.type !== 'speak' && s.type !== 'kart'); this.total = this.queue.length; this.i = 0; this.done = 0; this.combo = 0; this.best = 0; this.right = 0; this.wrong = 0; this.said = this.mine = this.own = 0; this.t0 = Store.clock(); this.halfDone = this.total < 9; this.retryNote = false; this.dead = false; this.words = new Set(); if (half) this.wake(half);
     this.el = h(`<section class="lesson"><header><button class="ghost" data-x aria-label="Dersten çık">${ICON.x}</button><div class="barwrap"><b class="streak"></b><div class="bar" role="progressbar" aria-label="Ders ilerlemesi" aria-valuemin="0" aria-valuemax="100"><i><u></u></i></div></div><div class="purse">${ICON.bamboo}<b>${Store.d.bamboo}</b></div></header><main></main><footer><div class="panel"><svg class="crest" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><g>${[14, 58, 104, 148, 196, 240, 290, 334, 380].map((x, i) => `<path style="--i:${i}" d="M${x} 44 Q${x - 26} ${16 - (i % 3) * 7} ${x + (i % 2 ? 14 : -10)} ${2 + (i % 3) * 5} Q${x + 28} 20 ${x} 44Z"/>`).join('')}</g></svg><div class="msg" aria-live="polite"></div></div><button class="btn go" data-go disabled>KONTROL ET</button></footer></section>`);
     $('#app').append(this.el); document.body.classList.add('in-lesson'); if (this.canSpeak) Mic.warm(); this.main = $('main', this.el); this.el.addEventListener('pointerdown', () => this.idle()); this.go = $('[data-go]', this.el); this.panel = $('.panel', this.el);
     $('[data-x]', this.el).onclick = () => this.quit(); this.go.onclick = () => this.onGo && this.onGo();
@@ -344,7 +344,7 @@ class Lesson {
     this.el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 380, easing: out }); this.next();
   }
   /** Yeni kelimesi olan derste çubuk %92'de bekler: son sözü kapanış turu söyler. Çubuk hiç geri gitmez */
-  bar() { const p = this.p = Math.max(this.p, Math.min(100, this.firmN ? 92 + 7 * (this.i - this.firmAt) / this.firmN : this.done / this.total * (this.learn.length ? 92 : 100))); $('.bar i', this.el).style.width = Math.max(4, p) + '%'; $('.bar', this.el).ariaValueNow = Math.round(p); this.el.classList.toggle('hot', this.combo >= 5); const s = $('.streak', this.el); s.textContent = this.combo >= 2 ? `SERİ ×${this.combo}` : ''; s.style.left = Math.max(8, Math.min(86, p)) + '%'; if (this.combo >= 2) s.animate([{ transform: 'translateX(-50%) scale(.4)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 380, easing: spring }); }
+  bar() { const y = this.firmN ? 92 + 7 * (this.i - this.firmAt) / this.firmN : this.done / this.total * (this.learn.length ? 92 : 100), q = this.s, k = q?.type === 'kart', p = this.p = Math.max(this.p, Math.min(100, k ? 88 + 12 * (q.R?.length || 0) / (q.Q?.length || 10) : this.kartli && this.canSpeak ? y * .88 : y)); $('.bar i', this.el).style.width = Math.max(4, p) + '%'; $('.bar', this.el).ariaValueNow = Math.round(p); this.el.classList.toggle('hot', this.combo >= 5); const s = $('.streak', this.el); s.textContent = this.combo >= 2 ? `SERİ ×${this.combo}` : ''; s.style.left = Math.max(8, Math.min(86, p)) + '%'; if (this.combo >= 2) s.animate([{ transform: 'translateX(-50%) scale(.4)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 380, easing: spring }); }
   setGo(text, on, kind = '') { this.go.textContent = text; this.go.disabled = !on; this.go.className = 'btn go ' + kind; this.go.hidden = false; }
   /** Yarım ders. Uygulama kapansa, telefon çalsa da çocuk bugün kaldığı sorudan sürdürür */
   keep() {
@@ -359,8 +359,9 @@ class Lesson {
   async next() {
     if (this.dead) return; Tip.hide(); Sound.stop(); Mic.stop(true); this.el.classList.remove('res-ok', 'res-no', 'res-soft'); $$('.combo', this.el).forEach(x => x.remove()); // seri yazısı yeni soruyu örtmesin
     if (this.speechOnly && !this.canSpeak) return this.finish();
-    if (!this.canSpeak) this.queue = this.queue.filter((s, k) => k < this.i || s.type !== 'speak' || (this.mute && this.owe(s), this.total--, false));
-    if (this.i >= this.queue.length && !this.firm()) return this.finish();
+    if (!this.canSpeak) this.queue = this.queue.filter((s, k) => k < this.i || !/^(speak|kart)$/.test(s.type) || (this.mute && s.en && this.owe(s), this.total--, false));
+    if (this.kart && this.canSpeak && !this.tuttu && this.i > this.queue.length - 8 && Kulak.inebilir()) { this.tuttu = true; Kulak.tut(); } // Türkçe kulak kartlara yetişsin, bütün ders bellekte durmasın
+    if (this.i >= this.queue.length && !this.firm() && !this.kartlar()) return this.finish();
     if (!this.halfDone && this.done >= this.total / 2) { this.halfDone = true; await this.cheer(); if (this.dead) return; }
     const s = this.s = this.queue[this.i]; if ((s.again || s.back) && !this.retryNote) { this.retryNote = true; await this.cheer('Takıldıklarımıza bir daha bakalım', 'retry', 'think'); if (this.dead) return; }
     this.locked = false; this.tries = this.helped || 0; this.helped = 0; const hal = halOf(s), tip = hal || (s.type === 'pick' && s.audio ? 'hear' : s.recall ? 'recall' : s.type), hush = !TALK(tip); const box = h(`<div class="step t-${s.type}"><h2><button class="qsay" aria-label="Soruyu dinle"><span>${esc(hal ? TITLE[hal] : s.type === 'pick' && s.audio ? TITLE.hear : s.type === 'build' ? (s.dir === 'en' ? 'İngilizceye çevir' : 'Türkçeye çevir') : TITLE[s.type])}</span>${hush ? '' : ICON.say}</button></h2></div>`);
@@ -377,7 +378,7 @@ class Lesson {
     clearTimeout(this.idleT); const s = this.s; let k = 0; const again = () => { this.idleT = setTimeout(go, 12000); }, go = () => {
       if (this.s !== s || this.locked || this.dead) return; if (document.hidden || $('.sheet') || Sound.talking || Mic.cur) return again();
       const B = this.go.hidden || this.go.disabled ? $$('.step:last-child :is(.card,.opt,.key:not(.used),.bank .tile,.pair:not(.used),.kop:not(.gone),.part.next,.mic)', this.main) : [this.go]; if (!calm.matches) B.forEach((b, i) => b.animate([{ rotate: '0deg' }, { rotate: '-2.5deg', scale: 1.05 }, { rotate: '2.5deg', scale: 1.05 }, { rotate: '0deg' }], { duration: 420, delay: i * 70, easing: 'ease-in-out' }));
-      if (k === 1 && this.voice && !/^(intro|meet|tanis|move|name|pairs)$/.test(s.type)) this.voice(); if (++k < 3) again();
+      if (k === 1 && this.voice && !/^(intro|meet|tanis|move|name|pairs|kart)$/.test(s.type)) this.voice(); if (++k < 3) again();
     }; again();
   }
   /** Kelimenin anlamını bildiğinin kanıtı: yardımsız cevap. Harf, telaffuz ve iki şıklı sorunun doğrusu anlam kanıtı sayılmaz.
@@ -397,6 +398,8 @@ class Lesson {
     left.forEach(w => this.know[w] = { run: 0, need: full.includes(w) ? 2 : 1 });
     this.round++; this.extra += S.length; this.firmAt = this.i; this.firmN = S.length; this.queue.push(...S); this.total += S.length; return true;
   }
+  /** Dersin son adımı: konuşma kartları. Takıldıkları ve kapanış turu da bitince gelir */
+  kartlar() { if (!this.kart || !this.canSpeak || !Kartlar.open()) return false; this.kart = false; this.queue.push({ type: 'kart' }); this.total++; return true; }
   /** Söylenmeden geçilen söz borca yazılır. Kendi cevabı ve söz turunun ekleri yazılmaz */
   owe(s) { if (!s.soru) Store.owe(s.en); }
   /** Yanlış yapılan soru ders sonunda kolay hâliyle bir kez daha gelir. Çok zorlanan çocukta ders uzayıp gitmesin diye en çok on soru */
@@ -417,7 +420,7 @@ class Lesson {
     // "Hepsini eşledin" tamamlamayı kutlar. İlk denemede karışan çiftler doğru sayılmaz.
     const clean = r.ok && !r.missed?.size;
     if (s.type === 'pop') s.ws.forEach(w => this.tally(!r.missed.has(w), new Set([w]))); // her balon ayrı bir soru
-    else if (!helped && !r.soft) this.tally(clean, r.missed);
+    else if (!helped && !r.soft && s.type !== 'kart') this.tally(clean, r.missed); // kartların her biri kendi sayılır
     this.tried += r.tur ? r.lost || 0 : r.miss ? 1 : 0; // söyledi ama anlaşılamadı: yanlış sayılmaz, emek boşa da gitmez
     if (r.miss && !r.tur && WORDS[s.en]) Store.skill(s.en, 'say', false); if (isLine(s) && !helped && (!r.soft || r.miss)) Store.line(s.en, r.ok, r.miss ? 'say' : lineWhy(s)); // veli paneli için
     if (r.ok && (s.ans || isSoz(s)) && !helped) Store.d.met[partKey(s.en)] = (Store.d.met[partKey(s.en)] || 0) + 1; Tip.hide(); let head, kind; await wait(r.ok ? 60 : 0);
@@ -427,7 +430,7 @@ class Lesson {
     else { kind = 'no'; head = pick(OOPS); sfx('wrong'); Haptic('bad'); this.main.lastElementChild.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 330 }); this.redo(s); }
     this.i++; this.bar(); if (this.rig) this.rig.play(kind === 'ok' ? pick(['thumbs', 'happy', 'clap']) : kind === 'no' ? 'oops' : 'wave', kind === 'ok' ? 2.2 : 1.8);
     $('.msg', this.panel).innerHTML = `<div class="mhead">${kind === 'no' ? ICON.no : r.off ? ICON.mic : ICON.ok}<b>${esc(head)}</b></div>${kind === 'no' && r.show ? `<p><small>Doğrusu:</small> ${esc(r.show)}</p>` : ''}${r.tr && !(kind === 'no' && r.tr === r.show) ? `<p class="mtr">${esc(r.tr)}</p>` : ''}`; this.panel.dataset.k = kind; // panel inerken de rengi değişmez
-    const seri = kind === 'ok' && !r.won && !s.again && this.combo && this.combo % 5 === 0, kim = r.won || r.off || (seri && this.combo <= 10) ? 'panda' : r.say && !seri ? r.who || 'panda' : ''; if (kim && this.rig?.kind !== kim) mini(this.yan(), kim); // sonucu söyleyen sahnede yoksa panelde görünür
+    const seri = kind === 'ok' && !r.won && !s.again && s.type !== 'kart' && this.combo && this.combo % 5 === 0, kim = r.won || r.off || (seri && this.combo <= 10) ? 'panda' : r.say && !seri ? r.who || 'panda' : ''; if (kim && this.rig?.kind !== kim) mini(this.yan(), kim); // sonucu söyleyen sahnede yoksa panelde görünür
     this.el.classList.add('res-' + kind); this.setGo(kind === 'no' ? 'ANLADIM' : 'DEVAM ET', true, kind === 'no' ? 'coral' : kind === 'soft' ? 'sun' : ''); let t = performance.now(); this.onGo = () => { if (performance.now() - t < 260) return; this.onGo = null; this.next(); };
     const d = s.ws ? 0 : this.lift(s.type === 'ses' ? '.card' : '.good'); if (d && kim && !$('.yan', this.panel) && this.rig.el.getBoundingClientRect().top - d < this.main.getBoundingClientRect().top - 10) mini(this.yan(), kim); // doğru cevap panelin altında kalmasın; ekran kayınca sahnedeki karakter yukarıda kalırsa panelde konuşur
     if (kind === 'ok') { const y = this.panel.getBoundingClientRect().top; FX.leaves(Math.min(y + 30, innerHeight - 120)); }
@@ -483,7 +486,7 @@ class Lesson {
     Sound.stop(); Mic.stop(true); if (this.res || this.dead || !this.i) return this.close();
     sheet(`<div class="rig-l" data-rig="oops"></div><h2>Gitmek mi istiyorsun?</h2><p>${this.id ? 'Kaldığın yer bugün saklı kalır. İstersen sonra buradan devam edersin.' : 'Şimdi çıkarsan bu alıştırmayı baştan başlatman gerekir.'}</p>`, [['DERSE DEVAM', 'go', () => { if (this.voice && !this.locked) this.voice(); }], ['Çık', 'link coral-t', () => this.close()]]);
   }
-  close(res = this.res) { if (this.shut) return; this.shut = this.dead = true; clearTimeout(this.idleT); if (!this.res && this.i) { this.keep(); Store.save(); } Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
+  close(res = this.res) { if (this.shut) return; this.shut = this.dead = true; clearTimeout(this.idleT); if (!this.res && this.i) { this.keep(); Store.save(); } Sound.stop(); Mic.stop(true); removeEventListener('keydown', this.key); removeEventListener('resize', this.turned); if (this.tuttu) Kulak.birak(); document.body.classList.remove('in-lesson'); this.onEnd && this.onEnd(res); const e = this.el; e.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: calm.matches ? 0 : 300, easing: 'ease-in' }).onfinish = () => e.remove(); }
   /** Sonuç, bitiş ekranı açılmadan kaydedilir: çocuk o ekranda telefonu kapatsa da dersi, kupası ve bambusu durur */
   async finish() {
     if (this.dead) return; this.tick();
@@ -565,7 +568,7 @@ const overflow = box => Math.max(...[...box.children].map(c => c.offsetTop + c.o
 const FIT = [['.scene .who', 72], ['.ask .bpic', 104], ['.pic .bpic', 88], ['.picsay', 84], ['.ynpic .art', 64], ['.card .art', 72]];
 const refit = box => { FIT.forEach(([q]) => $$(q, box).forEach(e => e.style.width = '')); fitStep(box); };
 function fitStep(box) {
-  if (/t-(pairs|intro|pop|move)\b/.test(box.className)) return; box.classList.remove('tight', 'sigdi'); box.classList.add('still'); // geçişler sürerken eski boy ölçülmesin
+  if (/t-(pairs|intro|pop|move|kart)\b/.test(box.className)) return; box.classList.remove('tight', 'sigdi'); box.classList.add('still'); // geçişler sürerken eski boy ölçülmesin
   const shrink = () => { for (const [q, min] of FIT) {
     const els = $$(q, box), least = innerHeight < 350 ? Math.max(44, min * .6) : min; // yan çevrilmiş küçük telefon
     for (let i = 0; els.length && i < 40; i++) {
@@ -686,6 +689,26 @@ const Step = {
       const a = sel; sel = null; a.classList.remove('sel');
       if (a.dataset.w === w) { left--; sfx('match', [1, 1.122, 1.26, 1.335, 1.5][s.ws.length - left - 1] || 1.5); Haptic('match'); [a, b].forEach(x => { x.classList.add('used', 'good'); x.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.05)' }, { transform: 'none' }], { duration: 420, easing: spring }); }); FX.burst(...center(b), 7, { k: ['star'], v: 160, c: ['#2fd3a0', '#8be36d', '#ffc93d'] }); setTimeout(() => [a, b].forEach(x => x.classList.remove('good')), 700); if (!left) { await wait(420); L.result({ ok: true, head: missed.size ? 'Hepsini eşledin!' : 'Kusursuz eşleme!', missed }); } }
       else { missed.add(w); missed.add(a.dataset.w); sfx('wrong', 1.2, .7); Haptic('bad'); [a, b].forEach(x => { x.classList.add('bad'); x.animate([0, -6, 6, -4, 0].map(v => ({ transform: `translateX(${v}px)` })), { duration: 280 }); setTimeout(() => x.classList.remove('bad'), 420); }); }
+    });
+  },
+  /** Konuşma kartları: dersin son adımı. Önce kaç kelime öğrendiği görünür, BAŞLA'dan sonra kartlar kendiliğinden akar. Yarıda kalırsa kaldığı karttan sürer */
+  kart(L, s, box) {
+    const live = () => L.s === s && !L.locked && !L.dead, soft = head => { L.canSpeak = false; L.result({ soft: true, skip: true, off: true, head }); }, g = Kartlar.giris(s.Q ? s.Q.length - s.R.length : Kartlar.kac()); g.append(h('<button class="link skip">ŞİMDİ KONUŞAMAM</button>')); box.append(g);
+    L.rig = new Rig($('.rig-xl', g), 'panda', Store.d.wear); L.rig.play('wave', 3); $('.skip', g).onclick = () => soft('Tamam, kartları sonra yaparız.'); L.setGo('KULAKLARIM HAZIRLANIYOR…', false); if (!L.tuttu && Kulak.inebilir()) { L.tuttu = true; Kulak.tut(); }
+    /** Tur sonu: gelen kartlar ekranda kalır, dokununca okunur */
+    const bitir = d => {
+      const n = d.say('ses'), iyi = d.say('iyi'), son = h('<div class="end kson"><div class="rig-xl"></div></div>'), T = d.liste(() => L.rig); box.classList.remove('oyna'); d.masa.replaceWith(son); L.rig = new Rig($('.rig-xl', son), 'panda', Store.d.wear); son.append(T); L.voice = null;
+      L.result({ ok: iyi > 0, soft: !iyi, head: d.baslik(), tr: n ? `${n} sözü iyi duyamadım, ${n > 1 ? 'onlar' : 'o'} yanlış sayılmaz.` : `Şimdiye kadar ${Kartlar.bilinen().length} kelime öğrendin.` }); $$('button', T).forEach(b => b.disabled = false);
+    };
+    const kartta = d => { const x = d.R.at(-1); L.words.add(x.w); if (x.y === 'iyi' && x.yon === 'en') { L.said++; L.own++; if (L.learn.includes(x.w)) L.mine++; } L.bar(); L.keep(); };
+    const basla = tr => {
+      if (!live()) return; Sound.boot(); Sound.stop(); L.go.hidden = true; if (!s.Q) { s.Q = Kartlar.sec(!tr, L.kelimeler); s.R = []; } box.replaceChildren($('h2', box)); box.classList.add('oyna');
+      const d = new Deste(box, s.Q, { R: s.R, kisa: true, canli: live, bitti: bitir, kartta, yok: t => soft(`${t} Kartları sonra yaparız.`) }); L.rig = d.r; L.voice = () => wait(60).then(() => d.dinle()); // çıkış sorusundan dönünce aynı kart yeniden dinlenir
+    };
+    /* Türkçe kulak yetişmezse çocuk bekletilmez, o ders bütün kartlar İngilizce sorulur */
+    Promise.all([Ears.load(), L.tuttu ? Promise.race([Kulak.load(), wait(9000).then(() => false)]) : false]).then(([en, tr]) => {
+      if (!live() || !g.isConnected) return; if (!en) return soft('Kulaklarım daha hazır değil. Kartları sonra yaparız.');
+      if (!tr) $('.kyon .tr', g).hidden = true; L.setGo('BAŞLA', true); L.onGo = () => { L.onGo = null; basla(tr); };
     });
   },
   /** Söyletme. rest: söz turu. Aynı ekranda birkaç söz sırayla gelir; yalnızca resmi görünür, çocuk İngilizcesini kendisi söyler */

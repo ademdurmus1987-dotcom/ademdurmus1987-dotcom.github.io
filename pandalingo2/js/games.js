@@ -114,8 +114,8 @@ class Catch extends Game {
 /** Tekrar sekmesindeki oyun kartları */
 function gameCards(again) {
   const paid = Games.paid(), card = (c, on, pic, t, d, lock) => `<button class="okart ${c}" data-g="${c}" ${on ? '' : 'disabled'}><div class="rs">${pic}</div><div><b>${t}</b><small>${on ? d : lock}</small>${on && paid ? `<em>${ICON.bamboo}+10</em>` : ''}</div></button>`;
-  const e = h(`<section><h2>Oyunlar</h2><div class="kartlar">${card('shop', Games.shopOpen(), '<span class="mu"></span>', 'Panda Market', 'Müşterinin istediğini sepete koy', 'Sınıf Hayatı temasında açılır')}${card('catch', Games.catchOpen(), ['butterfly', 'apple', 'cat'].map(w => `<i class="kop">${art(WORDS[w].img)}</i>`).join(''), 'Dinle ve Yakala', 'Duyduğun resmi yakala', '8 kelime öğrenince açılır')}</div></section>`);
-  rigs.push(new Rig($('.mu', e), 'rabbit').play('wave', 3)); $$('[data-g]', e).forEach(b => b.onclick = () => new ({ shop: Shop, catch: Catch }[b.dataset.g])(again)); return e;
+  const e = h(`<section><h2>Oyunlar</h2><div class="kartlar">${card('kart', Kartlar.open() && D.set.speak && Mic.canRecord, `<i class="kk">Aa</i><i class="kk">${ICON.mic}</i>`, 'Konuşma Kartları', '10 kart, seri söyle: Türkçe görünce İngilizcesi, İngilizce görünce Türkçesi', !Mic.canRecord ? 'Bu cihazda mikrofon kullanılamıyor' : !D.set.speak ? 'Veli panelinde konuşma kapalı' : '4 kelime öğrenince açılır')}${card('shop', Games.shopOpen(), '<span class="mu"></span>', 'Panda Market', 'Müşterinin istediğini sepete koy', 'Sınıf Hayatı temasında açılır')}${card('catch', Games.catchOpen(), ['butterfly', 'apple', 'cat'].map(w => `<i class="kop">${art(WORDS[w].img)}</i>`).join(''), 'Dinle ve Yakala', 'Duyduğun resmi yakala', '8 kelime öğrenince açılır')}</div></section>`);
+  rigs.push(new Rig($('.mu', e), 'rabbit').play('wave', 3)); $$('[data-g]', e).forEach(b => b.onclick = () => new ({ kart: Kartlar, shop: Shop, catch: Catch }[b.dataset.g])(again)); return e;
 }
 
 /* ---------- Rozetler ---------- */

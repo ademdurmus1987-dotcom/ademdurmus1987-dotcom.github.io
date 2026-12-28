@@ -4,7 +4,7 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, serbest: {}, yl: 1 });
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, serbest: {}, kart: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0, d = null) => { const x = d ? new Date(d) : new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
@@ -53,7 +53,7 @@ const Store = (() => {
     d, save, sync, day, gapOf, KEY, get note() { return note; }, set note(x) { note = x; }, today() { return d.days[day()] ||= { l: 0, xp: 0, ok: 0, no: 0, say: 0, best: 0, perfect: 0 }; },
     reset() { seen = get(KEY); put(FRESH()); save(); try { localStorage.removeItem(KEY + '-yedek'); localStorage.removeItem(KEY + '-bozuk'); } catch (_) {} },
     /** Yedek dosyasının içi. Çocuğun adı ya da sesi zaten kayıtta yok; cihaza bağlı bilgiler çıkarılır */
-    pack() { const { ears, ton, half, ...x } = d; return JSON.stringify({ oyun: 'pandalingo2', gun: day(), kayit: x }); },
+    pack() { const { ears, kulak, ton, half, ...x } = d; return JSON.stringify({ oyun: 'pandalingo2', gun: day(), kayit: x }); },
     /** Yedeği yükler. Dosya bu oyunun değilse hiçbir şeye dokunmaz. → true: yüklendi */
     unpack(text) {
       let o; try { o = JSON.parse(text, ad); } catch (_) { return false; } if (!isObj(o) || o.oyun !== 'pandalingo2' || !isObj(o.kayit) || o.kayit.v !== 1) return false;
@@ -122,6 +122,8 @@ const Store = (() => {
     /** Uzun aralık: ilk hatırlaması bitmiş ve en az üç gündür hiç sorulmamış sözler. En çok geciken önce. */
     later() { if (FLOW === 'e') return []; const wait = new Set(this.pending()), last = day(-3); return this.due().filter(w => !wait.has(w) && d.w[w].t && dateKey(new Date(d.w[w].t)) <= last); },
     /** Tekrar sırası: önce zamanı gelenler; son iki saatte görülenler en sona */
+    /** Kelimenin tekrar günü geldi mi? */
+    vakti(en) { const x = d.w[en]; return !x?.t || Date.now() - x.t >= [0, .5, 1, 3, 7, 16][x.q ?? Math.min(x.b, 1)] * 864e5; },
     due() { const gap = [0, .5, 1, 3, 7, 16].map(x => x * 864e5), now = Date.now(), q = x => x.q ?? Math.min(x.b, 1); return Object.keys(d.w).filter(k => WORDS[k]).map(k => { const x = d.w[k], a = now - x.t; return [k, a < 72e5 ? a / 72e5 - 9 : a / (gap[q(x)] + 36e5) + Math.min(3, x.no) * .15]; }).sort((a, b) => b[1] - a[1]).map(x => x[0]); },
   };
 })();

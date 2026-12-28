@@ -77,18 +77,22 @@ const Haptic = (() => {
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
    Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
 const Ears = {
-  model: null, state: 'off', job: null, FILE: 'ears/model.tar.gz?4', // sözcükler değişince sondaki sayıyı artır
+  model: null, state: 'off', job: null, IZ: 'ears', sira: { son: null }, FILE: 'ears/model.tar.gz?4', // sözcükler değişince sondaki sayıyı artır
   /** Telefonda kalan ESKİ PandaLingo 2 modelini kaldırır (yoksa ikisi birden yer kaplar); başka oyunların dosyasına dokunmaz */
   tidy(url) {
     return new Promise(ok => { const tm = setTimeout(ok, 4000), end = () => { clearTimeout(tm); ok(); }, key = u => '/vosk/' + u.replace(/[\W]/g, '_'), now = key(url), base = key(url.split('?')[0]), mine = k => typeof k === 'string' && (k === base || k.startsWith(base + '/') || k.startsWith(base + '__')) && k !== now && !k.startsWith(now + '/');
       try { const q = indexedDB.open('/vosk'); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = q.onblocked = end;
         q.onsuccess = () => { const db = q.result; try { const t = db.transaction('FILE_DATA', 'readwrite'), st = t.objectStore('FILE_DATA'), a = st.getAllKeys(); a.onsuccess = () => a.result.filter(mine).forEach(k => st.delete(k)); t.oncomplete = t.onerror = t.onabort = () => { db.close(); end(); }; } catch (_) { db.close(); end(); } }; } catch (_) { end(); } });
   },
+  /** Kulağın dosyası sorulmadan inebilir mi? Cihazda ya da uygulama paketindeyse evet; mobil veride hayır */
+  inebilir() { const c = navigator.connection; return Store.d[this.IZ] === this.FILE || location.hostname === 'appassets.androidplatform.net' || !(c && (c.saveData || c.type === 'cellular')); },
   load() {
     if (this.job) return this.job; this.state = 'loading';
     return this.job = (async () => {
       if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ears/vosk.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-      const url = new URL(this.FILE, document.baseURI).href; await this.tidy(url); this.model = await Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); this.state = 'ready'; if (Store.d.ears !== this.FILE) { Store.d.ears = this.FILE; Store.save(); } return true;
+      // İki kulak (İngilizce ve kartların Türkçesi) aynı veritabanını kullanır: sırayla açılır, yoksa biri ötekinin dosyasını siler
+      const url = new URL(this.FILE, document.baseURI).href, once = this.sira.son, is = this.sira.son = (async () => { await once?.catch(() => {}); await this.tidy(url); return Promise.race([Vosk.createModel(url, -1), new Promise((_, no) => setTimeout(no, 120000))]); })();
+      this.model = await is; this.state = 'ready'; if (Store.d[this.IZ] !== this.FILE) { Store.d[this.IZ] = this.FILE; Store.save(); } return true;
     })().catch(() => { this.state = 'fail'; this.job = null; return false; });
   },
   plain: t => t.toLowerCase().replace(/’/g, "'").replace(/[^\s]*[çğıöşü][^\s]*/g, ' ').replace(/-/g, ' ').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(),
@@ -140,10 +144,12 @@ const Ears = {
     return { heard: heard.filter(Boolean), half };
   },
   /** Sesi verilen perdeye çeker ve yükseltir (ince çocuk sesi birkaç perdede denenir) */
-  tune(base, r) { let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, n = Math.floor(base.length / r), x = new Float32Array(n + 9600); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + 3200] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); } return x; },
+  tune(base, r, on = 3200, son = 6400) { let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, n = Math.floor(base.length / r), x = new Float32Array(n + on + son); for (let i = 0; i < n; i++) { const p = i * r, k = p | 0; x[i + on] = g * (base[k] + ((base[k + 1] || 0) - base[k]) * (p - k)); } return x; },
+  /** Kaydı kulağın beklediği hıza (saniyede 16.000 örnek) çevirir */
+  async duz(pcm, rate) { const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); return (await oc.startRendering()).getChannelData(0); },
   /** dead: çocuk konuşmayı sürdürdüyse yarım sözün sınaması bırakılır */
   async check(pcm, rate, text, dead = () => false) {
-    const len = Math.ceil(pcm.length * 16000 / rate), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), b = oc.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); const base = (await oc.startRendering()).getChannelData(0); if (text.any) return this.checkAny(base, text, dead);
+    const base = await this.duz(pcm, rate); if (text.any) return this.checkAny(base, text, dead);
     let mx = 0; for (const v of base) mx = Math.max(mx, Math.abs(v)); const g = mx ? Math.min(80, .6 / mx) : 1, G = this.grammar(text), al = this.ALIAS[this.plain(text)], heard = [], hedef = text.replace(/\S*[çğıöşüÇĞİÖŞÜ]\S*/g, '').trim() || text, soz = this.plain(text), boy = soz.split(' ').length; let iyi = 0;
     const yarim = this.yarim(soz), Z = this.soz(), baska = x => Z.has(soz) && x !== soz && Z.has(x) || boy > 1 && x !== soz && (yarim.includes(x) || this.lines.some(l => l.length === boy && l.join(' ') === x)); // aynı boyda başka bir ders sözü (“she has got brown eyes”) ya da cümlenin yarım hâli de duyulduysa, doğrusu iki kez duyulmalı
     const R = [1, .86, .75, .66], ton = R.includes(Store.d.ton) ? Store.d.ton : 1; // en son tutan perde önce denenir; hepsi yine denendiği için sonuç değişmez
@@ -159,15 +165,15 @@ const Mic = {
   cur: null, last: null, n: 0, // n: her durdurmada artar; mikrofon açılırken durdurulduysa açılır açılmaz kapanır
   get canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebAssembly); },
   /** Ders açılınca çağrılır: kulakları arka planda hazırla. Mobil veride ilk indirme ancak çocuk mikrofona dokununca başlar; daha önce indiyse telefondan açılır */
-  warm() { const c = navigator.connection; if (this.canRecord && (Store.d.ears === Ears.FILE || !(c && (c.saveData || c.type === 'cellular')))) Ears.load(); },
+  warm() { if (this.canRecord && Ears.inebilir()) Ears.load(); },
   session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} },
   /** → { ok, heard } | { error: 'none' | 'not-allowed' | 'wait' } | { again:true } (kulak yeni hazırlandı, bir daha dokunulmalı) */
   async hear(text, { onLevel, onStage }) {
-    if (!this.canRecord) return { error: 'none' };
-    if (Ears.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([Ears.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
+    if (!this.canRecord) return { error: 'none' }; const K = text.tr ? Kulak : Ears; // { tr: … }: konuşma kartında Türkçesi söylenecek
+    if (K.state !== 'ready') { onStage('prepare'); let off; const ok = await Promise.race([K.load(), new Promise(r => { off = setTimeout(r, 30000); this.cur = { stop: () => r('stop') }; })]); clearTimeout(off); this.cur = null; if (ok === 'stop') return { heard: [], stopped: true }; return ok ? { again: true } : { error: 'wait' }; } // süre dolsa da indirme arkada sürer
     // Çocuk susar susmaz söz arkada sınanır. Tutarsa hemen biter; tutmazsa dinleme sürer, çocuk devam ederse yarım sınama bırakılır.
-    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = Ears.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
-    const long = text.any ? text.any.reduce((a, b) => b.length > a.length ? b : a) + (text.ad ? ' x x' : '') : text; // text: cümle ya da { any: doğru cevaplar }
+    let job = null; const test = (pcm, rate) => { const me = job = { dead: false }; me.p = K.check(pcm, rate, text, () => me.dead); return me; }, drop = () => { if (job) job.dead = true; job = null; };
+    const long = text.any ? text.any.reduce((a, b) => b.length > a.length ? b : a) + (text.ad ? ' x x' : '') : text.tr || text; // text: cümle ya da { any: doğru cevaplar }
     const c = await this.capture(onLevel, 3200 + long.split(' ').length * 650, () => onStage('listen'), { pause: (pcm, rate, finish) => { const me = test(pcm, rate); me.p.then(r => r.ok && !me.dead && finish()); }, resume: drop, least: long.includes(' ') ? 600 : 300 }); // cümlede soluk payı: yarım cümle erken kabul edilmesin
     if (c.error || !c.spoke) { drop(); return c.error ? c : { heard: [], stopped: c.stopped, silent: c.silent }; }
     this.last = c; onStage('think'); const early = !!job; let r = await (job || test(c.pcm, c.rate)).p;

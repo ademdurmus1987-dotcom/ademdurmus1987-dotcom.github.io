@@ -85,7 +85,7 @@ function focusNow(smooth) {
   const n = $('.node.now'); if (n) { const v = $('#view'), top = n.getBoundingClientRect().top, pay = $('.ubar', n.closest('.unit')).offsetHeight + top - $('.start', n.parentElement).getBoundingClientRect().top + 12, y = top - v.getBoundingClientRect().top + v.scrollTop - Math.max(v.clientHeight * .42, pay); /* yan tutulan küçük telefonda “BAŞLA” yazısı tema şeridinin altında kalmasın */ v.scrollTo({ top: y, behavior: smooth && !calm.matches ? 'smooth' : 'instant' }); } }
 
 /** Yarım kalan ders bugün kaldığı sorudan sürer. Ertesi gün ya da yeni sürümde baştan başlar */
-const halfOf = n => { const o = D.half; return o && o.id === n.id && o.day === Store.day() && o.v === SURUM && o.i > 0 && o.i < o.queue.length ? o : null; };
+const halfOf = n => { const o = D.half; return o && o.id === n.id && o.day === Store.day() && o.v === SURUM && o.i > 0 && (o.i < o.queue.length || o.kart) ? o : null; };
 /** Sonuç bitiş ekranı açılırken yazılır: çocuk o ekranda uygulamayı kapatsa da dersi, hikâyesi ve kupası durur */
 function mark(n, r) {
   if (!r || r.fail) return; const p = D.done[n.id] || {}, T = Store.today();
@@ -116,7 +116,7 @@ function openNode(n, el) {
 }
 /** Günlük yeni ders sınırı doldu mu? (veli panelinden ayarlanır, 0 = sınırsız) */
 const full = () => D.set.daily && (Store.today().n || 0) + (Store.today().mathN || 0) >= D.set.daily + (Store.today().free || 0);
-const startLesson = (n, half) => { const again = isDone(n), steps = half ? half.queue : Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review || s.yeni).flatMap(s => s.unit || (s.ws || [s.w || s.en]).map(w => WORDS[w].unit)))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, id: n.id, half, learn: again ? [] : learns(n.l), got: D.open?.[n.id]?.ok, can: CAN[n.id], onSave: r => mark(n, r), onEnd: r => after(n, r, again) }); };
+const startLesson = (n, half) => { const again = isDone(n), steps = half ? half.queue : Make.lesson(n.l, n.u, again); [...new Set(steps.filter(s => s.review || s.yeni).flatMap(s => s.unit || (s.ws || [s.w || s.en]).map(w => WORDS[w].unit)))].forEach(Sound.preload); new Lesson({ steps, title: n.l.tr, unit: n.u, reward: again ? 10 : 15, id: n.id, half, learn: again ? [] : learns(n.l), got: D.open?.[n.id]?.ok, can: CAN[n.id], kart: true, kelimeler: n.l.words, onSave: r => mark(n, r), onEnd: r => after(n, r, again) }); };
 /** Derslerde en az bir kez doğru cevapladığı soru-cevaplar: [sohbet, bölümü]. İki şıklı ilk sohbet girmez: yazı tura atan da bilir */
 const knownTalks = L => L.flatMap(([l, u]) => l.dialogs.filter(d => d.length > 5 && D.dialogs?.[partKey(d[0])]).map(d => [d, u]));
 /** Bölüm sonu: kelimeyi, cümleyi, okumayı, yazmayı, konuşmayı ayrı ayrı sorar; ikisi hiç görmediği cümledir. Bakarak yazma ve iki şıklı soru burada yok, onlar bilmeden de geçilir */
