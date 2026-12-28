@@ -399,7 +399,7 @@ class Lesson {
     this.round++; this.extra += S.length; this.firmAt = this.i; this.firmN = S.length; this.queue.push(...S); this.total += S.length; return true;
   }
   /** Dersin son adımı: konuşma kartları. Takıldıkları ve kapanış turu da bitince gelir */
-  kartlar() { if (!this.kart || !this.canSpeak || !Kartlar.open()) return false; this.kart = false; this.queue.push({ type: 'kart' }); this.total++; return true; }
+  kartlar() { if (!this.kart || !this.canSpeak || !Kartlar.open(true)) return false; this.kart = false; this.queue.push({ type: 'kart' }); this.total++; return true; }
   /** Söylenmeden geçilen söz borca yazılır. Kendi cevabı ve söz turunun ekleri yazılmaz */
   owe(s) { if (!s.soru) Store.owe(s.en); }
   /** Yanlış yapılan soru ders sonunda kolay hâliyle bir kez daha gelir. Çok zorlanan çocukta ders uzayıp gitmesin diye en çok on soru */

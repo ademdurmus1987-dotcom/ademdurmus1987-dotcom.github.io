@@ -53,7 +53,8 @@ class Kartlar extends Game {
   static bilinen() { return Object.keys(D.w).filter(w => WORDS[w] && D.w[w].ok > 0); }
   /** İki dilde de aynı yazılan söz (tablet, robot, park) kart olmaz: cevabı üstünde yazar */
   static kartlik() { return this.bilinen().filter(w => WORDS[w].tr.toLowerCase() !== w.toLowerCase()); }
-  static open() { return this.kartlik().length > 3; }
+  /** Ayrı oyun dört kelimeyle açılır; ders sonunda iki kelime yeter (veli kilitleri açıp ileriden başlatmış olabilir) */
+  static open(derste) { return this.kartlik().length > (derste ? 1 : 3); }
   /** Kartlarda hem İngilizcesini hem Türkçesini söylediği kelime sayısı */
   static ikidil() { return Object.keys(D.kart).filter(w => WORDS[w] && D.kart[w].en && D.kart[w].tr).length; }
   static dogru(w) { return [w, ...Object.keys(WORDS).filter(x => x !== w && WORDS[x].tr === WORDS[w].tr), ...(this.ES[w] || [])]; }
