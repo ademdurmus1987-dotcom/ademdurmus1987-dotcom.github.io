@@ -35,7 +35,7 @@ async function one([pack, who, lang, text, slow]) {
       audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: slow ? rate * .68 : lang === 'tr' ? 1 : rate } };
     const OK = `${CACHE}/okunus/${id(key + VOICE[who])}`, once = fs.existsSync(OK + '.json') ? JSON.parse(fs.readFileSync(OK + '.json')).kesik : []; if (HAM && once.length && !DAHA.has(key)) return null;
     let best = null, bt = 9, got = once.length, i0 = got; const okunus = [...once];
-    if (DAHA.has(key) && lang === 'en') body.input.text = body.input.text.replace(/!/g, '.'); // ünlem sesi inceltip karakterden uzaklaştırabiliyor; söz aynı kalır
+    if (DAHA.has(key) && once.length && lang === 'en') body.input.text = body.input.text.replace(/!/g, '.'); // ünlem sesi inceltip karakterden uzaklaştırabiliyor; söz aynı kalır
     const hiz = body.audioConfig.speakingRate; // aynı metne hep aynı kayıt gelebiliyor: 3. denemeden sonra hız çok az oynatılır
     for (let i = 1; ; i++) {
       if (got > 3 && bt > 7) body.input.text = text + '!'; // hep boş geliyorsa ünlemle iste
