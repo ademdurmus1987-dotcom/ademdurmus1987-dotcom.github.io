@@ -4,13 +4,15 @@ const Store = (() => {
      g: gözlem, oyun baştan ve olduğu gibi. y: şimdiki akış, e: eski akış (ertesi gün hatırlama ve üç günlük tekrar yok; tek fark bu),
      ikisinde de bütün dersler açık. Kaydı ayrıdır, telefondaki asıl kayda dokunmaz. */
   const [TRY, , FLOW] = /[?&]deneme=(\d)([gye])(?![a-z0-9])/.exec(location.search) || [];
-  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, yl: 1 });
+  const KEY = 'pandalingo2' + (TRY ? '-' + TRY.slice(1).replace('=', '-') : ''), FRESH = () => ({ v: 1, name: '', bamboo: 0, xp: 0, days: {}, streak: 0, lastDay: '', done: {}, chests: {}, games: {}, badge: {}, w: {}, met: {}, sen: {}, part: {}, wear: { hat: 'none', specs: 'none', scarf: '#16b8a6', back: 'none' }, own: ['h:none', 's:none', 'c:#16b8a6'], quests: {}, goal: 3, set: { sfx: true, haptic: true, narrate: true, lessMotion: false, speak: true, theme: 'auto', unlock: false, daily: 3 }, tips: {}, spoken: 0, secs: 0, shows: [], open: {}, yeni: {}, borc: {}, serbest: {}, yl: 1 });
   const dateKey = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const day = (o = 0, d = null) => { const x = d ? new Date(d) : new Date(); x.setDate(x.getDate() + o); return dateKey(x); };
   const gapOf = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5); // iki gün arası, takvim günü
   const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-  /** v21: “on the tree” sözü “in the tree” oldu. Eski kayıtta ve yedekte geçtiği her yerde yeni adını alır, emek kaybolmaz */
-  const ad = (_, v) => { if (v === 'on the tree') return 'in the tree'; if (isObj(v) && 'on the tree' in v) { v['in the tree'] ??= v['on the tree']; delete v['on the tree']; } return v; };
+  /** Adı değişen sözler: v21 “on the tree” → “in the tree”; v25 Amerikan sözleri MEB'in sözlerine döndü. Eski kayıtta ve yedekte geçtiği her yerde (cümlelerde de) yeni adını alır, emek kaybolmaz */
+  const ESKI = { 'on the tree': 'in the tree', student: 'pupil', principal: 'headmaster', eraser: 'rubber', gym: 'sports hall', 'living room': 'sitting room' }, CUMLE = /^(?:i am a student|he is a student|this is my eraser|the eraser is pink|what colour is the eraser|it's an eraser|my mother is in the living room|the coffee table is in the living room|there are five cats in the living room|she is a student|the eraser is blue|my father is in the living room)[.?!]?$/i;
+  const yeniAd = t => typeof t !== 'string' ? t : (Object.hasOwn(ESKI, t) && ESKI[t]) || (CUMLE.test(t) ? t.replace(/\ban eraser\b/i, 'a rubber').replace(/eraser|student|living room/i, x => ESKI[x.toLowerCase()]) : t);
+  const ad = (_, v) => { if (typeof v === 'string') return yeniAd(v); if (isObj(v)) for (const k of Object.keys(v)) { const y = yeniAd(k); if (y !== k) { v[y] ??= v[k]; delete v[k]; } } return v; };
   const read = raw => { try { const s = JSON.parse(raw, ad); return isObj(s) && s.v === 1 ? s : null; } catch (_) { return null; } };
   /** Eksik ya da türü bozuk alanlar varsayılanla tamamlanır */
   const fill = s => { const f = FRESH(), o = { ...f, ...s }; if (!('yl' in s)) o.yl = 0; for (const k in f) if (Array.isArray(f[k]) !== Array.isArray(o[k]) || typeof f[k] !== typeof o[k] || o[k] === null) o[k] = f[k]; o.set = { ...f.set, ...o.set }; o.wear = { ...f.wear, ...o.wear };
@@ -22,7 +24,7 @@ const Store = (() => {
   const d = fill(s0 || {}); if (!s0) d.yl = 1;
   if (FLOW === 'y' || FLOW === 'e') d.set.unlock = true;
   /** İki sekme birden açıksa hiçbirinin çalışması kaybolmasın. a: ortak başlangıç, m: bu sekme, t: öteki sekme */
-  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|(sen|yeni)\..+\.(b|t|g)|badge\..+|streak)$/;
+  const eq = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), TOP = /^(w\..+\.(b|q|g|t|st)|days\.[^.]+\.best|done\.[^.]+\.(best|t)|(sen|yeni)\..+\.(b|t|g)|serbest\..+\.t|badge\..+|streak)$/;
   const merge = (a, m, t, k = '') => {
     if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
     if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli

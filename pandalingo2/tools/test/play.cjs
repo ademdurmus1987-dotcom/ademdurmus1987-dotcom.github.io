@@ -4,7 +4,7 @@ const {chromium,devices}=require('playwright');const [,,theme='dark',lid='u1l1',
 const vp={phone:{width:392,height:760},small:{width:360,height:600},tablet:{width:820,height:1180},land:{width:844,height:390}}[dev];
 const D0=0;const c=await b.newContext({viewport:vp,deviceScaleFactor:1,hasTouch:true,colorScheme:theme});const p=await c.newPage();const errs=[];p.setDefaultTimeout(4000);p.on('pageerror',e=>errs.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('response',r=>r.status()>=400&&errs.push(r.status()+' '+r.url()));
 await p.addInitScript(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=class{constructor(){throw Error('GİZLİLİK: tarayıcının ses tanıması açıldı')}};
- if(!localStorage.pandalingo2)localStorage.pandalingo2=JSON.stringify({v:1,set:{sfx:true,haptic:true,speak:true,theme:'auto',unlock:true},tips:{hi:1,...Object.fromEntries('intro pick hear build dictate pairs speak spell first yesno chat blank pop'.split(' ').map(k=>[k,2]))}})});
+ if(!localStorage.pandalingo2)localStorage.pandalingo2=JSON.stringify({v:1,set:{sfx:true,haptic:true,speak:true,theme:'auto',unlock:true},tips:{hi:1,...Object.fromEntries('intro pick hear build dictate pairs speak spell first ses fark resim sev var yesno chat blank pop'.split(' ').map(k=>[k,2]))}})});
 await p.goto('http://localhost:8765/pandalingo2/');await p.waitForTimeout(700);
 await p.evaluate(id=>{Sound.boot();Mic.warm=()=>{};Mic.hear=async(t,{onStage})=>{onStage('listen');await wait(300);if(typeof t!=='string')return{heard:[t.any[0]],ok:true,which:t.any[0]};const h=[window.__say||''];return{heard:h,ok:isMatch(h,t)}};const n=ALL.find(x=>x.id===id);window.__L=null;const O=Lesson.prototype.next;Lesson.prototype.next=function(){window.__L=this;return O.call(this)};openNode(n,document.body)},lid).catch(e=>errs.push(e.message));
 D: await p.evaluate(()=>{const n=0});await p.waitForTimeout(500);const seen={};let yardim=0,yar=false;let w=+wrongs,n=0;const shot=async k=>{if(!seen[k]){seen[k]=1;await p.screenshot({path:`${process.env.OUT||'.'}/${outp}-${k}.png`})}};
@@ -21,9 +21,10 @@ let last=-1;for(let k=0;k<maxs;k++){await p.waitForTimeout(120);const st=await p
  if(t==='pick')await p.click(q+`.card >> nth=${bad?s.opts.findIndex(x=>x!==s.w):s.opts.indexOf(s.w)}`);
  else if(t==='build'||t==='dictate'){const used=[];for(const a of (bad?s.ans.slice(1):s.ans)){const i=s.tiles.findIndex((x,j)=>x===a&&!used.includes(j));used.push(i);await p.click(q+`.tile[data-i="${i}"]`);await p.waitForTimeout(290)}}
  else if(t==='pairs'){for(const x of s.ws){await p.click(q+`.p0[data-w="${x}"]`);await p.click(q+`.p1[data-w="${x}"]`);await p.waitForTimeout(80)}}
- else if(t==='speak'){await p.evaluate(x=>window.__say=x,s.en);await p.click(q+'.mic');await p.waitForTimeout(260);await shot('listening')}
+ else if(t==='speak'){await p.evaluate(x=>window.__say=__L.s.serbest?Serbest.ornek(__L.s.kind,__L.s.w0)[0]:x,s.en);await p.click(q+'.mic');await p.waitForTimeout(260);await shot('listening')}
  else if(t==='spell'){const T=[...s.w];if(bad)T.reverse();const dolu=await p.locator(q+'.slot.full').count();for(const ch of T.slice(dolu)){await p.click(q+`.key:not(.used):text-is("${ch}")`);await p.waitForTimeout(60)}}
  else if(t==='first'){const L=await p.$$eval(q+'.key',e=>e.map(x=>x.textContent));await p.click(q+`.key >> nth=${bad?L.findIndex(x=>x!==s.w[0]):L.indexOf(s.w[0])}`)}
+ else if(t==='ses')await p.click(q+`.card >> nth=${bad?s.opts.findIndex(x=>x!==s.dogru):s.opts.indexOf(s.dogru)}`);
  else if(t==='yesno')await p.click(q+(s.yes!==bad?'.yes':'.no'));
  else if(t==='chat')await p.click(q+`.opt:has-text("${s.sen&&bad?s.d.at(-1):s.d[bad?4:2]}")`);
  else if(t==='duy'||t==='sec'){await p.evaluate(([b])=>{const B=[...document.querySelectorAll('.step:not(.leaving) .opt')],i=__L.s.opts.findIndex(x=>(x!==__L.s.en)===b);window.__opt=B.findIndex(e=>e.textContent===(__L.s.type==='duy'?SOZ.get(__L.s.opts[i]).tr:__L.s.opts[i]));},[bad]);await p.click(q+`.opt >> nth=${await p.evaluate(()=>window.__opt)}`)}

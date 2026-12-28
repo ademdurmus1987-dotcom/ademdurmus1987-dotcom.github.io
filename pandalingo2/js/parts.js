@@ -4,14 +4,14 @@
 const PARTS = {}, PART_SAY = {};
 const partKey = s => s.replace(/[.,!?…“”"]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 `Hello~Merhaba|Panda~Panda
-Good morning~Günaydın|teacher~öğretmenim
+Good morning~Günaydın|Mrs Hopkins~Bayan Hopkins
 What is~ne|your name~Senin adın
 My name is~Benim adım|Panda~Panda
 Nice~memnun oldum|to meet you~Tanıştığımıza
 How are you~Nasılsın
 I am fine~İyiyim|thank you~teşekkür ederim
 She is~O|my teacher~benim öğretmenim
-I am~Ben|a student~bir öğrenciyim
+I am~Ben|a pupil~bir öğrenciyim
 He is~O|my friend~benim arkadaşım
 This is~Bu|my school~benim okulum
 I am~Ben|in the library~kütüphanedeyim
@@ -33,9 +33,9 @@ This is~Bu|a ruler~bir cetvel
 The book~Kitap|is red~kırmızı
 The bag~Çanta|is blue~mavi
 What colour~ne renk|is the book~Kitap
-The eraser~Silgi|is pink~pembe
+The rubber~Silgi|is pink~pembe
 I like~Ben … severim|purple~moru
-What colour~ne renk|is the eraser~Silgi
+What colour~ne renk|is the rubber~Silgi
 Stand up~Ayağa kalk|please~lütfen
 Listen~dinle|to the teacher~Öğretmeni
 Open~aç|the book~Kitabı
@@ -111,7 +111,7 @@ This gift~Bu hediye|is for you~senin için
 Thank you~Teşekkür ederim
 This is~Bu|my house~benim evim
 I am~Ben|in the kitchen~mutfaktayım
-My mother~Annem|is in the living room~oturma odasında
+My mother~Annem|is in the sitting room~oturma odasında
 The balcony~Balkon|is beautiful~çok güzel
 The sofa~Koltuk|is purple~mor
 There is~var|a lamp~bir lamba|in my room~Odamda
@@ -143,7 +143,8 @@ Water~Su|please~lütfen
 I drink~Ben … içerim|milk~süt
 Tea or milk~Çay mı süt mü
 Milk~Süt|please~lütfen
-I eat~Ben … yerim|an egg~bir yumurta
+I've got~Benim … var|an egg~bir yumurtam
+I eat~Ben … yerim|eggs~yumurta
 Bread~Ekmek|please~lütfen
 I have~Ben … yaparım|breakfast~kahvaltı
 Dinner~Akşam yemeği|is ready~hazır
@@ -168,8 +169,8 @@ Yes~Evet|I do~severim
 No~Hayır|I don't~sevmem
 The kids~Çocuklar|are in the lunch hall~yemekhanede
 Where are~nerede|the kids~Çocuklar
-I read~Ben … okurum|a book~kitap
-I write~Ben … yazarım|my name~adımı
+I can~Ben|read a book~kitap okuyabilirim
+I can~Ben|write~yazabilirim|my name~adımı
 The clock~Saat|is on the wall~duvarda
 Where is~nerede|the clock~Saat
 This is~Bu|a bookcase~bir kitaplık
@@ -188,7 +189,7 @@ She is~O|my daughter~benim kızım
 She has~Onun … var|blond hair~sarı saçı
 She has~Onun … var|dark hair~koyu saçı
 He is~O|handsome~yakışıklı
-The coffee table~Sehpa|is in the living room~oturma odasında
+The coffee table~Sehpa|is in the sitting room~oturma odasında
 I love~seviyorum|my dollhouse~Oyuncak evimi
 The bird has~Kuşun … var|big claws~büyük pençeleri
 Let's~Hadi|dance~dans edelim
@@ -206,17 +207,17 @@ Do you like~sever misin|broccoli~Brokoli
 This is~Bu|Mrs Hopkins~Bayan Hopkins
 This is~Bu|Mr Hopkins~Bay Hopkins
 She is~O|a teacher~bir öğretmen
-He is~O|a student~bir öğrenci
+He is~O|a pupil~bir öğrenci
 Who is~kim|this~Bu
 I am fine~İyiyim|And you~Ya sen
 I am fine~İyiyim|thank you~teşekkür ederim|And you~Ya sen
 Come here~Buraya gel|please~lütfen
 Come here~Buraya gel|Panda~Panda
-Yes~Evet|teacher~öğretmenim
+Here I am~İşte geldim
 What is~nedir|it~O
 What colour~ne renk|is it~O
 It's~O|a pencil~bir kurşun kalem
-It's~O|an eraser~bir silgi
+It's~O|a rubber~bir silgi
 It's~O|yellow~sarı
 It's~O|pink~pembe
 Can I go~gidebilir miyim|to the garden~Bahçeye
@@ -247,7 +248,7 @@ Yes~Evet|we've got~var|two~iki|cats~kedimiz
 Yes~Evet|we've got~var|a big garden~büyük bir bahçemiz
 How many~Kaç|cats~kediniz|have you got~var
 Do you have~var mı|a garden~Bahçeniz
-There are~var|five~beş|cats~kedi|in the living room~Oturma odasında
+There are~var|five~beş|cats~kedi|in the sitting room~Oturma odasında
 There are~var|two~iki|birds~kuş|in the tree~Ağaçta
 There is~var|a dog~bir köpek|in the garden~Bahçede
 There are~var|five~Beş|cats~kedi
@@ -272,8 +273,8 @@ Can I have~alabilir miyim|coffee~Kahve`.split('\n').forEach(r => { const p = r.s
 for (const p of Object.values(PARTS)) for (const [en] of p) for (const t of [en, ...en.split(' ')]) if (!/^an?$/i.test(t)) PART_SAY[partKey(t)] ||= t;
 /* Cevap seçeneklerinin anlamları (şaşırtma cevaplar dahil) */
 const MEAN = {}; UNITS.forEach(u => { u.lessons.forEach(l => { l.sentences.forEach(s => MEAN[partKey(s[0])] = s[1]); l.dialogs.forEach(d => { MEAN[partKey(d[0])] ||= d[1]; MEAN[partKey(d[2])] ||= d[3]; }); }); u.story.lines.forEach(l => { if (l[0] !== 'q') MEAN[partKey(l[1])] ||= l[2]; }); });
-Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'Yes I am a sofa': 'Evet, ben bir koltuğum.', 'Yes I am a banana': 'Evet, ben bir muzum.', 'No I am in the kitchen': 'Hayır, ben mutfaktayım.', 'Goodbye milk': 'Hoşça kal, süt!', 'I am a train': 'Ben bir trenim.', 'Yes I am a lamp': 'Evet, ben bir lambayım.', 'I am a teacher': 'Ben bir öğretmenim.', 'It is Monday': 'Bugün pazartesi.', 'No I am seven': 'Hayır, ben yedi yaşındayım.', 'Yes I am a hat': 'Evet, ben bir şapkayım!', 'Yes Good morning book': 'Evet! Günaydın, kitap!', 'I am a robot': 'Ben bir robotum.', 'I am fifteen': 'Ben on beş yaşındayım.', 'Happy birthday sofa': 'Doğum günün kutlu olsun, koltuk!', 'The cat is a teacher': 'Kedi bir öğretmen!', 'Yes I am a bus': 'Evet, ben bir otobüsüm.', 'Goodbye please': 'Hoşça kal, lütfen.',
-  "It's a book": 'O bir kitap.', "It's blue": 'O mavi.', 'Yes she is': 'Evet, öyle.', "No it isn't": 'Hayır, değil.', 'Yes I am a garden': 'Evet, ben bir bahçeyim.', 'He has got brown eyes': 'Onun kahverengi gözleri var.', 'There are two cats': 'İki kedi var.', 'There are five birds': 'Beş kuş var.', 'There are two dogs': 'İki köpek var.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
+Object.entries({ 'Goodbye': 'Hoşça kal!', 'I am tall': 'Ben uzun boyluyum.', 'It is Monday': 'Bugün pazartesi.', 'This is a book': 'Bu bir kitap.', 'He is a teacher': 'O bir öğretmen.', 'He is my brother': 'O benim erkek kardeşim.', 'The cat is on the sofa': 'Kedi koltuğun üstünde!', "It's a book": 'O bir kitap.', "It's blue": 'O mavi.', 'Yes she is': 'Evet, öyle.',
+  "No it isn't": 'Hayır, değil.', 'He has got brown eyes': 'Onun kahverengi gözleri var.', 'There are two cats': 'İki kedi var.', 'There are five birds': 'Beş kuş var.', 'There are two dogs': 'İki köpek var.' }).forEach(([k, v]) => MEAN[partKey(k)] ||= v);
 for (const z of SOZ.values()) MEAN[partKey(z.en)] ||= z.tr;
 const mean = en => SOZ.get(en)?.tr || MEAN[partKey(en)] || '';
 const GUIDE = { meet: 'Yeni bir cümle! Parçalara dokun, ne demek öğren.', help: 'Bilmediğin söze dokun, sana anlamını göstereyim.' };
@@ -291,6 +292,7 @@ const TEACH = {
   together: 'Hadi, bunu birlikte kuralım. Parlayana dokun.',
   other: 'Bu, başka bir kelimeydi. Bir daha dene.',
   sound: 'Bu harf değil. Kelimenin başını dikkatle dinle.',
+  bas: 'Kelimelerin başındaki sesi dikkatle dinle.',
   letters: 'Yeşil harfler yerinde. Gerisini bir daha dene.',
   look: 'Kelimeye iyi bak, sonra sen yaz.',
   won: 'Birlikte başardık!',

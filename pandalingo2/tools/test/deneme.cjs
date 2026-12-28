@@ -17,6 +17,7 @@ const { chromium } = require('playwright'), U = process.env.URL || 'http://local
   // sayaç sayfası
   await p.goto(U + 'deneme/'); const say = p.locator('#say .ad'); await say.nth(0).tap(); await say.nth(0).tap(); await say.nth(3).tap(); await p.locator('#say [data-d="-1"]').nth(0).tap(); await p.locator('#devamB button').first().tap(); await p.reload();
   let t = await p.locator('#son').textContent(); ok('sayaç sayıyor, azaltıyor, saklıyor', /anlamadı: 1\n/.test(t) && /kabul etmedi: 1\n/.test(t) && /istedi: evet/.test(t));
+  for (let i = 0; i < 3; i++) await say.nth(10).tap(); t = await p.locator('#son').textContent(); ok('mikrofonun kabul oranı', /doğru söylenen 4 sözün 3 tanesi kabul edildi \(%75\)\. Hedef en az %85, en az 20 söz gerekir\n/.test(t), t.replace(/\n/g, ' | '));
   const duzen = [];
   await p.locator('#is button').nth(1).tap();
   for (let k = 0; k < 5; k++) { await p.locator('#kim button').nth(k).tap(); duzen.push(await p.locator('#g1 .link').evaluateAll(a => a.map(x => new URL(x.href).search.slice(-2)).join())); }

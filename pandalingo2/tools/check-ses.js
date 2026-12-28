@@ -1,0 +1,24 @@
+/** Baş ses tablosu (js/teach.js SES) ve serbest konuşma (js/yeni.js Serbest) doğru mu?  node tools/check-ses.js
+    Hedef: tabloda bilinmeyen söz 0 · her temada en az üç ayrı sesle soru kurulabilir · serbest konuşmanın ve derslerin bütün sözleri kulağın sözlüğünde · her örnek Panda'nın kayıtlarından okunabilir */
+const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), R = __dirname + '/../', D = R + 'js/', Store = { d: { w: {}, met: {}, serbest: {} } }, c = vm.createContext({ Store, shuffle: a => [...a] });
+vm.runInContext(['data.js', 'parts.js', 'teach.js', 'yeni.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n') + ';this.X={UNITS,WORDS,PARTS,PART_SAY,SES,SESLER,TEMA_SES,sesHarf,Serbest,joinOf,clipKey,SAY,TEACH,SOZ}', c);
+const { UNITS, WORDS, PART_SAY, SES, SESLER, TEMA_SES, sesHarf, Serbest, joinOf, clipKey, SAY, TEACH, SOZ } = c.X; let bad = 0; const no = (...a) => { bad++; console.log('SORUN', ...a); };
+// 1. Baş ses tablosu
+const HARF = { k: /^[ck]/i, sh: /^sh/i, ch: /^ch/i, th: /^th/i, s: /^s(?!h)/i, t: /^t(?![hr])/i, w: /^wh?(?!r)/i, d: /^d(?!r)/i }; let n = 0;
+for (const [s, W] of Object.entries(SESLER)) for (const w of W) { n++; if (!WORDS[w]) no('ses tablosunda oyunda olmayan söz:', w); if (SES[w] !== s) no('söz iki seste birden:', w, s, SES[w]); if (!(HARF[s] || new RegExp('^' + s, 'i')).test(w)) no('yazılışı bu sese uymuyor:', w, s); if (!w.toLowerCase().startsWith(sesHarf(w).toLowerCase())) no('harf payı bozuk:', w); }
+const bil = new Set(), meb = {}; for (const u of UNITS) { u.lessons.forEach(l => l.words.forEach(w => bil.add(w))); const S = Object.entries(SESLER).filter(([, W]) => W.filter(w => bil.has(w)).length > 1).map(x => x[0]), H = TEMA_SES[u.id].split(' '); meb[u.id] = [H.filter(h => S.includes(h) || (h === 'c' && S.includes('k'))), H]; if (S.length < 3) no(u.id, 'temasında yalnızca', S.length, 'sesle soru kurulabiliyor'); }
+// 2. Kulağın sözlüğü: modelin içindeki sözler
+const tar = zlib.gunzipSync(fs.readFileSync(R + 'ears/model.tar.gz')), KULAK = new Set(); for (let i = 0; i < tar.length;) { const ad = tar.toString('latin1', i, i + 100).replace(/\0.*$/s, ''); if (!ad) { i += 512; continue; } const boy = parseInt(tar.toString('latin1', i + 124, i + 136), 8) || 0; if (/graph\/Gr\.fst$/.test(ad)) { const t = tar.toString('latin1', i + 512, i + 512 + boy); for (const m of t.matchAll(/[a-z][a-z']*/g)) if (m.index > 3) { const k = tar.readInt32LE(i + 512 + m.index - 4); if (k > 0 && k <= m[0].length) KULAK.add(m[0].slice(0, k)); } } i += 512 + Math.ceil(boy / 512) * 512; }
+if (KULAK.size < 300) no('kulağın sözlüğü okunamadı:', KULAK.size);
+const tok = t => t.toLowerCase().replace(/’/g, "'").replace(/[^a-zçğıöşü' ]/g, ' ').split(/\s+/).filter(x => x && !/[çğıöşü]/.test(x)), yok = new Map(), bak = (t, nerede) => tok(t).forEach(w => { if (!KULAK.has(w)) yok.set(w, nerede + ': ' + t); });
+Object.keys(WORDS).forEach(w => { Store.d.w[w] = {}; bak(w, 'söz'); }); UNITS.forEach(u => u.lessons.forEach(l => { l.sentences.forEach(s => bak(s[0], l.id)); l.dialogs.forEach(d => { bak(d[2], l.id); }); })); [...SOZ.keys()].forEach(t => bak(t, 'günlük söz'));
+// 3. Serbest konuşma
+const ix = JSON.parse(fs.readFileSync(R + 'audio/index.json')), have = new Set(Object.values(ix).flatMap(p => Object.keys(p))), eksik = new Set(); let cumle = 0; const dok = [];
+for (const [k, W] of [['resim', Object.keys(Serbest.RENK)], ['sev', ['']], ['var', ['']]]) for (const w of W) {
+  const A = Serbest.hepsi(k, w), O = Serbest.ornek(k, w); cumle += A.length; if (new Set(A.map(a => a[0])).size !== A.length) no('aynı cümle iki kez:', k, w); A.forEach(([en]) => { bak(en, 'serbest'); if (/\ba [aeiou]|\ban [^aeiou]/i.test(en.replace(/\ba (?=orange|umbrella)/, 'an '))) no('a/an yanlış:', en); });
+  if (O.length < 2) no('örnek az:', k, w, O); if (w) dok.push(O.join(' / ')); if (k === 'resim' && !WORDS[w]) no('resimde olmayan söz', w);
+}
+for (const w of Object.keys(Serbest.RENK)) { const t = PART_SAY[(/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase()]; if (!t) no('örneğin parçası yok:', w); else if (!have.has(clipKey('panda', 'en', t, 0))) eksik.add(t); }
+for (const t of [SAY.ses, SAY.fark, SAY.resim, SAY.sev, SAY.var, TEACH.bas]) if (!t) no('yönerge yazısı yok'); else if (!have.has(clipKey('panda', 'tr', t, 0))) eksik.add(t);
+if (yok.size) no('kulağın sözlüğünde olmayan söz:', [...yok].slice(0, 12).map(x => x.join(' ← ')).join(' | ')); if (eksik.size) no(eksik.size, 'kayıt bekleniyor:', [...eksik].join(' / '));
+console.log(`${n} sözün baş sesi, ${Object.keys(SESLER).length} ses | temaların hedef sesleri: ${Object.entries(meb).map(([u, [a, b]]) => `${u} ${a.length}/${b.length} (${a.join(' ') || '–'})`).join(', ')}\nserbest konuşmada ${cumle} kabul edilen cümle, kulağın sözlüğü ${KULAK.size} söz | ${bad} sorun`); if (process.argv.includes('--ornek')) console.log(dok.join('\n')); process.exit(bad ? 1 : 0);

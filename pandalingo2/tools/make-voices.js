@@ -4,7 +4,7 @@
  *  SAY=1 node tools/make-voices.js — hiçbir şey istemeden eksik kayıt ve harf sayısını yazar (üretim para harcar, önce onay al).
  *  Çıktı: audio/<paket>.bin (art arda MP3) + audio/index.json { paket: { anahtar: [başlangıç, uzunluk] } } */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync, spawn } = require('child_process');
-const vm = require('vm'), box = vm.createContext({}); vm.runInContext(['data', 'parts'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n') + ';this.X={allClips,partClips,clipKey}', box);
+const vm = require('vm'), box = vm.createContext({}); vm.runInContext(['data', 'parts', 'teach', 'yeni'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n') + ';this.X={allClips,partClips,clipKey}', box);
 const { allClips, partClips, clipKey } = box.X, ONLY = process.env.ONLY; // ONLY=parts → yalnızca o paket üretilir, diğerlerine dokunulmaz
 const EKLE = !!process.env.EKLE; // ONLY ile birlikte: eldeki kayıtlar kalır, yalnızca eksikler üretilir; pakete level-voices.py (aynı ONLY ve EKLE ile) ekler
 const SAY = !!process.env.SAY, KEY = process.env.GOOGLE_TTS_KEY, CACHE = process.env.CACHE || '/tmp/pl2-voices', OUT = path.join(__dirname, '../audio');

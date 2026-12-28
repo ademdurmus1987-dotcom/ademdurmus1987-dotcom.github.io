@@ -71,6 +71,8 @@ const Report = {
   memory() { const s = k => { let a = 0; for (let i = 0; i < 28; i++) a += D.days[Store.day(-i)]?.[k] || 0; return a; }, h = s('hok'), u = s('uok'); return { near: [h, h + s('hno')], far: [u, u + s('uno')] }; },
   /** Son 28 günün ilk denemeleri, beceri beceri → { d: [doğru, soru], … } */
   skills() { const r = {}; for (const k of 'dokyc') { r[k] = [0, 0]; for (let i = 0; i < 28; i++) { const x = D.days[Store.day(-i)]?.bec?.[k]; if (x) { r[k][0] += x[0]; r[k][1] += x[0] + x[1]; } } } return r; },
+  /** Serbest konuşmada ipucusuz kurduğu cümleler → [kaç kez, son cümleleri] */
+  serbest() { const A = Object.values(D.serbest); return [A.reduce((n, x) => n + (x.n || 0), 0), A.flatMap(x => (x.son || []).slice(0, 2))]; },
   /** Derste hiç görmediği cümleler → [yardımsız kurduğu, sorulan] */
   yeni() { const A = Object.values(D.yeni); return [A.filter(x => x.b).length, A.length]; },
   /** Bu hafta ilk kez karşılaşıp en az bir kez doğru bildiği kelimeler */
@@ -137,9 +139,9 @@ const warnCard = () => Store.note === 'dolu' ? '<section class="uyari"><h3>İler
   : Evde.risk ? `<section class="uyari"><h3>Oyunu ana ekrana ekleyin</h3><p>iPhone ve iPad, Safari’de açılan oyunun ilerlemesini bir hafta girilmezse silebilir. Ana ekrandan açılınca bu olmaz.</p>${HOMESTEPS}<button class="btn ak" data-yedek>YEDEK AL</button></section>` : '';
 /** Beş beceri ayrı ayrı. Az sorulmuş beceride oran yazılmaz */
 function beceriCard() {
-  const S = Report.skills(), [bil, sor] = Report.yeni(), n = Store.debts().length, konus = D.set.speak && Mic.canRecord;
+  const S = Report.skills(), [bil, sor] = Report.yeni(), [ser, son] = Report.serbest(), n = Store.debts().length, konus = D.set.speak && Mic.canRecord;
   const row = (k, t) => { const [a, q] = S[k]; return `<div class="hafiza"><span>${t}</span><b>${k === 'k' && !konus ? 'Kapalı' : q < 5 ? 'Daha az soruldu' : `${q} sorudan ${a} doğru`}</b>${q < 5 || (k === 'k' && !konus) ? '' : `<div class="bar" aria-hidden="true"><i style="width:${a / q * 100}%"></i></div>`}</div>`; };
-  return `<section class="kanit beceri"><h3>Hangi beceride nerede?</h3>${row('d', 'Dinleme')}${row('k', 'Konuşma')}${row('o', 'Okuma')}${row('c', 'Cümle kurma')}${row('y', 'Yazma')}<p class="sub kck">Son dört haftada, yardım almadan verdiği ilk cevaplar. Yazma bu yaşta kısa kelimelerle sınırlıdır.</p>${sor ? `<p><b>Hiç görmediği ${sor} cümleden ${bil} tanesini kendisi kurdu.</b> Ezber değil, öğrendiğini kullanma ölçüsüdür.</p>` : ''}${n && konus ? `<p>Söylemeyi sonraya bıraktığı ${n} söz var. Oyun bunları başka günlerde yeniden sorar, tema sonunda söylemesini bekler.</p>` : ''}</section>`;
+  return `<section class="kanit beceri"><h3>Hangi beceride nerede?</h3>${row('d', 'Dinleme')}${row('k', 'Konuşma')}${row('o', 'Okuma')}${row('c', 'Cümle kurma')}${row('y', 'Yazma')}<p class="sub kck">Son dört haftada, yardım almadan verdiği ilk cevaplar. Yazma bu yaşta kısa kelimelerle sınırlıdır.</p>${sor ? `<p><b>Hiç görmediği ${sor} cümleden ${bil} tanesini kendisi kurdu.</b> Ezber değil, öğrendiğini kullanma ölçüsüdür.</p>` : ''}${ser ? `<p><b>${ser} kez şık ve ipucu olmadan kendi cümlesini söyledi.</b> Son cümleleri: ${son.map(x => `<span lang="en">“${esc(x)}”</span>`).join(' ')}</p>` : ''}${n && konus ? `<p>Söylemeyi sonraya bıraktığı ${n} söz var. Oyun bunları başka günlerde yeniden sorar, tema sonunda söylemesini bekler.</p>` : ''}</section>`;
 }
 const VIEW = {
   sum() {

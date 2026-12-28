@@ -43,7 +43,7 @@ button.on,.link{background:#5b45d6;border-color:#5b45d6;color:#fff}button:focus-
 <script>
 const $ = s => document.querySelector(s), KEY = 'pandalingo2-gozlem', esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 let S = { is: 'B', kim: 1, B: {}, D: {} }; try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) {}
-const TAKIL = ['Ne yapacağını anlamadı', 'Okumadan ya da dinlemeden geçti', 'Resmi başka bir şey sandı', 'Doğru söyledi, oyun kabul etmedi', 'Yanlış söyledi, oyun kabul etti', 'Mikrofonu beklerken sıkıldı', 'Düğmeye basmayı beceremedi', 'Sıkıldı, başka yere baktı', 'Güldü, sevindi', 'Kendiliğinden İngilizce söyledi'];
+const TAKIL = ['Ne yapacağını anlamadı', 'Okumadan ya da dinlemeden geçti', 'Resmi başka bir şey sandı', 'Doğru söyledi, oyun kabul etmedi', 'Yanlış söyledi, oyun kabul etti', 'Mikrofonu beklerken sıkıldı', 'Düğmeye basmayı beceremedi', 'Sıkıldı, başka yere baktı', 'Güldü, sevindi', 'Kendiliğinden İngilizce söyledi', 'Doğru söyledi, oyun kabul etti', 'Şıksız, kendi cümlesini kurdu', 'Kelimelerin baş sesini ayırt edemedi']; /* yenisi hep sona: sayılar sıraya göre durur */
 /* Yakın zorlukta iki takım, ortak söz yok; her çocukta hem sıra hem takım değişir. */
 const TAKIM = { A: { ders: ['u6l11', 'u5l3', 'u3l2'], iki: 'u6l1' }, B: { ders: ['u5l6', 'u3l6', 'u3l1'], iki: 'u6l2' } };
 const DUZEN = [['y', 'A', 'e', 'B'], ['e', 'A', 'y', 'B'], ['y', 'B', 'e', 'A'], ['e', 'B', 'y', 'A']];
@@ -54,9 +54,11 @@ const sozler = t => TAKIM[t].ders.flatMap(id => ders(id).words);
 const adres = f => new URL('../?deneme=' + S.kim + f, location.href).href;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
 const sec = (box, list, val, set) => { box.innerHTML = list.map(([k, t]) => `<button data-k="${k}" class="${k === String(val) ? 'on' : ''}" aria-pressed="${k === String(val)}">${t}</button>`).join(''); box.onclick = e => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); save(); draw(); } }; };
+/** Mikrofonun ölçüsü: doğru söylenenlerin kaçı kabul edildi? Hedef en az %85, en az 20 söz */
+const kulak = c => { const ret = c.n[3] || 0, ev = c.n[10] || 0, n = ret + ev; return n ? `\nMikrofon: doğru söylenen ${n} sözün ${ev} tanesi kabul edildi (%${Math.round(ev / n * 100)}). Hedef en az %85${n < 20 ? ', en az 20 söz gerekir' : ''}` : ''; };
 function sonuc() {
   const c = cocuk();
-  if (S.is === 'B') return `Gözlem, ${S.kim}. çocuk\n` + (TAKIL.filter((_, i) => c.n[i]).map(t => `${t}: ${c.n[TAKIL.indexOf(t)]}`).join('\n') || 'Henüz sayılan yok') + `\nDevam etmek istedi: ${c.devam || 'sorulmadı'}`;
+  if (S.is === 'B') return `Gözlem, ${S.kim}. çocuk\n` + (TAKIL.filter((_, i) => c.n[i]).map(t => `${t}: ${c.n[TAKIL.indexOf(t)]}`).join('\n') || 'Henüz sayılan yok') + kulak(c) + `\nDevam etmek istedi: ${c.devam || 'sorulmadı'}`;
   const r = duzen().map(([f, t]) => { const W = sozler(t).filter(w => !c.bil[w]); return `${f === 'y' ? 'Yeni' : 'Eski'} akış: ${W.length} sözden ${W.filter(w => c.hat[w]).length} hatırladı`; });
   return `Karşılaştırma, ${S.kim}. çocuk\n${r.join('\n')}\nDevam için seçtiği: ${c.devam ? (duzen()[c.devam - 1]?.[0] === 'y' ? 'yeni akış' : duzen()[c.devam - 1] ? 'eski akış' : 'fark etmez') : 'sorulmadı'}`;
 }

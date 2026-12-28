@@ -291,3 +291,5 @@ section.lesson>header{position:relative;z-index:3;background:var(--bg)} /* yukar
 /* Panel açıkken yukarı kayan soru üstten keskin kesilmesin; mikrofonun yazısı panelin altından görünmesin */
 .lesson main:has(>.step.up){-webkit-mask-image:linear-gradient(transparent,#000 1.4rem);mask-image:linear-gradient(transparent,#000 1.4rem)}:is(.res-ok,.res-no,.res-soft) .t-speak :is(.michint,.skip,.hearme){visibility:hidden}
 @media(orientation:landscape) and (max-height:350px){.step:has(>.build) h2:is(.yanli,:has(.yan)){position:static;padding-right:0}.step:has(>.build) h2>.yan{right:auto;top:auto;left:10.6rem;bottom:.8rem;margin:0}}/* dar sütunda küçük yüz karakterin yanında durur, başlık tek satır kalır */
+/* Baş ses sorusu: kartın altındaki yazı cevaptan sonra açılır, yeri baştan ayrılır */
+.seskart .card{gap:.15rem;padding-bottom:.35rem}.seskart small{font:600 1.1rem Fredoka;color:var(--ink);opacity:0;transition:opacity .2s;line-height:1.2}.seskart .acik small{opacity:1}.seskart .calan{border-color:var(--selb);background:var(--sel);transform:translateY(-.2rem) scale(1.03)}.bas{color:var(--selb);font-weight:700}

@@ -115,7 +115,7 @@ const runs = Number(process.env.N || 10);
         }
         Math.random = oldRandom; if (older) Make.older = older;
         return { daily, accuracy, runs, words: keys.length, count, avg:+(length/count).toFixed(2), max, late, tail, missing, far: Math.round(far), week: Math.round(week), span: Math.round(span), thin, round: +(round / sozlu).toFixed(2),
-          yesno: +(kinds.yesno / sozlu).toFixed(2), name: +((kinds.name || 0) / sozlu).toFixed(2), pop: +((kinds.pop || 0) / sozlu).toFixed(2), first: +(kinds.first / sozlu).toFixed(2), audio: +(kinds.audio / sozlu).toFixed(2), yaz: +((kinds.dikte || 0) / sozlu).toFixed(2), oku: +((kinds.oku || 0) / sozlu).toFixed(2), yeni: +((kinds.yeni || 0) / sozlu).toFixed(2) };
+          yesno: +(kinds.yesno / sozlu).toFixed(2), name: +((kinds.name || 0) / sozlu).toFixed(2), pop: +((kinds.pop || 0) / sozlu).toFixed(2), first: +(kinds.first / sozlu).toFixed(2), ses: +((kinds.ses || 0) / sozlu).toFixed(2), audio: +(kinds.audio / sozlu).toFixed(2), yaz: +((kinds.dikte || 0) / sozlu).toFixed(2), oku: +((kinds.oku || 0) / sozlu).toFixed(2), yeni: +((kinds.yeni || 0) / sozlu).toFixed(2) };
       }, { daily, accuracy, runs });
       console.log(stats);
       assert.equal(stats.words, 240);
@@ -129,8 +129,9 @@ const runs = Number(process.env.N || 10);
       assert.ok(stats.far >= (daily === 1 ? 170 : 135) && stats.span >= (daily === 1 ? 150 : 75) && stats.week >= (daily === 1 ? 100 : 5), 'uzun aralıklı tekrar azaldı');
       assert.equal(stats.thin, 0, 'eski söz yeni sözün yerini aldı');
       // v25: ilk harf sorusunun bir bölümü yerini duyduğunu yazmaya bıraktı; ikisi birlikte sayılır. Sessiz okuma ve hiç görmediği cümle de derslerin çoğunda gelir.
+      // Aynı sesle başlayan resim (ses) ilk harf sorusunun yerini büyük ölçüde aldı: ses gelmeden önce first .28 + yaz .23 = .51 idi, şimdi üçü birlikte .64 (ses .37).
       // Hatırlama soruları öteki oyunları dersten kovmasın (v16'da sesli eşleştirme derslerin %69'undaydı).
-      assert.ok(stats.yesno >= .35 && stats.first + stats.yaz >= .35 && stats.oku >= .6 && stats.yeni >= .8 && stats.audio >= .2 && stats.name >= .3 && stats.pop >= .8 && stats.round >= .8, 'soru çeşitliliği azaldı');
+      assert.ok(stats.yesno >= .35 && stats.first + stats.ses + stats.yaz >= .6 && stats.ses >= .3 && stats.oku >= .6 && stats.yeni >= .8 && stats.audio >= .2 && stats.name >= .3 && stats.pop >= .8 && stats.round >= .8, 'soru çeşitliliği azaldı');
     }
     for (const [width, height] of [[320,568],[844,390],[820,1180],[1180,820]]) {
       await p.setViewportSize({ width, height });
@@ -152,7 +153,7 @@ const runs = Number(process.env.N || 10);
         await p.evaluate(kind => {
           lesson.close();
           D.set.speak = true;
-          const word = 'principal', long = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)).sort((a,b) => b[0].length - a[0].length)[0];
+          const word = 'headmaster', long = UNITS.flatMap(u => u.lessons.flatMap(l => l.sentences)).sort((a,b) => b[0].length - a[0].length)[0];
           for (const w of [word,'glue','Hello']) D.w[w] = {b:2,ok:2,no:0,t:testTime,g:2,firstDay:'2027-01-01',recallDay:'2027-01-02'};
           D.met[partKey(long[0])] = 3;
           const s = { speak:{type:'speak',en:long[0],tr:long[1],img:long[2]}, recall:{type:'speak',recall:true,en:word,tr:WORDS[word].tr,img:WORDS[word].img}, spell:{type:'spell',w:word}, first:{type:'first',w:word},
