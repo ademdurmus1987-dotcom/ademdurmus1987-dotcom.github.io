@@ -4,7 +4,7 @@
 const PARTS = {}, PART_SAY = {};
 const partKey = s => s.replace(/[.,!?…“”"]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 `Hello~Merhaba|Panda~Panda
-Good morning~Günaydın|Mrs Hopkins~Bayan Hopkins
+Good morning~Günaydın|Mrs Kaya~Bayan Kaya
 What is~ne|your name~Senin adın
 My name is~Benim adım|Panda~Panda
 Nice~memnun oldum|to meet you~Tanıştığımıza
@@ -204,8 +204,8 @@ The broccoli~Brokoli|is green~yeşil
 I've got~var|some~Biraz|spinach~ıspanağım
 The cauliflower~Karnabahar|is white~beyaz
 Do you like~sever misin|broccoli~Brokoli
-This is~Bu|Mrs Hopkins~Bayan Hopkins
-This is~Bu|Mr Hopkins~Bay Hopkins
+This is~Bu|Mrs Kaya~Bayan Kaya
+This is~Bu|Mr Kaya~Bay Kaya
 She is~O|a teacher~bir öğretmen
 He is~O|a pupil~bir öğrenci
 Who is~kim|this~Bu

@@ -77,7 +77,7 @@ const Haptic = (() => {
 /* Panda'nın kulağı: konuşma tanıma telefonun içinde çalışır (Vosk, Apache-2.0). Ses hiçbir yere gönderilmez.
    Yalnızca beklenen cümle + uzak çeldiriciler dinlenir; ince çocuk sesi için kayıt birkaç perdede yeniden denenir. */
 const Ears = {
-  model: null, state: 'off', job: null, IZ: 'ears', sira: { son: null }, FILE: 'ears/model.tar.gz?4', // sözcükler değişince sondaki sayıyı artır
+  model: null, state: 'off', job: null, IZ: 'ears', sira: { son: null }, FILE: 'ears/model.tar.gz?5', // sözcükler değişince sondaki sayıyı artır
   /** Telefonda kalan ESKİ PandaLingo 2 modelini kaldırır (yoksa ikisi birden yer kaplar); başka oyunların dosyasına dokunmaz */
   tidy(url) {
     return new Promise(ok => { const tm = setTimeout(ok, 4000), end = () => { clearTimeout(tm); ok(); }, key = u => '/vosk/' + u.replace(/[\W]/g, '_'), now = key(url), base = key(url.split('?')[0]), mine = k => typeof k === 'string' && (k === base || k.startsWith(base + '/') || k.startsWith(base + '__')) && k !== now && !k.startsWith(now + '/');
@@ -117,9 +117,11 @@ const Ears = {
   soz() { return this.sozler ||= new Map([...SOZ.values()].map(z => [this.plain(z.en), z])); },
   /** Cümlenin bir anlamlı sözcüğü ya da sonu eksik hâlleri (“the is in the bowl”). Onlar da bütün olarak dinlenir; yoksa kulak yutulan sözcüğü en kolay söze, cümlenin tamamına benzetir */
   yarim(p) { const T = p.split(' '), az = T.length < 4; return T.length < 3 ? [] : T.flatMap((w, i) => (i === T.length - 1 ? w === 'please' : ARTICLES.has(w) || !az && (SMALL.has(w) || /'(ve|s|m|re)$/.test(w))) ? [] : [T.filter((_, j) => j !== i).join(' ')]); }, // üç sözcüklüde (“Yes, he is”) hiçbir söz kaçamaz
+  /** Bay ile Bayan (“Mr Kaya” / “Mrs Kaya”): karşıtı bütün olarak dinlenir, yoksa kulak birini ötekine benzetir */
+  hitap: p => /\bmrs?\b/.test(p) ? [p.replace(/\bmrs?\b/, x => x === 'mr' ? 'mrs' : 'mr')] : [],
   grammar(text) {
     const p = this.plain(text), one = p.split(' '), far = []; for (const w of shuffle(Object.keys(WORDS))) { const x = this.plain(w); if (x && !x.includes(' ') && !this.ALIAS[x] && !one.some(o => this.KARISIR[o]?.includes(x)) && !one.some(o => editDistance(o, x) < 3 || soundKey(o) === soundKey(x)) && !far.includes(x)) far.push(x); if (far.length >= (one.length > 1 ? 14 : 24)) break; }
-    return [...(this.ALIAS[p] || [p]), ...(one.length > 3 ? this.yarim(p) : []), ...(one.length > 1 ? new Set(one) : []), ...[...new Set([...this.slot(p), ...this.mates(p), ...one.flatMap(w => this.RIVAL[w] || this.RIVAL[w.replace(/s$/, '')] || [])])].filter(w => !far.includes(w) && !one.includes(w)), ...far, '[unk]'];
+    return [...(this.ALIAS[p] || [p]), ...this.hitap(p), ...(one.length > 3 ? this.yarim(p) : []), ...(one.length > 1 ? new Set(one) : []), ...[...new Set([...this.slot(p), ...this.mates(p), ...one.flatMap(w => this.RIVAL[w] || this.RIVAL[w.replace(/s$/, '')] || [])])].filter(w => !far.includes(w) && !one.includes(w)), ...far, '[unk]'];
   },
   run(pcm, grammar, raw) { // tek geçiş. raw: tanınmayan sesin yeri de ([unk]) geri verilir
     return new Promise(ok => { const r = new this.model.KaldiRecognizer(16000, JSON.stringify(grammar)), out = []; let n = 0; const end = () => { clearTimeout(tm); r.remove(); ok(out.join(' ').replace(/\[unk\]/g, raw ? '[unk]' : ' ').replace(/\s+/g, ' ').trim()); }, tm = setTimeout(end, 7000), got = m => { if (m.result && m.result.text) out.push(m.result.text); if (++n === 2) end(); };

@@ -16,7 +16,7 @@ const UNITS = [
 { id: 'u1', en: 'School Life', tr: 'Okul Hayatı', hue: 'leaf', deco: 'school', host: 'cat', lessons: [
   L('Hello!', 'Selamlaşma', [
     w('Hello', 'Merhaba', 'vocab0'), w('Good morning', 'Günaydın', 'vocab1'), w('Goodbye', 'Hoşça kal', 'vocab2'), w('Welcome', 'Hoş geldin', 'family11')],
-    [['Hello, Panda!', 'Merhaba, Panda!'], ['Good morning, Mrs Hopkins!', 'Günaydın, Bayan Hopkins!']],
+    [['Hello, Panda!', 'Merhaba, Panda!'], ['Good morning, Mrs Kaya!', 'Günaydın, Bayan Kaya!']],
     [['Good morning!', 'Günaydın!', 'Good morning!', 'Günaydın!', 'Goodbye!']]),
   L('My name is…', 'Tanışma', [
     w('name', 'isim', '@intro-0'), w('boy', 'erkek çocuk', '@school-4'), w('girl', 'kız çocuk', '@school-5'), w('friend', 'arkadaş', '@school-2')],
@@ -50,9 +50,9 @@ const UNITS = [
     [['The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'moves15'], ['I can read a book.', 'Ben kitap okuyabilirim.', 'moves6'], ['I can write my name.', 'Ben adımı yazabilirim.', 'moves7']],
     [['Where are the kids?', 'Çocuklar nerede?', 'The kids are in the lunch hall.', 'Çocuklar yemekhanede.', 'She is in the playground.', 'I am in the library.']]), no: 10 }, // 9 numara kaldırılan bir dersindi; eski kayıtlarda bitmiş görünür
   { ...L('Who Is This?', 'Bu kim?', ['pupil', 'teacher', 'headmaster', 'friend'],
-    [['This is Mrs Hopkins.', 'Bu, Bayan Hopkins.', '@school-0'], ['She is a teacher.', 'O bir öğretmen.', '@school-0'], ['This is Mr Hopkins.', 'Bu, Bay Hopkins.', '@headmaster'], ['He is a pupil.', 'O bir öğrenci.', '@school-1']],
-    [ask('@school-0', 'Who is she?', 'O kim?', 'She is a teacher.', 'O bir öğretmen.', 'She is in the playground.', 'I am a pupil.'), ask('@school-0', 'Who is this?', 'Bu kim?', 'This is Mrs Hopkins.', 'Bu, Bayan Hopkins.', 'This is my school.', 'This is Mr Hopkins.'),
-      ask('@school-1', 'Who is he?', 'O kim?', 'He is a pupil.', 'O bir öğrenci.', 'He is a teacher.', 'This is my school.'), ask('@headmaster', 'Who is this?', 'Bu kim?', 'This is Mr Hopkins.', 'Bu, Bay Hopkins.', 'This is my school.', 'This is Mrs Hopkins.')]), no: 11 },
+    [['This is Mrs Kaya.', 'Bu, Bayan Kaya.', '@school-0'], ['She is a teacher.', 'O bir öğretmen.', '@school-0'], ['This is Mr Kaya.', 'Bu, Bay Kaya.', '@headmaster'], ['He is a pupil.', 'O bir öğrenci.', '@school-1']],
+    [ask('@school-0', 'Who is she?', 'O kim?', 'She is a teacher.', 'O bir öğretmen.', 'She is in the playground.', 'I am a pupil.'), ask('@school-0', 'Who is this?', 'Bu kim?', 'This is Mrs Kaya.', 'Bu, Bayan Kaya.', 'This is my school.', 'This is Mr Kaya.'),
+      ask('@school-1', 'Who is he?', 'O kim?', 'He is a pupil.', 'O bir öğrenci.', 'He is a teacher.', 'This is my school.'), ask('@headmaster', 'Who is this?', 'Bu kim?', 'This is Mr Kaya.', 'Bu, Bay Kaya.', 'This is my school.', 'This is Mrs Kaya.')]), no: 11 },
   { ...L('Come Here!', 'Buraya gel!', ['friend', 'fine', 'thank you', 'Good morning'],
     [['I am fine. And you?', 'İyiyim. Ya sen?', '@intro-3'], ['Come here, please.', 'Buraya gel, lütfen.', 'family11'], ['I am fine, thank you. And you?', 'İyiyim, teşekkür ederim. Ya sen?', '@intro-3'], ['Come here, Panda!', 'Buraya gel, Panda!', 'family11']],
     [['How are you?', 'Nasılsın?', 'I am fine. And you?', 'İyiyim. Ya sen?', 'Nice to meet you.', 'My name is Panda.'], ['Come here, please.', 'Buraya gel, lütfen.', 'Here I am!', 'İşte geldim!', 'I am fine, thank you.', 'Goodbye!'],
@@ -472,7 +472,7 @@ const SAY = {
   half: 'Yarısına geldin! Çok iyi gidiyorsun!', combo5: 'Beşte beş! İnanılmazsın!', combo10: 'On tane üst üste! Sen bir yıldızsın!',
   retry: 'Hadi, takıldıklarımıza bir daha bakalım.', done: 'Ders bitti! Seninle gurur duyuyorum!', perfect: 'Hiç hata yapmadın! Mükemmel!',
   chest: 'Bir hediye sandığı! Hadi aç!', heard: 'Seni duydum, çok güzel!', again: 'Bir daha deneyelim mi?', okay: 'Hiç sorun değil, sonra yine deneriz.',
-  unit: 'Bir bölümü bitirdin! Harikasın!', story: 'Hikâye zamanı!', dress: 'Vay, çok yakıştı!',
+  kart: 'Kart zamanı! Türkçe görünce İngilizcesini, İngilizce görünce Türkçesini söyle.', unit: 'Bir bölümü bitirdin! Harikasın!', story: 'Hikâye zamanı!', dress: 'Vay, çok yakıştı!',
 };
 const PRAISE = ['Harika!', 'Aferin!', 'Süper!', 'Bravo!', 'Çok iyi!', 'Muhteşem!'];
 const OOPS = ['Olsun, birlikte öğreniyoruz!', 'Neredeyse oldu!', 'Üzülme, bir dahaki sefere!'];

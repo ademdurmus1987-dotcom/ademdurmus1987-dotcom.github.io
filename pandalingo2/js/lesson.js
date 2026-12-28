@@ -321,7 +321,7 @@ const TITLE = { intro: 'Yeni kelime', meet: 'Cümleyi tanı', pick: 'Doğru resm
 const halOf = s => s.fark ? 'fark' : s.oku ? 'oku' : s.yeni ? 'yeni' : s.sen ? 'sen' : s.dikte ? 'dikte' : s.soru ? TITLE[s.kind] ? s.kind : 'cevap' : s.durum ? 'kendin' : '';
 /** Sorunun Türkçe seslendirmesi (kaydı olmayan türde boş) */
 const YAKIN = { oku: 'pick', yeni: 'build', sen: 'chat', cevap: 'chat', ad: 'chat', yas: 'chat', dikte: 'spell', sec: 'sira', kendin: 'sira' }; // yeni türler, aynı anlama gelen kayıtlı yönergeyi okur
-const TALK = k => { if (/^(resim|sev|var)$/.test(k)) return ''; /* baloncuk zaten okur */ const t = k === 'pop' ? PLAY.catch : k === 'duy' ? 'dinle' : SAY[YAKIN[k] || k]; return Sound.has(t) ? t : ''; };
+const TALK = k => { if (/^(resim|sev|var)$/.test(k)) return ''; /* baloncuk zaten okur */ if (k === 'kart' && !Kulak.inebilir()) return ''; /* bu cihazda yalnız İngilizcesi sorulacak */ const t = k === 'pop' ? PLAY.catch : k === 'duy' ? 'dinle' : SAY[YAKIN[k] || k]; return Sound.has(t) ? t : ''; };
 /** Anlamı bildiğini gösteren sorular. Başka bir günün ilk denemesi "hatırladı" sayılır */
 const PROBE = new Set(['pick', 'name', 'pop']);
 
@@ -371,7 +371,7 @@ class Lesson {
     if (!s.rest) offerTranslation(this, s, box); // söz turu her söz için kendisi sorar
     const old = this.main.lastElementChild; [...this.main.children].forEach(c => c !== old && c.remove()); this.main.append(box); fitStep(box); const D = calm.matches || !old ? 0 : 330; if (old) { sfx('slide'); old.classList.add('leaving'); old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-105%)', opacity: .2 }], { duration: D, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => old.remove(); if (!D) old.remove(); box.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.1,1)' }); }
     await wait(D + 60); if (this.s !== s || this.dead) return; const seen = Store.d.tips[tip] || 0;
-    if (seen < 2 && TALK(tip)) { Store.d.tips[tip] = seen + 1; await yonerge(); if (this.s !== s || this.locked) return; } this.voice && this.voice(); this.idle();
+    if (seen < 2 && TALK(tip)) { Store.d.tips[tip] = seen + 1; await yonerge(); if (this.s !== s || this.locked) return; } if (s.type !== 'kart') this.voice && this.voice(); /* kartlar kendi dinler */ this.idle();
   }
   /** Çocuk uzun süre dokunmazsa dokunabileceği yerler kıpırdar, ikincide soru bir kez daha okunur. Doğru cevabı göstermez */
   idle() {

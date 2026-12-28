@@ -74,7 +74,7 @@ class Kartlar extends Game {
     super('kart', Kartlar.kac(), onEnd); this.main.replaceChildren(Kartlar.giris(this.of)); this.tuttu = Kulak.inebilir();
     this.el.append(h('<footer><button class="btn go" disabled>KULAKLARIM HAZIRLANIYOR…</button></footer>')); this.rig($('.rig-xl', this.main), 'panda').play('wave', 3); const b = $('footer .btn', this.el);
     Promise.all([Ears.load(), this.tuttu && Kulak.tut()]).then(([en, tr]) => { if (this.dead) return; if (!en) { b.disabled = false; b.textContent = 'TAMAM'; b.onclick = () => this.close(); $('.kyon', this.main).replaceWith(h('<p>Panda’nın kulakları inemedi. İnternete bağlanıp yeniden dene.</p>')); return; }
-      this.yalnizEn = !tr; if (!tr) { $('.kyon .tr', this.main).remove(); $('.kyon', this.main).after(h('<p class="kck">Türkçe kulağım henüz inmedi. Bu tur bütün kartların İngilizcesini söyle.</p>')); } b.disabled = false; b.textContent = 'BAŞLA'; b.onclick = () => { b.disabled = true; Sound.boot(); this.kur(); }; });
+      this.yalnizEn = !tr; if (!tr) { $('.kyon .tr', this.main).remove(); $('.kyon', this.main).after(h('<p class="kck">Türkçe kulağım henüz inmedi. Bu tur bütün kartların İngilizcesini söyle.</p>')); } if (tr) Sound.say('panda', 'tr', SAY.kart, { rig: this.rigs[0] }); b.disabled = false; b.textContent = 'BAŞLA'; b.onclick = () => { b.disabled = true; Sound.boot(); Sound.stop(); this.kur(); }; });
   }
   kur() {
     const Q = Kartlar.sec(this.yalnizEn); this.of = Q.length; $('.bar', this.el).ariaValueMax = this.of; this.t0 = Store.clock(); $('footer', this.el).remove(); this.rigs.forEach(r => r.destroy()); this.main.replaceChildren();

@@ -11,7 +11,8 @@ const Store = (() => {
   const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   /** Adı değişen sözler: v21 “on the tree” → “in the tree”; v25 Amerikan sözleri MEB'in sözlerine döndü. Eski kayıtta ve yedekte geçtiği her yerde (cümlelerde de) yeni adını alır, emek kaybolmaz */
   const ESKI = { 'on the tree': 'in the tree', student: 'pupil', principal: 'headmaster', eraser: 'rubber', gym: 'sports hall', 'living room': 'sitting room' }, CUMLE = /^(?:i am a student|he is a student|this is my eraser|the eraser is pink|what colour is the eraser|it's an eraser|my mother is in the living room|the coffee table is in the living room|there are five cats in the living room|she is a student|the eraser is blue|my father is in the living room)[.?!]?$/i;
-  const yeniAd = t => typeof t !== 'string' ? t : (Object.hasOwn(ESKI, t) && ESKI[t]) || (CUMLE.test(t) ? t.replace(/\ban eraser\b/i, 'a rubber').replace(/eraser|student|living room/i, x => ESKI[x.toLowerCase()]) : t);
+  /* Öğretmenin adı Hopkins idi, Adem'in isteğiyle Kaya oldu (2026-12-28): söz öğrenilmiş kalır */
+  const yeniAd = t => typeof t !== 'string' ? t : /\bmrs? hopkins\b/i.test(t) ? t.replace(/hopkins/gi, x => x[0] === 'H' ? 'Kaya' : 'kaya') : (Object.hasOwn(ESKI, t) && ESKI[t]) || (CUMLE.test(t) ? t.replace(/\ban eraser\b/i, 'a rubber').replace(/eraser|student|living room/i, x => ESKI[x.toLowerCase()]) : t);
   const ad = (_, v) => { if (typeof v === 'string') return yeniAd(v); if (isObj(v)) for (const k of Object.keys(v)) { const y = yeniAd(k); if (y !== k) { v[y] ??= v[k]; delete v[k]; } } return v; };
   const read = raw => { try { const s = JSON.parse(raw, ad); return isObj(s) && s.v === 1 ? s : null; } catch (_) { return null; } };
   /** Eksik ya da türü bozuk alanlar varsayılanla tamamlanır */

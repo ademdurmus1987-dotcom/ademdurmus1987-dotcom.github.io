@@ -2,7 +2,7 @@
    ders|resim|İngilizcesi|Türkçesi|parça~anlamı|…   (ders: bu ders bitince sorulabilir; resim yalnızca cümleyi doğru gösteriyorsa yazılır)
    Tanıtım ekranı yoktur ve cümlenin bütün kaydı da yoktur: Panda onu eldeki parçalarından okur (sayPart).
    Yeni kayıt gerektirmez, öğretilmemiş söz içermez — denetim: node tools/check-yeni.js */
-const YENI = `u1l1||Hello, Mrs Hopkins!|Merhaba, Bayan Hopkins!|Hello~Merhaba|Mrs Hopkins~Bayan Hopkins
+const YENI = `u1l1||Hello, Mrs Kaya!|Merhaba, Bayan Kaya!|Hello~Merhaba|Mrs Kaya~Bayan Kaya
 u1l1||Good morning, Panda!|Günaydın, Panda!|Good morning~Günaydın|Panda~Panda
 u1l4|@school-2|She is my friend.|O benim arkadaşım.|She is~O|my friend~benim arkadaşım
 u1l5|supplies0|This is my classroom.|Bu benim sınıfım.|This is~Bu|my classroom~benim sınıfım
