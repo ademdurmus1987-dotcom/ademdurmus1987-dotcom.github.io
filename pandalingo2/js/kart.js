@@ -58,12 +58,14 @@ class Kartlar extends Game {
   /** Kartlarda hem İngilizcesini hem Türkçesini söylediği kelime sayısı */
   static ikidil() { return Object.keys(D.kart).filter(w => WORDS[w] && D.kart[w].en && D.kart[w].tr).length; }
   static dogru(w) { return [w, ...Object.keys(WORDS).filter(x => x !== w && WORDS[x].tr === WORDS[w].tr), ...(this.ES[w] || [])]; }
+  /** Türkçesi sorulmayanlar: “aç” çok kısa. Kulak onu doğru söyleyeni dört sesin üçünde reddetti, “uzun saç” diyeni kabul etti. İngilizcesi sorulur */
+  static yalnizEn(w) { return /^aç( |$)/.test(WORDS[w].tr); }
   /** once: dersin kelimeleri, en çok altısı kesin gelir. Kalanı kartlarda az çıkanlar ve tekrar günü gelenler. Her kelimede az çalışılan yön sorulur, iki yön yarı yarıya karışır. On kelimesi yoksa kelimeler öbür yönden bir kez daha gelir */
   static sec(yalnizEn, once = []) {
     const S = Store.due(), kac = w => (D.kart[w]?.en || 0) + (D.kart[w]?.tr || 0), K = this.kartlik().sort((a, b) => this.son.includes(a) - this.son.includes(b) || kac(a) - kac(b) || S.indexOf(a) - S.indexOf(b)), ilk = K.filter(w => once.includes(w)).slice(0, 6), bos = this.N - ilk.length, W = shuffle([...ilk, ...shuffle(K.filter(w => !once.includes(w)).slice(0, bos + 4)).slice(0, bos)]); this.son = W;
-    const fark = w => (D.kart[w]?.tr || 0) - (D.kart[w]?.en || 0), sira = [...W].sort((a, b) => fark(b) - fark(a)), en = new Set(yalnizEn ? W : sira.slice(0, Math.ceil(W.length / 2))), A = W.filter(w => en.has(w)), B = W.filter(w => !en.has(w)), Q = [];
+    const fark = w => this.yalnizEn(w) ? 99 : (D.kart[w]?.tr || 0) - (D.kart[w]?.en || 0), sira = [...W].sort((a, b) => fark(b) - fark(a)), en = new Set(yalnizEn ? W : sira.slice(0, Math.ceil(W.length / 2))), A = W.filter(w => en.has(w)), B = W.filter(w => !en.has(w)), Q = [];
     while (A.length || B.length) { const l = Q.slice(-2), ayni = l.length > 1 && l[0].yon === l[1].yon && l[0].yon, y = !B.length || (A.length && ayni !== 'en' && (ayni === 'tr' || Math.random() < A.length / (A.length + B.length))) ? 'en' : 'tr'; Q.push({ w: (y === 'en' ? A : B).shift(), yon: y }); }
-    return yalnizEn ? Q : Q.concat(Q.slice(0, Math.max(0, this.N - Q.length)).map(q => ({ w: q.w, yon: q.yon === 'en' ? 'tr' : 'en' })));
+    return yalnizEn ? Q : Q.concat(Q.slice(0, Math.max(0, this.N - Q.length)).map(q => ({ w: q.w, yon: q.yon === 'en' ? 'tr' : 'en' }))).map(q => this.yalnizEn(q.w) ? { w: q.w, yon: 'en' } : q);
   }
   /** Tur açılışı: kaç kelime öğrendi, kaç kart geliyor, ne yapacak */
   static giris(kac) { const n = this.bilinen().length, iki = this.ikidil(); return h(`<div class="end kgiris"><div class="rig-xl"></div><h1>${n} kelime öğrendin!</h1><p>${kac} kart geliyor, sırayla söyle.</p><div class="kyon"><span class="en">${ICON.mic}<b>Türkçe</b> görünce <b>İngilizcesini</b> söyle</span><span class="tr">${ICON.mic}<b>İngilizce</b> görünce <b>Türkçesini</b> söyle</span></div>${iki ? `<p class="kiki">${ICON.star} ${iki} kelimeyi iki dilde de söyledin</p>` : ''}</div>`); }
