@@ -24,7 +24,7 @@ const Kulak = Object.assign(Object.create(Ears), {
   TUR: [[1, 8000, 12800], [.86, 8000, 12800], [.75, 8000, 12800], [1, 3200, 6400], [.8, 3200, 6400], [.66, 8000, 12800]],
   async check(pcm, rate, { tr }, dead = () => false) {
     const base = await this.duz(pcm, rate), [T, G] = this.liste(tr), heard = [], ikiz = this.IKIZ.has(tr); let evet = 0;
-    for (const [r, on, son] of this.TUR) { if (dead()) break; const h = await this.run(this.tune(base, r, on, son), G); if (T.includes(h) && (!ikiz || ++evet > 1)) return { ok: true, heard: [h] }; if (h && !T.includes(h)) heard.push(h); if (heard.length > (h.length > 4 && !h.includes('[unk]') ? 1 : 2) && new Set(heard).size === 1) break; } // aynı başka sözü üç kez, uzun sözü iki kez duyduysa çocuk onu söylemiştir (“kahvaltı” diyene bir denemede “altı” duyup kabul etmesin)
+    for (const [r, on, son] of this.TUR) { if (dead()) break; const h = await this.run(this.tune(base, r, on, son), G); if (T.includes(h) && (!ikiz || ++evet > 1)) return { ok: true, heard: [h] }; if (h && !T.includes(h)) heard.push(h); if (heard.length > (ikiz ? 1 : 2) && new Set(heard).size === 1) break; } // üç kez aynı başka söz: çocuk onu söylemiştir. İki kezde durmak denendi: “süt” diyeni reddetti (iki “çiçek”, sonra “süt”); yalnız karışan çiftlerde iki
     return { heard };
   },
   /** Kartlar açılınca tutulur, kapanınca bellekten çıkar; dosya cihazda kalır, bir dahaki açılış hızlıdır. acan: açık kart ekranı sayısı */
