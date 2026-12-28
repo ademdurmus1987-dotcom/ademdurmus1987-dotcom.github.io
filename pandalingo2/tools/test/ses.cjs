@@ -1,6 +1,6 @@
 // Oyunda söylenen her sözün kaydı var mı?  node ses.cjs [parça] [toplam]   (TOHUM=sayı → başka rastgele kurulum)
 // Her kelime, cümle ve sohbet kendi soru türlerinde açılır: hoparlörlere, altı çizili sözlere, taşlara ve şıklara dokunulur, yanlış ve doğru cevaplanır.
-// Saat hızlandırılır ve ses çalınmaz; yalnızca hangi kaydın istendiği yazılır. Kaydı olmayan İngilizce sözü telefonun robot sesi okur, Türkçe söz ise sessiz kalır.
+// Saat hızlandırılır ve ses çalınmaz; yalnızca hangi kaydın istendiği yazılır. Kaydı olmayan söz sessiz kalır (robot ses yok); eskiden Türkçe söz sessiz kalır.
 const { chromium } = require('playwright'), PART = +process.argv[2] || 0, PARTS_N = +process.argv[3] || 1, TOHUM = +process.env.TOHUM || 1;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 392, height: 760 }, reducedMotion: 'reduce' }), errs = []; p.on('pageerror', e => errs.push('HATA ' + e.message));

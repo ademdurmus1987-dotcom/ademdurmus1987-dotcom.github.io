@@ -31,7 +31,7 @@ const Sound = (() => {
   async function voiceOf(en) { if (WORDS[en]) return 'panda'; try { for (const c of [speakerOf(en), ...FRIENDS, 'panda']) if (await find(clipKey(c, 'en', en, 0))) return c; } catch (_) {} return 'panda'; }
   async function buffer(key) { if (cache.has(key)) return cache.get(key); let f = await find(key); if (!f) return null; let b; try { b = await slice(await bin(f[0]), f[1]); } catch (_) { index = null; delete packs[f[0]]; f = await find(key); if (!f) return null; b = await slice(await bin(f[0]), f[1]); } // paket güncellendiyse dizinle birlikte tazele
     cache.set(key, b); if (cache.size > 90) cache.delete(cache.keys().next().value); return b; }
-  function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} if (v.tts) speechSynthesis.cancel(); v.end(); } }
+  function stop() { if (voice) { const v = voice; voice = null; try { v.src && v.src.stop(); } catch (_) {} v.end(); } }
   /** Yavaş kaydı olmayan söz (Panda'nın kelimeleri) ton değişmeden uzatılır: ses kısa parçalara bölünür, her parça bir öncekine en iyi oturduğu yerden eklenir */
   function stretch(b, k = 1.42) {
     const r = b.sampleRate, x = b.getChannelData(0), N = Math.round(r * .03) & ~1, H = N / 2, S = Math.round(r * .008), out = ctx.createBuffer(1, Math.ceil(x.length * k) + N, r), y = out.getChannelData(0), w = Float32Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N)); let last = 0;
@@ -56,10 +56,7 @@ const Sound = (() => {
     let buf = null, lost = false, kim = who; const get = async w => await buffer(clipKey(w, lang, text, slow)) || (slow && (b => b && stretch(b))(await buffer(clipKey(w, lang, text, 0)))); try { buf = await get(who) || (who !== 'panda' && await get(kim = 'panda')); if (!buf && lang === 'en' && (buf = await joined(text))) { kim = 'panda'; if (slow) buf = stretch(buf, 1.3); } } catch (_) { lost = true; }
     if (voice !== v) return; if (rig && rig.kind !== kim) rig = null;
     if (lost) { voice = null; v.end(); dispatchEvent(new Event('sesyok')); return fin; } // ses var ama inemedi: robot sesle yanlış okumaktansa söylenir (app.js)
-    if (!buf) { // kayıt yoksa cihazın sesi; Türkçe yönergeyi robot sesle okumaktansa susar, yazısı zaten ekranda
-      if (lang === 'tr' || !('speechSynthesis' in window)) { voice = null; v.end(); return fin; }
-      const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'tr' ? 'tr-TR' : 'en-US'; u.rate = slow ? .6 : .9; u.onend = u.onerror = () => { if (voice === v) { voice = null; v.end(); } }; v.tts = 1; rig && rig.play('talk'); const f = () => { if (rig) rig.level = .35 + .3 * Math.sin(performance.now() / 70); v.raf = requestAnimationFrame(f); }; f(); speechSynthesis.speak(u); setTimeout(() => { if (voice === v) stop(); }, 1500 + text.length * 160); return fin;
-    }
+    if (!buf) { voice = null; v.end(); if (lang === 'en') dispatchEvent(new Event('sesyok')); return fin; } // Kayıt yoksa susar: karakter hiçbir zaman cihazın robot sesiyle ya da başka sesle konuşmaz. Eksik kayıt check-teach, check-yeni ve yuz.cjs'te yakalanır
     const s = v.src = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = loud; s.connect(g); g.connect(voiceBus); const t0 = Math.max(ctx.currentTime, uiEnd), dur = buf.duration;
     if (rig) rig.el?.classList.add('sesli'); if (rig && !['cheer', 'happy', 'clap', 'dance', 'wave', 'thumbs'].includes(rig.state)) rig.play('talk');
     const tick = () => { analyser.getFloatTimeDomainData(meter); let e = 0; for (const x of meter) e += x * x; e = Math.sqrt(e / meter.length); if (rig) rig.level = Math.min(1, Math.max(0, (e - .012) * 5.2)); onTick && onTick(Math.max(0, Math.min(1, (ctx.currentTime - t0) / dur))); v.raf = requestAnimationFrame(tick); };
