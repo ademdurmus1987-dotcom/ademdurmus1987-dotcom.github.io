@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
     // bitişte çubuk dolar
     { bit(); const L = new Lesson({ steps: [soz], title: 'x', unit: u, id: 'deneme', learn: ['fine'], onEnd() {} }); await wait(400); L.result({ ok: true }); await wait(400); L.firm = () => false; L.next(); await wait(900); out.cubuk = [$('.bar', L.el).ariaValueNow, $('.bar i', L.el).style.width]; L.dead = true; }
     // yazı ile sesin eylemi aynı: son söz çevir / diz / dokun / söyle…
-    const son = t => t.replace(/[.!?]/g, '').trim().toLocaleLowerCase('tr').split(' ').pop(), ayri = { duy: 1, sec: 1, kendin: 1, ad: 1, yas: 1, cevap: 1, tanis: 1, intro: 1, meet: 1 }; // "Dinle…", "Şimdi sıra sende" ve soru biçimindekiler eylem çelişkisi taşımaz
+    const son = t => t.replace(/[.!?]/g, '').trim().toLocaleLowerCase('tr').split(' ').pop(), ayri = { duy: 1, sec: 1, kendin: 1, ad: 1, yas: 1, cevap: 1, tanis: 1, intro: 1, meet: 1, kart: 1 }; // "Dinle…", "Şimdi sıra sende", kartların adı ("Konuşma kartları") ve soru biçimindekiler eylem çelişkisi taşımaz
     out.baslik = Object.keys(TITLE).filter(k => !ayri[k] && TALK(k) && son(TITLE[k]) !== son(TALK(k))).map(k => `${k}: “${TITLE[k]}” / “${TALK(k)}”`);
     // birden çok selam aynı resme uyar
     const S = ['Hello', 'Hi', 'Good morning', 'Goodbye', 'Welcome'].filter(w => WORDS[w]); out.selam = 0; for (let i = 0; i < 300; i++) for (const w of S) for (const rev of [false, 'both']) if (Make.others(w, 3, l.words, rev).some(o => S.includes(o))) out.selam++;
