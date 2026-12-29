@@ -5,26 +5,30 @@ class Deste {
   constructor(yer, Q, { R = [], canli, kartta, bitti, yok, kisa = false }) {
     Object.assign(this, { yer, Q, R, canli, kartta, bitince: bitti, yokSa: yok, kisa, n: R.length, of: Q.length, first: 0, olu: 0, ust: 0 }); Q.forEach(q => Sound.preload(WORDS[q.w].unit));
     yer.append(this.masa = h(`<div class="kmasa"><div class="kyigin"><span class="iyi" aria-label="Bildiklerin">${ICON.star}<b>${this.say('iyi')}</b></span><span class="tek" aria-label="Tekrar edilecekler">${ICON.retry}<b>${this.n - this.say('iyi')}</b></span></div><div class="kpanda"></div><div class="kyer"></div><div class="micwrap"><button class="mic" aria-label="Konuşmak için dokun">${ICON.mic}<span class="bars">${'<i></i>'.repeat(9)}</span></button><p class="michint" aria-live="polite"></p><button class="link kpas">BİLMİYORUM</button></div></div>`));
-    this.r = new Rig($('.kpanda', this.masa), 'panda', D.wear); this.mic = $('.mic', this.masa); this.hint = $('.michint', this.masa); this.bars = $$('.bars i', this.mic); this.mic.onclick = () => this.acik ? 0 : this.dinle(); $('.kpas', this.masa).onclick = () => this.pas(); this.sira();
+    this.r = new Rig($('.kpanda', this.masa), 'panda', D.wear); this.mic = $('.mic', this.masa); this.hint = $('.michint', this.masa); this.bars = $$('.bars i', this.mic); this.mic.onclick = () => { if (this.acik || this.k?.matches('.okunan')) return; this.not = ''; this.bas = performance.now(); this.dinle(); }; $('.kpas', this.masa).onclick = () => this.pas(); this.basla();
   }
+  /** İlk kart mikrofon açılınca gelir: çocuk kartı görür görmez söyleyebilir */
+  async basla() { await Promise.race([Mic.ac(), wait(1500)]); this.sira(); }
   get dead() { return !this.canli(); }
   say(y) { return this.R.filter(x => x.y === y).length; }
   /** Sıradaki kart sağdan gelir */
   async sira() {
-    if (this.dead) return; if (this.n >= this.of || (this.kisa && this.ust > 3)) { this.q = null; this.over = true; return this.bitince(this); } const q = this.q = this.Q[this.n], W = WORDS[q.w], en = q.yon === 'en'; Object.assign(this, { deneme: 0, sessiz: 0, duyulan: false, bitti: false }); $('.kpas', this.masa).disabled = false;
+    if (this.dead) return; if (this.n >= this.of || (this.kisa && this.ust > 3)) { this.q = null; this.over = true; Mic.kapat(); return this.bitince(this); } const q = this.q = this.Q[this.n], W = WORDS[q.w], en = q.yon === 'en'; Object.assign(this, { deneme: 0, sessiz: 0, duyulan: false, bitti: false, not: '', bas: performance.now() + 250 }); /* 250 ms: kartın geliş sesi */ Mic.ac(); $('.kpas', this.masa).disabled = false;
     const uz = t => t.length > 13 ? 'uzun' : t.length > 8 ? 'orta' : '', on = en ? `<div class="kresim">${art(W.img)}</div><b class="${uz(W.tr)}">${esc(W.tr)}</b>` : `<b class="buyuk ${uz(q.w)}" lang="en">${esc(q.w)}</b><button class="spk" aria-label="Dinle">${ICON.say}</button>`;
-    const k = this.k = h(`<div class="kkart ${q.yon}"><div class="ic"><div class="on"><small class="yon">${en ? 'İngilizcesini söyle' : 'Türkçesini söyle'}</small>${on}</div><div class="arka"><div class="kresim">${art(W.img)}</div><b class="${uz(q.w)}" lang="en">${esc(q.w)}</b><span>${esc(W.tr)}</span></div></div></div>`); $('.kyer', this.masa).append(k); sfx('pop', en ? 1 : .85, .6);
-    if (!en) $('.spk', k).onclick = () => { if (!this.bitti && !this.acik) this.oku(); }; if (!calm.matches) k.animate([{ transform: 'translateX(120%) rotate(9deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); this.dugme(''); await wait(calm.matches ? 60 : 240); if (this.q !== q || this.dead) return;
-    if (!en) { await this.oku(); if (this.q !== q || this.dead || this.bitti) return; } this.dinle();
+    const k = this.k = h(`<div class="kkart ${q.yon}${en ? '' : ' okunan'}"><div class="ic"><div class="on"><small class="yon">${en ? 'İngilizcesini söyle' : 'Dinle'}</small>${on}</div><div class="arka"><div class="kresim">${art(W.img)}</div><b class="${uz(q.w)}" lang="en">${esc(q.w)}</b><span>${esc(W.tr)}</span></div></div></div>`); $('.kyer', this.masa).append(k); sfx('pop', en ? 1 : .85, .6);
+    if (!en) $('.spk', k).onclick = () => { if (!this.bitti && !this.acik) this.oku(); }; if (!calm.matches) k.animate([{ transform: 'translateX(120%) rotate(9deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); this.dugme('');
+    /* Yazı, Panda sözü bitirince görünür. Yoksa çocuk yazıyı okuyup Panda'nın sözünün üstüne konuşuyor, mikrofon onu duymuyordu */
+    if (!en) { await this.oku(); if (this.q !== q || this.dead || this.bitti) return; k.classList.remove('okunan'); $('.yon', k).textContent = 'Türkçesini söyle'; this.bas = performance.now() + 150; /* Panda'nın sesinin kuyruğu */ } this.dinle();
   }
   oku() { return Promise.race([Sound.say('panda', 'en', this.q.w, { rig: this.r }), wait(2200)]); }
   dugme(c, t = '') { this.mic.classList.remove('on', 'live', 'wait'); if (c) this.mic.classList.add('on', c); this.hint.textContent = t; }
-  /** Bir kez dinler. Yanlışta ya da sessizlikte bir kez daha kendiliğinden açılır; sonra çocuğun dokunması beklenir, mikrofon bosuna açık kalmaz */
+  /** Bir kez dinler. bas: söz bu andan sonra aranır. Yanlışta ya da sessizlikte ara vermeden bir kez daha dinler (Panda düşünürken söylenen de duyulur); sonra çocuğun dokunması beklenir, mikrofon bosuna açık kalmaz */
   async dinle() {
     const q = this.q; while (this.acik) await wait(50); /* geçilen kartın dinlemesi kapanıyor */ if (this.bitti || this.dead || !q || this.q !== q) return; if ($('.sheet:not(.bye)') || document.hidden) return this.dugme('', 'Dokun ve söyle'); const en = q.yon === 'en', W = WORDS[q.w], emir = en ? 'İngilizcesini söyle' : 'Türkçesini söyle', D0 = Kartlar.dogru(q.w); this.acik = true; Sound.stop(); Mic.last = null; this.r.play('listen');
-    const r = await Mic.hear(en ? (D0.length > 1 ? { any: D0 } : q.w) : { tr: W.tr }, { onLevel: v => this.bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`), onStage: x => { if (this.q === q && !this.dead) this.dugme(x === 'listen' ? 'live' : 'wait', { prepare: 'Kulaklarımı hazırlıyorum…', listen: `Dinliyorum: ${emir}`, think: 'Hmm…' }[x]); } });
-    this.acik = false; if (this.dead || this.q !== q || this.bitti) return; const bekle = t => { this.dugme('', t); this.r.play('idle'); }, yine = async t => { this.dugme('', t); await wait(650); if (this.q === q && !this.dead && !this.bitti) this.dinle(); }, yok = t => { this.bitti = true; this.r.play('oops', 2); this.yokSa(t); };
-    if (r.again) return this.dinle(); if (r.error) return yok({ 'not-allowed': 'Mikrofon kapalı. İzin verince konuşabiliriz.', wait: 'Kulaklarım daha hazır değil.', none: 'Mikrofon açılamadı.' }[r.error]);
+    const no = Mic.n, hat = await Mic.ac(); if (this.dead || this.q !== q || this.bitti || Mic.n !== no) { this.acik = false; if (!this.dead && this.q === q && !this.bitti) this.dugme('', 'Dokun ve söyle'); return; }
+    const r = await Mic.hear(en ? (D0.length > 1 ? { any: D0 } : q.w) : { tr: W.tr }, { hat, bas: this.bas, onLevel: v => this.bars.forEach((b, i) => b.style.transform = `scaleY(${.15 + v * (.5 + .5 * Math.abs(Math.sin(i * 1.7 + performance.now() / 90)))})`), onStage: x => { if (this.q === q && !this.dead) this.dugme(x === 'listen' ? 'live' : 'wait', { prepare: 'Kulaklarımı hazırlıyorum…', listen: this.not || `Dinliyorum: ${emir}`, think: 'Hmm…' }[x]); } });
+    this.acik = false; if (this.dead || this.q !== q || this.bitti) return; this.bas = Mic.son || 0; if (r.silent) Mic.kapat(); /* hat ölmüşse yeniden açılır */ const bekle = t => { Mic.kapat(); this.dugme('', t); this.r.play('idle'); }, yine = t => { this.not = t; this.dinle(); }, yok = t => { Mic.kapat(); this.bitti = true; this.r.play('oops', 2); this.yokSa(t); };
+    if (r.again) { this.bas = performance.now(); return this.dinle(); } if (r.error) return yok({ 'not-allowed': 'Mikrofon kapalı. İzin verince konuşabiliriz.', wait: 'Kulaklarım daha hazır değil.', none: 'Mikrofon açılamadı.' }[r.error]);
     if (r.ok) return this.koy('iyi'); if (r.stopped) return bekle('Dokun ve söyle');
     if (!Mic.last) { if (r.silent && ++this.olu > 2) return yok('Mikrofondan ses gelmiyor.'); return ++this.sessiz > 1 ? bekle('Hazır olunca dokun ve söyle') : yine('Duyamadım, bir daha söyle'); }
     if (r.heard.length) this.duyulan = true; Haptic('drop'); if (++this.deneme > 1) return this.koy(this.duyulan ? 'tek' : 'ses');
@@ -34,12 +38,12 @@ class Deste {
   /** Kart çevrilir, İngilizcesi okunur ve yığınına gider. iyi: söyledi · tek: tekrar edilecek · ses: Panda anlayamadı.
       Kulak yanılabilir: kelime ancak çocuk BİLMİYORUM derse unutulmuş sayılır. Sırası gelmemiş kelimenin tekrar günü değişmez */
   async koy(y, pas) {
-    const q = this.q, en = q.yon === 'en', k = this.k, T = Store.today(), dal = en ? 'say' : 'hear'; this.bitti = true; $('.kpas', this.masa).disabled = true; this.R.push({ ...q, y });
+    const q = this.q, en = q.yon === 'en', k = this.k, T = Store.today(), dal = en ? 'say' : 'hear'; this.bitti = true; Mic.kapat(); $('.kpas', this.masa).disabled = true; this.R.push({ ...q, y });
     if (y === 'iyi') {
       T.ok++; this.ust = 0; if (!this.deneme) this.first++; Store.vakti(q.w) ? Store.word(q.w, true, dal) : Store.skill(q.w, dal, true); (D.kart[q.w] ||= {})[q.yon] = (D.kart[q.w][q.yon] || 0) + 1; if (en) { Store.said(q.w); Store.paid(q.w); T.say++; D.spoken++; }
       sfx('match', 1 + this.n * .06); sfx('star', 1, .7, .08); Haptic('match'); FX.burst(...center(k), 20, { k: ['star', 'dot'], c: ['#ffc93d', '#fff', '#2fd3a0'] }); this.r.play('happy', 1.4); this.dugme('', pick(['Süper!', 'İşte bu!', 'Aferin!', 'Harika!']));
     } else { this.ust++; if (pas) { T.no++; Store.word(q.w, false, dal); } else if (y === 'tek') Store.skill(q.w, dal, false); sfx('pop', .8); this.r.play(y === 'ses' ? 'think' : 'oops', 1.4); this.dugme('', y === 'ses' ? 'İyi duyamadım, bunu sonra yine sorarım' : pas ? 'Olsun, birlikte bakalım' : 'Doğrusu buymuş. Yine soracağım'); }
-    const G = D.games ||= {}; G.kart = (G.kart || 0) + 1; this.n++; this.kartta(this); Store.save(); k.classList.add('ters', y === 'iyi' ? 'iyi' : 'tek'); await wait(y === 'iyi' ? 160 : 260); if (this.dead) return; await this.oku(); await wait(y === 'iyi' ? 180 : 1100); if (this.dead) return;
+    const G = D.games ||= {}; G.kart = (G.kart || 0) + 1; this.n++; this.kartta(this); Store.save(); k.classList.add('ters', y === 'iyi' ? 'iyi' : 'tek'); await wait(y === 'iyi' ? 160 : 260); if (this.dead) return; await this.oku(); if (this.dead) return; if (this.n < this.of) Mic.ac(); await wait(y === 'iyi' ? 180 : 1100); if (this.dead) return;
     const s = $(y === 'iyi' ? '.kyigin .iyi' : '.kyigin .tek', this.masa), a = center(k), c = center(s), g = () => { $('b', s).textContent = y === 'iyi' ? this.say('iyi') : this.R.length - this.say('iyi'); s.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: spring }); k.remove(); };
     if (calm.matches) g(); else { k.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${c[0] - a[0]}px,${c[1] - a[1]}px) scale(.12)`, opacity: .5 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = g; await wait(150); } this.sira();
   }
@@ -58,8 +62,8 @@ class Kartlar extends Game {
   /** Kartlarda hem İngilizcesini hem Türkçesini söylediği kelime sayısı */
   static ikidil() { return Object.keys(D.kart).filter(w => WORDS[w] && D.kart[w].en && D.kart[w].tr).length; }
   static dogru(w) { return [w, ...Object.keys(WORDS).filter(x => x !== w && WORDS[x].tr === WORDS[w].tr), ...(this.ES[w] || [])]; }
-  /** Türkçesi sorulmayanlar: “aç” çok kısa. Kulak onu doğru söyleyeni dört sesin üçünde reddetti, “uzun saç” diyeni kabul etti. İngilizcesi sorulur */
-  static yalnizEn(w) { return /^aç( |$)/.test(WORDS[w].tr); }
+  /** Türkçesi sorulmayanlar: “aç” çok kısa. Kulak onu doğru söyleyeni dört sesin üçünde reddetti, “uzun saç” diyeni kabul etti. Kulak.SAGIR sözlerini ise çoğu kez hiç duyamıyor. İkisinin de İngilizcesi sorulur */
+  static yalnizEn(w) { const t = WORDS[w].tr; return /^aç( |$)/.test(t) || Kulak.SAGIR.has(t); }
   /** once: dersin kelimeleri, en çok altısı kesin gelir. Kalanı kartlarda az çıkanlar ve tekrar günü gelenler. Her kelimede az çalışılan yön sorulur, iki yön yarı yarıya karışır. On kelimesi yoksa kelimeler öbür yönden bir kez daha gelir */
   static sec(yalnizEn, once = []) {
     const S = Store.due(), kac = w => (D.kart[w]?.en || 0) + (D.kart[w]?.tr || 0), K = this.kartlik().sort((a, b) => this.son.includes(a) - this.son.includes(b) || kac(a) - kac(b) || S.indexOf(a) - S.indexOf(b)), ilk = K.filter(w => once.includes(w)).slice(0, 6), bos = this.N - ilk.length, W = shuffle([...ilk, ...shuffle(K.filter(w => !once.includes(w)).slice(0, bos + 4)).slice(0, bos)]); this.son = W;
