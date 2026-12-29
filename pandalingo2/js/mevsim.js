@@ -40,14 +40,13 @@ const Mevsim = (() => {
   const sil = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); };
   const dur = () => { if (P.length) { sil(); P = []; } hal = ''; setTimeout(() => requestAnimationFrame(ciz), 400); };
   function ciz(an) {
-    if (hal && an - son < (kademe ? 55 : 30)) return void requestAnimationFrame(ciz);
     if (!hal || document.hidden || calm.matches || !V.isConnected || ++sayac % 10 === 0) {
       if (!acikMi()) return dur(); V = yer(); M = simdi(); if (M !== document.documentElement.dataset.mevsim) { applyTheme(); return dur(); } // oyun açıkken ay döndü
       olc(V); const h2 = M + mod(); if (h2 !== hal) { hal = h2; P = []; kay = V.scrollTop; son = an - 33; }
     }
-    requestAnimationFrame(ciz); const gec = an - son; son = an; const dt = Math.min(.06, gec / 1000);
+    setTimeout(() => requestAnimationFrame(ciz), kademe ? 45 : 20); /* 60 Hz ekranda iki karede bir */ const gec = an - son; son = an; const dt = Math.min(.06, gec / 1000);
     // Yavaş telefon: önce parça ve kare sayısı yarıya iner, yine yetmezse o açılışta hiçbir şey uçuşmaz (harita mevsiminde kalır)
-    if (gec < 500) { ort = ort * .96 + gec * .04; if (++kare > 60 && ort > (kademe ? 90 : 42)) { kademe++; kare = 0; ort = kademe > 1 ? 0 : 60; P.length = P.length >> 1; if (kademe > 1) return; } }
+    if (gec < 500) { ort = ort * .96 + gec * .04; if (++kare > 60 && ort > (kademe ? 105 : 58)) { kademe++; kare = 0; ort = 60; P.length = P.length >> 1; if (kademe > 1) return; } }
     if (!W || !H) return;
     const n = Math.round(Math.max(12, Math.min(34, W * H / 14500)) * SIKLIK[M] / (kademe + 1)), acik = mod() !== 'home' && document.documentElement.dataset.theme !== 'dark'; while (P.length < n) P.push(yeni(P.length < n && !P.dolu)); P.dolu = true; if (P.length > n) P.length = n;
     const s = V.scrollTop, dk = Math.max(-60, Math.min(60, s - kay)) * .3; kay = s; sil(); const ev = mod() === 'home';
