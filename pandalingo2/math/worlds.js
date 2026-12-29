@@ -20,20 +20,25 @@
     '2.1':'Toplama ve çıkarma','2.2':'Zihinden toplama, çıkarma','2.3':'Ters işlem','2.4':'Çarpmaya başlangıç','2.5':'Çarpma ve bölme','2.6':'Eşitlik','3.1':'Geometrik cisimler','3.2':'Cisimlerle yapı','3.3':'Geometrik şekiller','3.4':'Değişmeyen özellikler','3.5':'Sıvı ölçme','3.6':'Yön ve yol','3.7':'Simetri','4.1':'Veri ve grafik'};
   const all=window.MathWorlds=worlds.flatMap(([world,color,edge,home,lessons],wi)=>lessons.map(([id,name,task],i)=>({code:'MAT.2.'+id,world,color,edge,home:task||home,i,wi,name,topic:topics[id],weeks:weeks['MAT.2.'+id]})));
   // Bir öğrenme çıktısının anahtarı ve bir dünya içindeki yeri birbirinden bağımsızdır.
+  // Zemin, tepeler ve ağaçlar mevsime göre (js/mevsim.js); süsler kapalıysa dünyanın kendi rengi kalır.
+  const seasons={kis:{land:'#eff6fc',far:'#cfe2ee',grass:'#a9c6dd'},guz:{land:'#f7e6b6',far:'#dfbf73',grass:'#c98a3c'},bahar:{},yaz:{}};
   function landscape(night,wi){
-    const forest=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="25" ry="6" fill="#20556a" opacity=".12"/><rect x="-6" y="-36" width="12" height="36" rx="4" fill="#925947"/>${[0,1,2].map(k=>`<path d="M0 -95Q6 -96 8 -86L41 -30Q46 -18 28 -18Q0 -14 -30 -18Q-45 -19 -40 -30L-7 -88Q-4 -95 0 -95" fill="${c[k]}" transform="translate(0 ${-26*k}) scale(${1-.15*k})"/>`).join('')}</g>`;
-    const trees=Array.from({length:34},(_,i)=>forest(i%2?36+i*35%123:766-i*37%115,207+Math.floor(i/2)*49,.41+(i*13%7)/12,wi===1?['#4b9439','#74b64a','#8ccc55']:['#228e76','#34af80','#6cca86'])).join('');
+    const now=Mevsim.simdi, look={...seasons[now]};
+    if(night&&now==='kis')Object.assign(look,{land:'#9fb6e6',far:'#8296cf',grass:'#dfe9ff'});
+    if(night&&now==='guz')Object.assign(look,{land:'#d3a877',far:'#b98a55'});
+    const forest=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="25" ry="6" fill="#20556a" opacity=".12"/><rect x="-6" y="-36" width="12" height="36" rx="4" fill="#925947"/>${[0,1,2].map(k=>`<path d="M0 -95Q6 -96 8 -86L41 -30Q46 -18 28 -18Q0 -14 -30 -18Q-45 -19 -40 -30L-7 -88Q-4 -95 0 -95" fill="${c[k]}" transform="translate(0 ${-26*k}) scale(${1-.15*k})"/>${now==='kis'?`<path d="M0 -95Q6 -96 8 -86L22 -62Q16 -68 10 -60Q4 -68 -3 -60Q-10 -68 -21 -62L-7 -88Q-4 -95 0 -95" fill="#fff" transform="translate(0 ${-26*k}) scale(${1-.15*k})"/>`:''}`).join('')}</g>`;
+    const trees=Array.from({length:34},(_,i)=>forest(i%2?36+i*35%123:766-i*37%115,207+Math.floor(i/2)*49,.41+(i*13%7)/12,now==='guz'&&i%3?(i%3===1?['#c9702c','#e08f3c','#f0b552']:['#b8942a','#d6b13c','#efcf63']):wi===1?['#4b9439','#74b64a','#8ccc55']:['#228e76','#34af80','#6cca86'])).join('');
     return `<svg class="mx-scenery" aria-hidden="true" viewBox="0 0 800 1020" preserveAspectRatio="xMidYMin slice">
       <defs><linearGradient id="mx-sky" x2="0" y2="1"><stop stop-color="${night?'#3a397a':'#88d9fc'}"/><stop offset="1" stop-color="${night?'#7068ae':'#e1fcff'}"/></linearGradient></defs>
       <path fill="url(#mx-sky)" d="M0 0h800v220H0z"/><circle cx="652" cy="68" r="37" fill="#fff4b6"/>${night?'<circle cx="668" cy="54" r="32" fill="#514c8b"/>':''}
       <g opacity=".7" fill="#fff"><path d="M44 74Q25 42 76 43Q95 -3 145 40Q191 34 200 71Z"/><path d="M425 76Q425 55 451 55Q486 11 510 52Q545 51 551 76Z"/></g>
-      <g style="${night?'filter:brightness(.53) hue-rotate(70deg)':''}">
+      <g style="${night?'filter:brightness(.53)'+(look.land?'':' hue-rotate(70deg)'):''}">
       <path d="M0 221L165 60Q193 31 224 74L310 149L419 66Q441 39 473 76L640 201L800 109V254H0Z" fill="#7bbace"/>
       <path fill="#eefbff" d="M135 89L165 60Q193 31 224 74L249 96L203 84L184 98L169 83ZM390 90L419 66Q441 39 473 76L499 95L452 84L439 99L427 83Z"/>
-      <path d="M0 177Q200 118 398 160T800 131V1020H0Z" fill="#87cb89"/>
-      <path d="M0 162Q212 231 439 171T800 180V1020H0Z" fill="${['#d5efa9','#d1ed9c','#ffe8b2','#ffdeab','#bfedce','#baf1de'][wi]}"/>
+      <path d="M0 177Q200 118 398 160T800 131V1020H0Z" fill="${look.far||'#87cb89'}"/>
+      <path d="M0 162Q212 231 439 171T800 180V1020H0Z" fill="${look.land||['#d5efa9','#d1ed9c','#ffe8b2','#ffdeab','#bfedce','#baf1de'][wi]}"/>
       <path d="M870 147 Q560 240 710 380 T655 700 T710 1120" stroke="#faffef" stroke-width="85" fill="none"/><path d="M870 147 Q560 240 710 380 T655 700 T710 1120" stroke="#76d9ec" stroke-width="73" fill="none"/>${trees}
-      ${Array.from({length:90},(_,i)=>`<path fill="none" stroke="#5f9e45" stroke-width="4" stroke-linecap="round" opacity=".42" d="M${(i*91)%799} ${192+i*19%824}l4 6m6 0l5 -8"/>`).join('')}</g></svg>`;
+      ${Array.from({length:90},(_,i)=>`<path fill="none" stroke="${look.grass||'#5f9e45'}" stroke-width="4" stroke-linecap="round" opacity=".42" d="M${(i*91)%799} ${192+i*19%824}l4 6m6 0l5 -8"/>`).join('')}</g></svg>`;
   }
   window.MathMap=(wi)=>{
     const d=MathSchool.data(), rec=d.records, focus=MathSchool.focus(d);

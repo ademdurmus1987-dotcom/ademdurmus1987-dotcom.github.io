@@ -1,6 +1,6 @@
 /* Ana uygulama: yol haritası, sekmeler, dolap, albüm, görevler */
 const D = Store.d; let tab = 'path', rigs = [];
-const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } }; // manzaranın gündüzü ve gecesi ayrı çizilir
+const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; const yeniMevsim = Mevsim.kur(); $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } else if ($('.mx-field')) { const y = $('.mx-field').scrollTop; MathMap(+$('.mx-world [data-world][aria-pressed=true]').dataset.world); $('.mx-field').scrollTop = y; } else if (yeniMevsim && $('.choose') && !$('.sheet')) Subjects.home(); else if ($('.page.wear')) render(); }; // manzaranın gündüzü ve gecesi ayrı çizilir
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 /* iPad'de ana ekrandan açılınca sayfa durum çubuğu kadar kısa kalır ve altta zaten boşluk olur; ana ekran çizgisi için bir de pay bırakma */
@@ -197,7 +197,7 @@ function albumView() {
 }
 /* ---------- Dolap ---------- */
 const SHOP = {
-  hat: [['none', 'Şapkasız', 0], ['party', 'Parti şapkası', 30], ['flower', 'Çiçek', 40], ['straw', 'Hasır şapka', 50], ['cap', 'Yıldızlı kep', 60], ['beret', 'Ressam beresi', 60], ['beanie', 'Kışlık bere', 80], ['chef', 'Aşçı şapkası', 90], ['phones', 'Kulaklık', 110], ['pirate', 'Korsan', 120], ['frog', 'Kurbağa bere', 130], ['kavuk', 'Hoca kavuğu', 150], ['grad', 'Mezun kepi', 160], ['crown', 'Taç', 250], ['astro', 'Uzay başlığı', 300]],
+  hat: [['none', 'Mevsimlik', 0], ['bos', 'Şapkasız', 0], ['party', 'Parti şapkası', 30], ['flower', 'Çiçek', 40], ['straw', 'Hasır şapka', 50], ['cap', 'Yıldızlı kep', 60], ['beret', 'Ressam beresi', 60], ['beanie', 'Kışlık bere', 80], ['chef', 'Aşçı şapkası', 90], ['phones', 'Kulaklık', 110], ['pirate', 'Korsan', 120], ['frog', 'Kurbağa bere', 130], ['kavuk', 'Hoca kavuğu', 150], ['grad', 'Mezun kepi', 160], ['crown', 'Taç', 250], ['astro', 'Uzay başlığı', 300]],
   specs: [['none', 'Gözlüksüz', 0], ['round', 'Yuvarlak', 40], ['cool', 'Havalı', 70], ['heart', 'Kalpli', 80], ['star', 'Yıldız', 100], ['hero', 'Kahraman', 120]],
   scarf: [['#16b8a6', 'Deniz', 0], ['#ff5d73', 'Mercan', 20], ['#6a5af0', 'Gece', 20], ['#ffb52e', 'Güneş', 20], ['#ff7ac0', 'Şeker', 30], ['#2f80ff', 'Gökyüzü', 30], ['stripe', 'Çizgili', 40], ['dots', 'Puantiyeli', 40], ['rainbow', 'Gökkuşağı', 60]],
   back: [['none', 'Boş', 0], ['bag', 'Okul çantası', 90], ['shell', 'Kabuk', 120], ['cape', 'Pelerin', 140], ['wings', 'Kelebek', 180], ['rocket', 'Roket', 320]],
@@ -205,13 +205,13 @@ const SHOP = {
 /** Raftaki küçük resim */
 const shopPic = (sh, k) => {
   if (sh === 'scarf') { const p = Rig.SCARFS[k]; return `<svg viewBox="-60 -20 120 80">${p ? `<defs>${Rig.weave(p, 'sc' + k)}</defs>` : ''}<path d="M-40 -5 Q0 21 40 -5 Q47 5 40 15 Q0 39 -40 15 Q-47 5 -40 -5Z M-33 18 L-15 20 L-18 56 L-27 51 L-37 55Z" fill="${p ? `url(#sc${k})` : k}"/></svg>`; }
-  if (k === 'none') return ICON.x; const box = { astro: '-104 -106 212 206', phones: '-88 -92 176 130' }[k] || { hat: '-88 -116 176 130', specs: '-66 -40 132 80', back: '-112 100 224 156' }[sh];
-  return Clay.paint(`<svg viewBox="${box}">${sh === 'back' ? Rig.BACKS[k][0] + (k === 'rocket' ? Rig.BACKS[k][1] : '') : (sh === 'hat' ? Rig.HATS : Rig.SPECS)[k]}</svg>`, 'sh' + sh + k);
+  if (k === 'bos' || (k === 'none' && (sh !== 'hat' || !Rig.giysi.sapka()))) return ICON.x; const box = { astro: '-104 -106 212 206', phones: '-88 -92 176 130' }[k] || { hat: '-88 -116 176 130', specs: '-66 -40 132 80', back: '-112 100 224 156' }[sh];
+  return Clay.paint(`<svg viewBox="${box}">${sh === 'back' ? Rig.BACKS[k][0] + (k === 'rocket' ? Rig.BACKS[k][1] : '') : k === 'none' ? Rig.giysi.sapka() : (sh === 'hat' ? Rig.HATS : Rig.SPECS)[k]}</svg>`, 'sh' + sh + k);
 };
 let shelf = 'hat';
 function wearView() {
   const v = h(`<div class="page wear"><h1>Panda’nın dolabı</h1><div class="podium"><button class="who" aria-label="Panda"></button></div><div class="seg" role="tablist">${[['hat', 'Şapka'], ['specs', 'Gözlük'], ['scarf', 'Atkı'], ['back', 'Sırt']].map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === shelf}">${t}</button>`).join('')}</div><div class="shop"></div></div>`), r = new Rig($('.who', v), 'panda', D.wear); rigs.push(r); $('.who', v).onclick = () => r.play(pick(['dance', 'happy', 'wave']), 2.5);
-  const draw = () => { $$('[data-k]', v).forEach(b => b.ariaSelected = b.dataset.k === shelf); $('.shop', v).innerHTML = SHOP[shelf].map(([k, t, c]) => { const own = D.own.includes(shelf[0] + ':' + k) || (shelf === 'scarf' && D.own.includes('c:' + k)) || !c, on = (D.wear[shelf] || 'none') === k; const pic = shopPic(shelf, k); return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'buy'}" data-v="${k}" aria-label="${t}${own ? '' : `, ${c} bambu`}">${pic}<b>${t}</b><small>${on ? 'Giyili' : own ? 'Giy' : ICON.bamboo + c}</small></button>`; }).join('');
+  const draw = () => { $$('[data-k]', v).forEach(b => b.ariaSelected = b.dataset.k === shelf); $('.shop', v).innerHTML = SHOP[shelf].filter(x => x[0] !== 'bos' || Rig.giysi.sapka()).map(([k, t, c]) => { if (k === 'none' && shelf === 'hat' && !Rig.giysi.sapka()) t = 'Şapkasız'; const own = D.own.includes(shelf[0] + ':' + k) || (shelf === 'scarf' && D.own.includes('c:' + k)) || !c, on = (D.wear[shelf] || 'none') === k; const pic = shopPic(shelf, k); return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'buy'} ${pic === ICON.x ? 'cik' : ''}" data-v="${k}" aria-label="${t}${own ? '' : `, ${c} bambu`}">${pic}<b>${t}</b><small>${on ? 'Giyili' : own ? 'Giy' : ICON.bamboo + c}</small></button>`; }).join('');
     $$('.item', v).forEach(b => b.onclick = () => { const k = b.dataset.v, it = SHOP[shelf].find(x => x[0] === k), id = (shelf === 'scarf' ? 'c' : shelf[0]) + ':' + k; if (it[2] && !D.own.includes(id)) { if (D.bamboo < it[2]) { r.play('oops', 1.4); return toast(`${it[2] - D.bamboo} bambu daha toplamalısın.`); } D.bamboo -= it[2]; D.own.push(id); sfx('coin'); sfx('star', 1, 1, .12); FX.burst(...center($('.who', v)), 30, { k: ['star', 'conf'] }); Haptic('match'); header(); Sound.say('panda', 'tr', SAY.dress, { rig: r }); } D.wear[shelf] = k; Store.save(); r.dress(D.wear); r.play('happy', 1.8); draw(); }); };
   $$('[data-k]', v).forEach(b => b.onclick = () => { shelf = b.dataset.k; draw(); }); draw(); return v;
 }
@@ -252,5 +252,5 @@ const Back = {
 addEventListener('click', () => Back.arm(), true);
 addEventListener('popstate', e => { if (e.state?.panda) { Back.on = true; return; } Back.on = false; if (Back.press() !== false) Back.arm(); });
 
-applyTheme(); /[?&]deneme=\d[gye](?![a-z0-9])/.test(location.search) ? Subjects.english() : Subjects.home(); // çocuk denemesi yalnızca İngilizceyi ölçer
+Mevsim.basla(); applyTheme(); /[?&]deneme=\d[gye](?![a-z0-9])/.test(location.search) ? Subjects.english() : Subjects.home(); // çocuk denemesi yalnızca İngilizceyi ölçer
 document.fonts?.ready.then(() => document.documentElement.classList.add('fonts'));
