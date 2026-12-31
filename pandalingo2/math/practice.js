@@ -106,7 +106,7 @@ window.MathPractice = (() => {
       if (!s.n && !this.halfDone && this.done >= this.total / 2) { this.halfDone = true; await this.cheer(); if (this.dead) return; }
       if (s.n && !this.retryNote) { this.retryNote = true; await this.cheer('Yanlışlarımızı düzeltelim', 'retry', 'think'); if (this.dead) return; }
       this.s = s; this.locked = false; this.helped = false; this.rig = this.answer = this.onGo = null; const q = s.q = B.kur(s.k), old = this.main.lastElementChild;
-      const box = this.box = h(`<div class="step t-mat m-${q.kind}">${s.n ? `<div class="badge again">${ICON.retry} BİR DAHA</div>` : ''}<h2><span>${esc(q.prompt)}</span><button class="mipucu" type="button">İpucu</button></h2><div class="msoru"><div class="mgor">${q.story ? `<p class="moyku">${Q.lines(q.story)}</p>` : ''}${q.ust ? tablo(q.ust) : ''}${q.pic ? `<div class="mresim" style="--o:${enboy(q.pic)}">${q.pic}</div>` : ''}</div><div class="mis"></div></div></div>`);
+      const box = this.box = h(`<div class="step t-mat m-${q.kind}">${s.n ? `<div class="badge again">${ICON.retry} BİR DAHA</div>` : ''}<h2><span>${esc(q.prompt)}</span><button class="mipucu" type="button">İpucu</button></h2><div class="msoru"><div class="mgor">${q.story ? `<p class="moyku${/\p{L}/u.test(q.story) ? '' : ' mislem'}">${Q.lines(q.story)}${q.sor ? ` <b class="msor">${esc(q.sor)}</b>` : ''}</p>` : ''}${q.ust ? tablo(q.ust) : ''}${q.pic ? `<div class="mresim" style="--o:${enboy(q.pic)}">${q.pic}</div>` : ''}</div><div class="mis"></div></div></div>`);
       $('.mipucu', box).onclick = () => { if (this.locked) return; this.helped = true; sheet(`<h2>İpucu</h2><p>${esc(q.hint)}</p>${q.aid ? `<div class="mresim" style="--o:${enboy(q.aid)}">${q.aid}</div>` : ''}`, [['TAMAM', 'go']]); };
       this.setGo('KONTROL ET', false); this.goster = CEVAP[q.kind](this, q, $('.mis', box), $('.mgor', box)); [...this.main.children].forEach(c => c !== old && c.remove()); this.main.append(box); sigdir(box);
       const T = calm.matches || !old ? 0 : 330; if (old) { sfx('slide'); old.classList.add('leaving'); if (T) { old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-105%)', opacity: .2 }], { duration: T, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => old.remove(); box.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: T, easing: 'cubic-bezier(.4,0,.1,1)' }); } else old.remove(); }
@@ -153,7 +153,7 @@ window.MathPractice = (() => {
   function sigdir(box) {
     const m = $('.msoru', box), cok = () => { if (m.scrollHeight - m.clientHeight > 1 || box.scrollHeight - box.clientHeight > 1) return true; const a = m.getBoundingClientRect(); return $$('.mgor>*,.mis>*', m).some(e => { const b = e.getBoundingClientRect(); return b.height && (b.top < a.top - 1 || b.bottom > a.bottom + 1 || b.right > innerWidth); }); }; if (!m) return; // ortalanan içeriğin üstten taşması scrollHeight'a yansımaz
     box.classList.add('olc'); // hareketi azaltınca her özellik 0,01 sn geçişli; geçiş sürerken ölçü eski boyu verir
-    for (const c of [[], ['tight'], ['tight', 'dar']]) { box.classList.remove('tight', 'dar'); box.classList.add(...c); for (let f = 1; f > (c.length > 1 ? .3 : .5); f -= .06) { m.style.setProperty('--f', f.toFixed(2)); if (!cok()) return box.classList.remove('olc'); } }
+    for (const c of [[], ['tight'], ['tight', 'dar']]) { box.classList.remove('tight', 'dar'); box.classList.add(...c); for (let f = 1; f > [.86, .5, .3][c.length]; f -= .06) { m.style.setProperty('--f', f.toFixed(2)); if (!cok()) return box.classList.remove('olc'); } }
     box.classList.remove('olc');
   }
 
@@ -161,19 +161,21 @@ window.MathPractice = (() => {
   const yaz_ = x => esc(x).replace(/−/g, '<span class="eksi">−</span>'); // Fredoka'da eksi yok, yedek yazı ince kalıyor
   const isaret = { '+': 'art', '−': 'eks', '×': 'car', '÷': 'bol' }, goz = (x, bos) => x === null ? bos() : `<span class="${OP.test(x) ? 'mop o-' + isaret[x] : x === '=' ? 'mop' : typeof x === 'number' || /^\d/.test(x) ? 'mrak' : 'msoz'}">${yaz_(x)}</span>`;
   const kur = (l, bos, dizi) => `<div class="mdenk${dizi ? ' mdizi' : ''}${l.length > 6 ? ' uzun' : ''}">${l.map(x => goz(x, bos)).join('')}</div>`;
+  /** İçinde işaret olmayan sayı sırası: her sayı kendi kutusunda durur, yoksa 2 4 6 8 yan yana 2468 okunur */
+  const dizimi = q => !!q.ask && q.ask.length > 2 && typeof q.solution === 'number' && q.ask.every(x => x === null || typeof x === 'number');
   const tablo = (t, bos = () => '') => `<table class="mtablo">${t.map(r => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map(x => `<td>${x === null ? bos() : esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
   const YUVA = () => '<output class="myuva" aria-live="polite" aria-label="Cevabın"></output>', tikla = (L, b, f) => { b.type = 'button'; b.onclick = () => { if (L.locked || b.disabled) return; f(); }; };
   const isle = (e, iyi) => { e.classList.remove('sel'); e.classList.add(iyi ? 'good' : 'bad'); };
   /** Her cevap yolu ekranı kurar ve “sonucu göster” işlevini döndürür */
   const CEVAP = {
     pick(L, q, is, gor) {
-      if (q.ask) gor.insertAdjacentHTML('beforeend', kur(q.ask, YUVA)); if (q.table) gor.insertAdjacentHTML('beforeend', tablo(q.table, YUVA));
+      if (q.ask) gor.insertAdjacentHTML('beforeend', kur(q.ask, YUVA, dizimi(q))); if (q.table) gor.insertAdjacentHTML('beforeend', tablo(q.table, YUVA));
       const uzun = q.choices.some(c => String(c).length > 14), buyuk = q.buyuk; is.innerHTML = `<div class="opts mopt${q.show ? ' mkart' : ''}${q.choices.length > 3 ? ' dort' : ''}${uzun ? ' muz' : ''}${buyuk ? ' uclu' : ''}">${q.choices.map(c => `<button class="opt"${q.show ? ` aria-label="${esc(q.label?.(c) || c)}"` : ''}>${q.show ? q.show(c) : yaz_(c)}</button>`).join('')}</div>`;
       const O = $$('.opt', is), yuva = $('.myuva', gor); O.forEach((b, i) => { b.setAttribute('aria-pressed', 'false'); tikla(L, b, () => { O.forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', x === b); }); sfx('tap'); Haptic('tap'); L.ready(() => q.choices[i]); }); });
       return (ok, v) => { O.forEach((b, i) => { if (q.check(q.choices[i]).ok) isle(b, true); else if (q.choices[i] === v) isle(b, false); }); if (yuva) { yuva.textContent = v; isle(yuva, ok); } };
     },
     type(L, q, is, gor) {
-      const cok = q.solution >= 100 ? 3 : 2; gor.insertAdjacentHTML('beforeend', q.table ? tablo(q.table, YUVA) : kur(q.ask || [null, ...(q.unit ? [q.unit] : [])], YUVA, q.dizi));
+      const cok = q.solution >= 100 ? 3 : 2; gor.insertAdjacentHTML('beforeend', q.table ? tablo(q.table, YUVA) : kur(q.ask || [null, ...(q.unit ? [q.unit] : [])], YUVA, dizimi(q)));
       is.innerHTML = `<div class="mtus">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="key">${n}</button>`).join('')}<i></i><button class="key">0</button><button class="key msil" aria-label="Sil">${SIL}</button></div>`;
       const y = $('.myuva', gor), K = $$('.key', is); let d = ''; y.classList.add('cur');
       const yaz = k => { if (k === 'sil') d = d.slice(0, -1); else if (d === '0') d = k; else if (d.length < cok) d += k; else return; y.textContent = d; y.classList.toggle('full', !!d); sfx(k === 'sil' ? 'back' : 'tap'); Haptic('tap'); d ? L.ready(() => +d) : L.setGo('KONTROL ET', false); };
@@ -196,8 +198,8 @@ window.MathPractice = (() => {
   /** Taş dizme: dokunulan taş sıradaki uygun boşluğa gider, boşluktaki taşa dokununca geri döner. İşaret taşı işaret boşluğuna gider */
   function taslar(L, q, is, gor, ask, sira) {
     const op = q.solution.map(x => OP.test(x)), Y = q.solution.map(() => null); let k = 0;
-    gor.insertAdjacentHTML('beforeend', kur(ask, () => `<button class="myuva" aria-label="${++k}. boşluk"></button>`, sira)); is.innerHTML = `<div class="bank mbank">${q.tiles.map((x, i) => `${i && q.tiles.length > 5 && OP.test(x) && !OP.test(q.tiles[i - 1]) ? '<i class="kir"></i>' : ''}<button class="tile${OP.test(x) ? ' mop o-' + isaret[x] : ''}">${yaz_(x)}</button>`).join('')}</div>`;
-    const S = $$('.myuva', gor), Ts = $$('.tile', is), boya = () => { S.forEach((e, i) => { const t = Y[i]; e.innerHTML = t === null ? '' : yaz_(q.tiles[t]); e.className = 'myuva' + (t === null ? '' : ' full' + (OP.test(q.tiles[t]) ? ' mop o-' + isaret[q.tiles[t]] : '')); }); Ts.forEach((e, i) => { const gitti = Y.includes(i); e.classList.toggle('gone', gitti); e.disabled = gitti; }); Y.includes(null) ? L.setGo('KONTROL ET', false) : L.ready(() => Y.map(i => q.tiles[i])); };
+    gor.insertAdjacentHTML('beforeend', kur(ask, () => `<button class="myuva${op[k] ? ' yis' : ''}" aria-label="${++k}. boşluk${op[k - 1] ? ', işaret' : ''}"></button>`, sira)); is.innerHTML = `<div class="bank mbank">${q.tiles.map((x, i) => `${i && q.tiles.length > 5 && OP.test(x) && !OP.test(q.tiles[i - 1]) ? '<i class="kir"></i>' : ''}<button class="tile${OP.test(x) ? ' mop o-' + isaret[x] : ''}">${yaz_(x)}</button>`).join('')}</div>`;
+    const S = $$('.myuva', gor), Ts = $$('.tile', is), boya = () => { S.forEach((e, i) => { const t = Y[i]; e.innerHTML = t === null ? '' : yaz_(q.tiles[t]); e.className = 'myuva' + (op[i] ? ' yis' : '') + (t === null ? '' : ' full' + (OP.test(q.tiles[t]) ? ' mop o-' + isaret[q.tiles[t]] : '')); }); Ts.forEach((e, i) => { const gitti = Y.includes(i); e.classList.toggle('gone', gitti); e.disabled = gitti; }); Y.includes(null) ? L.setGo('KONTROL ET', false) : L.ready(() => Y.map(i => q.tiles[i])); };
     S.forEach((e, i) => tikla(L, e, () => { if (Y[i] === null) return; Y[i] = null; sfx('back'); boya(); }));
     Ts.forEach((e, i) => tikla(L, e, () => { const o = OP.test(q.tiles[i]); let j = Y.findIndex((x, n) => x === null && op[n] === o); if (j < 0 && o && op.includes(true)) j = op.indexOf(true); /* öteki işaret seçilince yer değiştirir */ if (j < 0) { sfx('back', .8); return; } Y[j] = i; sfx('tap'); Haptic('drop'); boya(); }));
     return ok => S.forEach(e => isle(e, ok));

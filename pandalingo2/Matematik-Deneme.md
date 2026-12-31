@@ -9,6 +9,7 @@
 - Tek cevap hakkı var. Yanlış soru testin sonunda başka sayılarla döner, en çok üç kez. Süre ve can yoktur.
 - “Yanlışlarım” yanlış yapılan soruları toplar, ipuçsuz doğru bilince çıkarır. “Karışık test” çalışılan testlerden sorar.
 - Veli panelinde konu konu ilk denemede doğru yüzdesi, zayıf konu için evde önerisi, okul haftasına uyan testler.
+- Soru dili (26B): önce durum, altında eksiksiz soru cümlesi. Sayılar öyküye uygun aralıktan gelir. Yan yana sayılar ayrı kutuda durur. `banka.cjs` ve `banka-yerlesim.cjs` bunları denetler.
 - Eski kayıtlar ve bambular durur.
 
 ## Nereden başlanır?
@@ -46,8 +47,8 @@ Eski motorun testleri (`matematik-akis`, `matematik-dokun`, `matematik-tara`, `m
 
 ## Android deneme paketi
 
-`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme26a`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
+`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme26b`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
 
 ## Denenmeyen
 
-Gerçek Android telefon, iPad, Safari ve gerçek çocuk. Yerleşim ve akış yalnızca Chromium’da denendi.
+26B gerçek telefonda, iPad ve Safari’de, gerçek çocukla denenmedi. Yerleşim ve akış yalnızca Chromium’da denendi. Adem 26A’yı kendi Android telefonunda denedi; geri bildirimi 26B’ye işlendi.

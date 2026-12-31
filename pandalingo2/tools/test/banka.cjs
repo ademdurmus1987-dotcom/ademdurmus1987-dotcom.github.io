@@ -6,6 +6,20 @@ for (const f of ['camp', 'picnic', 'geo', 'numbers', 'ops', 'quick', 'plan', 'pl
 const B = c.MathBank, J = JSON.stringify, bad = new Map, not = (...a) => { const k = a.map(x => String(x)).join(' '), g = k.replace(/\d+/g, '#'); bad.has(g) ? bad.get(g).n++ : bad.set(g, { k, n: 1 }); };
 const kelime = s => String(s).replace(/[+−×÷=→←↑↓]/g, ' ').split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length;
 const hesap = t => { let l = t.split(' ').map(x => /\d/.test(x) ? +x : x); for (const O of [/[×÷]/, /[+−]/]) for (let i = 1; i < l.length;) if (O.test(l[i])) l.splice(i - 1, 3, B.calc[l[i]](l[i - 1], l[i + 1])); else i += 2; return l[0]; };
+// Dil kuralları (Adem'in 26A denemesi): önce öykü sonra soru, eksiksiz cümle, tek doğru birim, gerçekçi sayı, ne isteneceği belli boşluk
+const EMIR = /(yaz|seç|göster|kur|diz|çöz|ayır|bul|kontrol et)$/, islemSay = x => /^\d+( [+−×÷] \d+)+$/.test(x) ? hesap(x) : null;
+function dil(q, k, not) {
+  const p = k.split('~')[1], isl = /^p:.*:isl$/.test(p), S = q.sor || '';
+  if (!/\?$/.test(q.prompt) && !EMIR.test(q.prompt)) not('başlık ne soru ne istek', q.prompt); if (/[a-zçğıöşü] ?(say|git|ilerle)$/.test(q.prompt)) not('başlık yarım', q.prompt);
+  if (q.story && !isl && /\?$/.test(q.prompt)) not('soru öyküden önce geliyor', q.prompt); if (q.story && !S && !['build', 'trail'].includes(q.kind)) not('öykü var, sorusu yok', q.story); if (S && (!/\?$/.test(S) || kelime(S) < 3 || kelime(S) > 9)) not('soru cümlesi', S);
+  if (p.startsWith('p:') && (!S || !/[.]$/.test(q.story))) not('problem cümlesi', q.story, S); if (/^[a-zçğıöşü]/.test(S) || /^[a-zçğıöşü]/.test(q.story || '')) not('küçük harfle başlıyor', q.story, S);
+  const M = (q.story || '') + ' ' + S + ' ' + q.prompt; if (/ (fazla|uzun|ağır|büyük|küçük)(dır|dur|sı)?\b/.test(M.replace(/[Ee]n \S+/g, '')) && /\d/.test(q.story || '') && !/[a-zçğıöşü’](den|dan|ten|tan) /.test(M)) not('kime göre belli değil', M);
+  if (q.choices?.includes('Metre') && q.choices.includes('Santimetre') && q.solution === 'Metre') not('iki birim de doğru', M); if (q.choices?.includes('Gram') && q.choices.includes('Kilogram') && q.solution === 'Kilogram') not('iki birim de doğru', M);
+  if (q.choices && !/kontrol|basa/.test(p)) { const c = islemSay(String(q.solution)); if (c !== null && q.choices.some(x => x !== q.solution && islemSay(String(x)) === c)) not('iki işlem de doğru', J(q.choices)); }
+  if (q.kind === 'build' && !q.story && !q.ask.some(x => typeof x === 'number')) not('ne kurulacağı belli değil', J(q.ask));
+  if (/^p:[+−]:/.test(p)) { const [f, no] = k.split('~')[2].split('#'), [a, b] = f.split(/[+−]/).map(Number), A = B.oykuler[p[2]][no][4]; if (!A || a < A[0] || a > A[1] || b < A[2] || b > A[3]) not('öyküye uymayan sayı', q.story); }
+  for (const [, x] of M.matchAll(/[Kk]alem (\d+) santimetre/g)) if (+x > 20) not('gerçekçi değil', M);
+}
 let soru = 0, enUzun = 0; const cesit = {}, carpma = new Set, bolme = new Set, turler = {}, t0 = Date.now();
 for (const s of Object.values(B.SEV)) {
   if (YAL && !s.id.startsWith(YAL)) continue; const hep = new Set, bicim = new Set;
@@ -18,7 +32,7 @@ for (const s of Object.values(B.SEV)) {
       if (k.length > 78 || /[<>&"`]/.test(k)) not(...w, 'künye yedekte silinir', k); // yedek okurken 80 harften uzun yazı atılır (js/store.js)
       if (gor.has(B.iz(q))) not(...w, 'aynı soru iki kez', k); gor.add(B.iz(q)); if (q.fact) { if (isler.has(q.fact)) isler.tekrar = 1; isler.add(q.fact); }
       if (!q.check(q.solution).ok) not(...w, 'doğru cevap kabul edilmiyor', J(q.solution), k); if (q.check(null).ok) not(...w, 'boş cevap kabul');
-      if (!q.prompt || kelime(q.prompt) > 8) not(...w, 'yönerge', q.prompt); if (q.story && kelime(q.story) > 16) not(...w, 'uzun öykü', q.story); enUzun = Math.max(enUzun, kelime(q.story || ''));
+      dil(q, k, (...a) => not(...w, ...a)); if (!q.prompt || kelime(q.prompt) > 8) not(...w, 'yönerge', q.prompt); if (q.story && kelime(q.story) > 16) not(...w, 'uzun öykü', q.story); enUzun = Math.max(enUzun, kelime(q.story || ''));
       if (!q.hint) not(...w, 'ipucu yok'); if (!q.because) not(...w, 'çözüm yazısı yok'); if (!q.full && q.kind !== 'build') not(...w, 'doğrusu yazısı yok');
       const T = [q.prompt, q.story, q.hint, q.because, q.full, ...(q.table || []).flat(), ...(q.ust || []).flat(), ...(q.show ? [] : q.choices || [])].join(' | '); for (const f of ['prompt', 'story', 'hint', 'because', 'full', 'pic', 'aid', 'why']) if (/undefined|NaN|\[object|null|\{[abc]\}/.test(String(q[f] ?? ''))) not(...w, f, 'bozuk', String(q[f]).slice(0, 80));
       if (/satın|reklam|abone|premium|enerji/i.test(T)) not(...w, 'satış dili');
@@ -31,7 +45,7 @@ for (const s of Object.values(B.SEV)) {
       if (q.kind === 'line') { const i = (q.solution - q.from) / q.step, son = q.from + q.step * q.count; if (!Number.isInteger(i) || i < 0 || i > q.count) not(...w, 'cevap doğruda yok', J([q.solution, q.from, q.step, q.count])); if (i === 0 && q.from !== 0 && !q.marks) not(...w, 'cevap baştaki işaret'); if (son > 100) not(...w, 'sayı doğrusu 100’ü aşıyor', son); }
       if (q.kind === 'build' || q.kind === 'trail') { const kalan = [...q.tiles]; for (const y of q.solution) { const i = kalan.indexOf(y); if (i < 0) not(...w, 'taşlarla kurulamıyor', J(q.solution), J(q.tiles)); else kalan.splice(i, 1); } if (q.kind === 'build' && q.ask.filter(x => x === null).length !== q.solution.length) not(...w, 'boş yer');
         // Taşlarla kurulabilen her diziliş: kabul edilen gerçekten doğru mu, doğru olan reddediliyor mu?
-        if (q.isle && !q.story) { const say = q.tiles.filter(x => typeof x === 'number'), op = q.tiles.filter(x => typeof x !== 'number'), n = q.solution.length; for (const [i, a] of say.entries()) for (const [j, b] of say.entries()) if (i !== j) for (const o of op) for (const [m, z] of n === 4 ? say.entries() : [[-1, 0]]) { if (m === i || m === j) continue; const v = n === 4 ? [a, o, b, z] : [a, o, b], gercek = c.MathAllowed(a, o, b) && B.calc[o](a, b) === (n === 4 ? z : q.ask[0]); if (q.check(v).ok !== gercek) not(...w, 'kurma denetimi yanlış', J(v)); } } }
+        if (q.isle && !q.story) { const say = q.tiles.filter(x => typeof x === 'number'), op = q.tiles.filter(x => typeof x !== 'number'), n = q.solution.length; for (const [i, a] of say.entries()) for (const [j, b] of say.entries()) if (i !== j) for (const o of op) for (const [m, z] of n === 4 ? say.entries() : [[-1, 0]]) { if (m === i || m === j) continue; const v = n === 4 ? [a, o, b, z] : [a, o, b], gercek = c.MathAllowed(a, o, b) && B.calc[o](a, b) === (n === 4 ? z : q.ask.find(x => typeof x === 'number')); if (q.check(v).ok !== gercek) not(...w, 'kurma denetimi yanlış', J(v)); } } }
       for (const n2 of [1, 2]) { const y = B.yine(k, n2), z = B.ac(y); if (!z) not(...w, 'tekrar sorusu açılmıyor', y); else if (!z.check(z.solution).ok) not(...w, 'tekrar sorusu çözülmüyor', y); else if (n2 === 1 && B.iz(z) === B.iz(q)) not(...w, 'tekrar sorusu birebir aynı', k); }
     }
     if (isler.tekrar && !/^(car|bol|dor|sdo)/.test(s.id)) not(s.id, 'testte aynı işlem iki kez');
