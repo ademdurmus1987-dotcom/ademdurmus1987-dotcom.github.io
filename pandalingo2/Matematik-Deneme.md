@@ -1,42 +1,52 @@
 # PandaLingo · Matematik bölümünü deneme ve sınama
 
-27 Aralık 2026 · v24 · v22’nin üstüne kuruldu, Adem’in onayıyla 27 Aralık 2026’da canlı siteye kondu. İngilizcesi v22 ile aynıdır; ChatGPT’nin ayrı test ettiği İngilizce v23 (`codex/pandalingo2-ingilizce-v23`) içinde değildir. İkisi birleşirken `gizlilik.html`, `index.html`, `js/store.js` ve `sw.js` elle birleştirilecek.
+31 Aralık 2026 · v26 denemesi · canlıda değil. Adem hikâyeli haritayı beğenmedi; matematik soru bankasına dönüştü. İngilizcesi v25 ile aynıdır.
+
+## Ne değişti?
+
+- Ana sayfada 15 konu var: toplama, çıkarma, çarpma, bölme, sayı doğrusu, problem çözme, dört işlem, sayılar, ritmik sayma, kesirler, saat, para, ölçme, şekiller, grafik. Hepsi baştan açıktır.
+- Her konuda seviye seviye testler (toplam 58), sonunda sandık ve konu tekrarı. Her test 10 sorudur ve her açılışta yeni sayılarla gelir.
+- Tek cevap hakkı var. Yanlış soru testin sonunda başka sayılarla döner, en çok üç kez. Süre ve can yoktur.
+- “Yanlışlarım” yanlış yapılan soruları toplar, ipuçsuz doğru bilince çıkarır. “Karışık test” çalışılan testlerden sorar.
+- Veli panelinde konu konu ilk denemede doğru yüzdesi, zayıf konu için evde önerisi, okul haftasına uyan testler.
+- Eski kayıtlar ve bambular durur.
 
 ## Nereden başlanır?
 
-1. **Matematik → Kamp Çantası.** Bir soruyu bilerek iki kez yanlış yapın: önce ipucu, sonra doğru cevap ile nedeni gelir. Dersin sonunda o soru yeni sayılarla geri döner.
-2. **3. dünya → Eşit Gruplar.** Her çarpma ve bölmede sayılabilir resim vardır.
-3. **2. dünya → Ritmik Adımlar.** İleri ve geri sayma.
-4. Dersi yarıda kapatıp yeniden açın; aynı sorudan devam eder.
+1. **Toplama → 1.** Bir soruyu bilerek yanlış yapın; doğrusu ve nedeni gelir, soru sonda geri döner.
+2. **Sayı doğrusu.** Topu parmakla sürükleyin.
+3. **Problem çözme → 2.** Taşlarla işlemi kurun.
+4. Testi yarıda kapatıp yeniden açın; “Kaldığın yerden devam et” çıkar.
 
 ## Dosyalar
 
 | Dosya | İş |
 |---|---|
-| `math/plan.js`, `math/plan2.js` | 25 dersin soruları (`MathPlan(kod, tur)`) |
-| `math/quick.js`, `quick.css` | Seçme, yazma, kart, sayı doğrusu ve sırayla sayma ekranları; çizimler |
-| `math/school.js` | Dersin gidişi, puan, düzeltme turu, kayıt |
-| `math/worlds.js`, `subjects.js` | Harita ve ders seçimi |
-| `math/camp.js, picnic.js, geo.js, numbers.js, ops.js` | Eski el etkinlikleri; dersler bunlardan uygun olanları kullanır |
+| `math/bank.js` | Konular, seviyeler, soru üretimi. Her soru kısa bir künyeyle (`seviye~biçim~işlem~tohum`) yeniden kurulabilir |
+| `math/practice.js`, `practice.css` | Ana sayfa, konu sayfası, test ekranı, kayıt |
+| `math/subjects.js` | Ders seçimi ve veli paneli |
+| `math/plan.js, plan2.js, quick.js, camp.js, picnic.js, geo.js, numbers.js, ops.js` | Çizimler ve bankanın bir bölümünü aldığı eski sorular |
+| `math/school.js, worlds.js` | Eski harita ve ders motoru. Ekrandan açılmaz; yeni bölüm onaylanınca ayıklanacak |
 
 ## Testler
 
 `pandalingo2` klasöründe, üst dizinden `python3 -m http.server 8765` açıkken:
 
 ```sh
-node tools/test/matematik.cjs            # içerik, sınırlar, geçme oranı (tarayıcısız)
-node tools/test/matematik-dokun.cjs 0    # 25 ders, internetsiz, yalnızca dokunarak (0 = tur; "0 1/4" = parça)
-YANLIS=1 node tools/test/matematik-dokun.cjs 1   # üç soruyu yanlış yapan çocuk
-node tools/test/matematik-tara.cjs 4-17   # her turun her sorusu dokunarak cevaplanabiliyor mu
-node tools/test/matematik-akis.cjs       # geçme, yarıda bırakma, yardım, ses, harita
-node tools/test/matematik-yerlesim.cjs 320x568   # taşma, küçük düğme, küçük yazı (TUR=, KOYU=1)
+node tools/test/banka.cjs                # içerik ve MEB sınırları (tarayıcısız)
+node tools/test/banka-dokun.cjs 0 4      # her seviye, internetsiz, yalnızca dokunarak (parça, parça sayısı; HAREKET=1 geçişler açık)
+node tools/test/banka-akis.cjs           # yarım test, düzeltme, ödül, bozuk kayıt, iki sayfa, veli paneli
+node tools/test/banka-yerlesim.cjs 320 568 1   # taşma, küçük düğme, üst üste binme (en, boy, koyu)
+node tools/test/matematik.cjs            # eski soruların içeriği (banka da kullanıyor)
 ```
+
+Eski motorun testleri (`matematik-akis`, `matematik-dokun`, `matematik-tara`, `matematik-yerlesim`) motor ayıklanana dek çalışır.
 
 İngilizce testleri uygulamayı doğrudan İngilizce yoluyla açar: `node -r ./tools/test/ingilizce-ac.cjs tools/test/kayit.cjs`.
 
 ## Android deneme paketi
 
-`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme25c`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
+`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme26a`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
 
 ## Denenmeyen
 

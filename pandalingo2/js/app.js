@@ -1,6 +1,6 @@
 /* Ana uygulama: yol haritası, sekmeler, dolap, albüm, görevler */
 const D = Store.d; let tab = 'path', rigs = [];
-const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; const yeniMevsim = Mevsim.kur(); $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } else if ($('.mx-field')) { const y = $('.mx-field').scrollTop; MathMap(+$('.mx-world [data-world][aria-pressed=true]').dataset.world); $('.mx-field').scrollTop = y; } else if (yeniMevsim && $('.choose') && !$('.sheet')) Subjects.home(); else if ($('.page.wear')) render(); }; // manzaranın gündüzü ve gecesi ayrı çizilir
+const applyTheme = () => { const t = D.set.theme; document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; const yeniMevsim = Mevsim.kur(); $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if ($('.place')) { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } else if ($('.mx-field')) { const y = $('.mx-field').scrollTop; MathPractice.ciz(); $('.mx-field').scrollTop = y; } else if (yeniMevsim && $('.choose') && !$('.sheet')) Subjects.home(); else if ($('.page.wear')) render(); }; // manzaranın gündüzü ve gecesi ayrı çizilir
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 /* iPad'de ana ekrandan açılınca sayfa durum çubuğu kadar kısa kalır ve altta zaten boşluk olur; ana ekran çizgisi için bir de pay bırakma */
@@ -139,10 +139,10 @@ async function after(n, r, was = false) {
   if (n.k === 'exam') { Sound.say('panda', 'tr', SAY.unit); const i = UNITS.indexOf(n.u); sheet(`<div class="rig-l" data-rig="cheer"></div><h2>${esc(n.u.tr)} tamam!</h2><p>${UNITS[i + 1] ? `Sıradaki tema: <b>${esc(UNITS[i + 1].tr)}</b>` : 'Bütün temaları bitirdin. Sen bir İngilizce yıldızısın!'}</p>`, [['YAŞASIN!', 'go'], ...(Show.ready() ? [['Ailene göster', 'link', () => { wait(260).then(() => new Show(ended)); }]] : [])]); FX.rain(160); }
 }
 function openChest(n) {
-  const gain = 20 + (Math.random() * 4 | 0) * 5, o = h(`<div class="chestview"><h2>Hediye sandığı!</h2><button class="bigchest" aria-label="Sandığı aç">${ICON.chest}</button><p>Sandığa dokun</p></div>`); $('#app').append(o); Sound.say('panda', 'tr', SAY.chest); let k = 0; const c = $('.bigchest', o);
+  const gain = n.gain || 20 + (Math.random() * 4 | 0) * 5, o = h(`<div class="chestview"><h2>Hediye sandığı!</h2><button class="bigchest" aria-label="Sandığı aç">${ICON.chest}</button><p>Sandığa dokun</p></div>`); $('#app').append(o); Sound.say('panda', 'tr', SAY.chest); let k = 0; const c = $('.bigchest', o);
   c.onclick = async () => { if (k > 2) return; k++; if (k < 3) { sfx('rattle', 1 + k * .08); Haptic('match'); c.animate([0, -9, 9, -7, 7, 0].map(d => ({ transform: `rotate(${d}deg) scale(${1 + k * .06})` })), { duration: 380 }); return; }
-    c.classList.add('open'); sfx('chest'); Haptic('chest'); FX.burst(...center(c), 60, { v: 560, k: ['star', 'leaf', 'conf'] }); $('p', o).innerHTML = `<b class="gain">${ICON.bamboo}<span>0</span></b>`; await countUp($('.gain span', o), gain, { ms: 800, pre: '+' }); D.bamboo += gain; D.done[n.id] = { n: 1, t: Date.now() }; Store.save();
-    const b = h('<button class="btn go">HARİKA!</button>'); o.append(b); b.onclick = () => { o.remove(); after(n, { acc: 100 }); }; };
+    c.classList.add('open'); sfx('chest'); Haptic('chest'); FX.burst(...center(c), 60, { v: 560, k: ['star', 'leaf', 'conf'] }); $('p', o).innerHTML = `<b class="gain">${ICON.bamboo}<span>0</span></b>`; await countUp($('.gain span', o), gain, { ms: 800, pre: '+' }); D.bamboo += gain; n.kayit ? n.kayit() : D.done[n.id] = { n: 1, t: Date.now() }; Store.save();
+    const b = h('<button class="btn go">HARİKA!</button>'); o.append(b); b.onclick = () => { o.remove(); n.son ? n.son() : after(n, { acc: 100 }); }; /* matematik sandığı kendi kaydını yazar: math/practice.js */ };
 }
 
 /* ---------- Hikâye ---------- */

@@ -15,16 +15,16 @@ window.Subjects = (()=>{
   function english(){
     route('english'); render(); requestAnimationFrame(()=>focusNow()); if(!D.tips.hi)welcome();
   }
-  function maths(){route('math'); MathSchool.map();}
+  function maths(){route('math'); MathPractice.ev();}
   function home(){
     route('home');
-    const n=ALL.find(x=>x.id===D.half?.id&&halfOf(x))||currentNode()||ALL.at(-1), m=MathSchool.focus();
+    const n=ALL.find(x=>x.id===D.half?.id&&halfOf(x))||currentNode()||ALL.at(-1), m=MathPractice.ozet();
     const card=(kind,title,topic,progress)=>`<button data-subject="${kind}">${icon(kind==='math')}<span><b>${title}</b>
       <small>${esc(topic)}</small></span><strong>${progress?'Devam et':'Başla'}<svg viewBox="0 0 22 22"><path d="M5 11h12 M12 5l6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></strong></button>`;
     const el=MathSchool.draw(`<div class="choose">
       <div class="logo" aria-label="PandaLingo">${[...'PandaLingo'].map((c,i)=>'<b style="--i:'+i+'">'+c+'</b>').join('')}</div>
       <div class="mx-panda"></div><h1>Bugün ne öğrenelim?</h1>
-      <div class="choices">${card('english','İngilizce',n?.l?.tr||n?.u?.tr||'Okul Hayatı',!!D.half||Object.keys(D.done).length>0)}${card('math','Matematik',m.topic,D.math&&(Object.keys(D.math.runs).length||Object.keys(D.math.records).length))}</div></div>`);
+      <div class="choices">${card('english','İngilizce',n?.l?.tr||n?.u?.tr||'Okul Hayatı',!!D.half||Object.keys(D.done).length>0)}${card('math','Matematik',m.topic,m.devam)}</div></div>`);
     $('[data-subject=english]',el).onclick=english;
     $('[data-subject=math]',el).onclick=maths;
   }
@@ -39,35 +39,25 @@ window.Subjects = (()=>{
 /** Veli araçları, yalnızca ana uygulamanın yetişkin geçidinden sonra görünür. */
 const MathParent = (() => {
   const duration = s => Report.time(Math.max(0,s||0));
+  const evde = k => { const kod=Object.keys(MathBank.KAZANIM).find(c=>MathBank.KAZANIM[c].some(id=>k.lv.some(l=>l.id===id))); return MathSchool.lookup(kod)?.home; };
   function view(){
-    const d=D.math||{}, active=d.runs||{}, rec=d.records||{}, all=MathSchool.catalog();
-    const practice=d.practice||{}, name={tally:'Çetele',freq:'Sıklık tablosu',chart:'Şekil grafiği'};
-    const weeks=Array.from({length:36},(_,i)=>i+1);
-    return `<h2>Matematik</h2><p>${Object.keys(rec).length} / 25 etkinlik tamamlandı. Toplam süre ${duration(d.seconds)}.</p>
-      <div class="mx-week"><label>Okuldaki hafta<select data-week>${weeks.map(n=>'<option>'+n+'</option>').join('')}</select></label>
+    const d=D.math||{}, eski=Object.keys(d.records||{}).length, B=MathBank, biten=k=>k.lv.filter(l=>MathPractice.kayit(l.id).n>0).length;
+    const hepsi=Object.keys(B.SEV).length, tamam=B.KONU.reduce((s,k)=>s+biten(k),0), y=MathPractice.yanlislar().length;
+    const L=B.KONU.map(k=>({k,b:biten(k),o:MathPractice.oran(k.id)})).filter(x=>x.b||x.o);
+    const zayif=L.filter(x=>x.o&&x.o.n>=10&&x.o.p<80).sort((a,b)=>a.o.p-b.o.p)[0];
+    return `<h2>Matematik</h2><p>${tamam} / ${hepsi} test bitti.${d.seconds>=30?` Toplam süre ${duration(d.seconds)}.`:''}${y?` Tekrar bekleyen ${y} yanlış soru var.`:''}</p>
+      ${zayif?`<article class="mx-summary" data-zayif><b>Birlikte bakın · ${esc(zayif.k.ad)}</b><p>Son ${zayif.o.n} sorunun %${zayif.o.p} kadarı ilk denemede doğru.</p>${evde(zayif.k)?`<p><b>Evde</b> · ${esc(evde(zayif.k))}</p>`:''}<button class="btn" data-school="${zayif.k.id}">Konuya git</button></article>`:''}
+      ${L.length?`<div class="mx-summary moran">${L.map(({k,b,o})=>`<div data-oran="${k.id}"><b>${esc(k.ad)}</b><span>${b} / ${k.lv.length} test${o?` · %${o.p}`:''}</span><div class="bar" role="img" aria-label="${o?`İlk denemede yüzde ${o.p} doğru`:'Henüz soru çözülmedi'}"><i style="width:${o?o.p:0}%"></i></div></div>`).join('')}</div>`:'<p>Henüz test çözülmedi. Konular açıldıkça doğru oranları burada görünür.</p>'}
+      <div class="mx-week"><label>Okuldaki hafta<select data-week>${Array.from({length:36},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
       <div data-plan></div></div>
-      ${all.filter(x=>rec[x.code]||active[x.code]||practice[x.code]).map(m=>{
-        const r=rec[m.code],run=active[m.code], a=run?.answers||practice[m.code]?.answers||r?.answers||[], mistakes=a.filter(x=>x.attempts),help=a.filter(x=>x.help||x.deferred), first=a.filter(x=>x.test&&x.independent);
-        const repeated=run?.step?.attempts>1?run.step:mistakes.filter(x=>x.attempts>1).at(-1), error=repeated?.errors?.[0]?.hint;
-        const estimates=a.flatMap(x=>x.estimates||[]);
-        const label=run?'Devam ediyor':practice[m.code]?'Birlikte çalışın':r.learned?'Başka gün de başardı':r.passed?'Kendi başına yaptı':'Tamamladı, pekiştirsin';
-        return `<article class="mx-summary"><b>${m.name} · ${label}</b><p>İlk denemede yardımsız ${first.length} / ${a.filter(x=>x.test).length}. Yanlış yaptığı ${mistakes.length}. İpucu aldığı ${help.filter(x=>!x.attempts).length}.</p>
-          ${estimates.length?'<p>Yakın tahmin '+estimates.filter(e=>e.near).length+' / '+estimates.length+' · Tahmin → sonuç '+esc(estimates.map(e=>e.guess+' → '+e.actual).join(', '))+'</p>':''}
-          ${mistakes.length?'<p>Tekrar bakılacak konu · '+esc(mistakes.map(x=>name[x.rep]||x.rep.replaceAll('-',' ')).filter((x,i,l)=>l.indexOf(x)===i).join(', '))+'</p>':''}
-          ${error?'<p>Birden fazla denedi. Birlikte bakın · '+esc(error)+'</p>':''}
-          ${run?.step?'<p>Şu anda '+(run.redo?.length&&run.step.i>=run.answers.length?'yanlışlarını düzeltiyor.':(run.step.i+1)+'. adımda.')+(run.step.attempts?' İpucuyla çalışıyor.':'')+'</p>':''}
-          <p><b>Evde</b> · ${esc(m.home)}</p>
-          <button class="btn" data-school="${m.code}">Etkinliğe git</button></article>`;
-      }).join('')}
-      <p class="fine">Yardımsız ilk yanıtlar sayılır. Evde yapılan çalışmaların değerlendirilmesi için bir yetişkinin gözlemi gerekir.</p>`;
+      ${eski?`<p>Eski matematik bölümünde ${eski} etkinlik tamamlamıştı.</p>`:''}
+      <p class="fine">Yüzdeler her konudaki son 50 sorunun ilk denemesini gösterir. Düzeltme turu sayılmaz.</p>`;
   }
   function bind(m){
-    const weeks=$('[data-week]',m);
-    if(weeks){
-      const update=()=>{$('[data-plan]',m).innerHTML=MathSchool.catalog().filter(x=>x.weeks.includes(+weeks.value)).map(x=>'<button class="btn" data-school="'+x.code+'">'+esc(x.name)+'</button>').join('')};
-      weeks.onchange=update;update();
-      $('[data-plan]',m).parentElement.querySelector('select').value=String(Math.max(1,Math.min(36,MathSchool.lookup(D.math?.last)?.weeks[0]||1)));update();
-    }
+    const weeks=$('[data-week]',m); if(!weeks) return;
+    const update=()=>{ const ids=[...new Set(MathSchool.catalog().filter(x=>x.weeks.includes(+weeks.value)).flatMap(x=>MathBank.KAZANIM[x.code]||[]))];
+      $('[data-plan]',m).innerHTML=ids.map(id=>{const k=MathBank.konu(id.split('.')[0]),l=k.lv.find(x=>x.id===id);return `<button class="btn" data-school="${id}">${esc(k.ad)} · ${esc(l.ad)}</button>`}).join('')||'<p>Bu hafta matematikte yeni konu yok.</p>'; };
+    weeks.onchange=update; update();
   }
   return {view,bind};
 })();

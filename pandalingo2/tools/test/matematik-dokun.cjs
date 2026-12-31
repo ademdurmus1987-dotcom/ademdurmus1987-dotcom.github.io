@@ -21,7 +21,7 @@ if (require.main === module) (async () => {
     await c.setOffline(true); await p.reload(); await p.waitForSelector('[data-subject=math]'); // internetsiz açılış
     }
     await p.evaluate(t => { MathSchool.data().practice = Object.fromEntries(MathWorlds.map(m => [m.code, { count: t, answers: [] }])); Store.save(); }, tur);
-    await E.tap('[data-subject=math]');
+    await p.evaluate(() => { Subjects.maths(); MathSchool.map(); }); // eski harita artık ekrandan açılmıyor, motoru duruyor
     for (const m of list) {
       const once = await p.evaluate(() => D.bamboo); await p.locator(`[data-world="${m.wi}"]`).tap(); await p.locator(`[data-math-code="${m.code}"]`).tap();
       let bad = 0, puan = 0, redo = 0, seen = {};

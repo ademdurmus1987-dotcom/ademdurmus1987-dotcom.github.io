@@ -29,7 +29,7 @@ const Store = (() => {
   const merge = (a, m, t, k = '') => {
     if (k === 'half') return m; // yarım ders bölünmez: bu sekmedeki geçerli
     if (eq(m, a)) return t; if (eq(t, a)) return m; // yalnızca biri değiştiyse onunki geçerli
-    if (/^math\.(runs|records|practice)\./.test(k)) return m === undefined ? t : m; // matematik dersi de bölünmez: adım numaraları toplanmaz
+    if (/^math\.(runs|records|practice|bank\.lv|bank\.son)\.|^math\.bank\.[hg]$/.test(k)) return m === undefined ? t : m; // matematik dersi de bölünmez: adım numaraları toplanmaz
     if (/(^|\.)([a-z]+Day|qd)$/.test(k) && typeof m === 'string' && typeof t === 'string') return (m < t) === /firstDay$/.test(k) ? m : t; // günler: ilk gün en eskisi, ötekiler en yenisi
     if (typeof m === 'number' && typeof t === 'number') return TOP.test(k) ? Math.max(m, t) : /^(set|goal|v|yl)/.test(k) ? m : t + m - (typeof a === 'number' ? a : 0); // sayaçlar toplanır
     if (Array.isArray(m) && Array.isArray(t)) return [...m, ...t].every(x => typeof x === 'number') ? m.map((x, i) => x + (t[i] || 0) - (a?.[i] || 0)) : [...t, ...m.filter(x => !t.some(y => eq(x, y)))];
