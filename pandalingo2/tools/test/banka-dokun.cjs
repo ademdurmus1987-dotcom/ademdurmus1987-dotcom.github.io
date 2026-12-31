@@ -1,8 +1,8 @@
 // Soru bankası: internet kapalıyken her seviye yalnızca dokunarak çözülür; bazı sorularda bilerek yanlış yapılır.
-// node tools/test/banka-dokun.cjs [parça=0] [parçaSayısı=1] · HAREKET=1: geçişler açık
+// node tools/test/banka-dokun.cjs [parça=0] [parçaSayısı=1] · HAREKET=1: geçişler açık · PAKET=1 URL=…: paketten çıkan dosyalar
 const assert = require('assert/strict'), { ac, soru, izle, el } = require('./banka-el.cjs');
 (async () => {
-  const [parca = 0, kac = 1] = process.argv.slice(2).map(Number), { b, p, errors } = await ac({ motion: process.env.HAREKET ? 'no-preference' : 'reduce', set: { narrate: false } }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('[data-subject=math]'); await p.context().setOffline(true); await p.reload(); await p.waitForSelector('[data-subject=math]'); await p.evaluate(() => Subjects.maths()); await izle(p); const E = el(p); // hepsi internetsiz
+  const [parca = 0, kac = 1] = process.argv.slice(2).map(Number), { b, p, errors } = await ac({ motion: process.env.HAREKET ? 'no-preference' : 'reduce', set: { narrate: false } }); if (!process.env.PAKET) { await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('[data-subject=math]'); await p.context().setOffline(true); await p.reload(); await p.waitForSelector('[data-subject=math]'); } await p.evaluate(() => Subjects.maths()); await izle(p); const E = el(p); // hepsi internetsiz
   const L = (await p.evaluate(() => Object.keys(MathBank.SEV))).filter((_, i) => i % kac === parca); let soruS = 0, yanlisS = 0, yer = '';
   try {
     for (const [no, id] of L.entries()) {
