@@ -2,7 +2,7 @@
 
 27 Aralık 2026 · v24 · 6 dünya, 25 öğrenme çıktısı, 25 ders. Her derste 10 puanlı soru ve en çok 2 rehberli ekran var (toplam 295 ekran). Sorular her oynayışta yeni sayılarla gelir.
 
-**v26 denemesi:** ekranda artık soru bankası var. Çıktıların hangi teste düştüğü `math/bank.js` içindeki `KAZANIM` tablosundadır; sayı sınırları aynıdır ve `tools/test/banka.cjs` denetler. Aşağıdaki tablo eski 25 dersi anlatır.
+**v26:** ekranda artık soru bankası var. Çıktıların hangi teste düştüğü `math/bank.js` içindeki `KAZANIM` tablosundadır; sayı sınırları aynıdır ve `tools/test/banka.cjs` denetler. Aşağıdaki tablo eski 25 dersi anlatır.
 
 Bu eşleştirme uygulamadaki etkinlikleri gösterir. MEB onayı değildir ve çocuğun öğrendiğini kanıtlamaz.
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uyarlanan simge: telefon yuvarlak, kare ya da damla keser; beyaz çerçeve koymaz. Ön resmi tools/simge/yap.cjs çizer -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@drawable/panda_arka"/>
+  <foreground android:drawable="@drawable/panda_on"/>
+</adaptive-icon>

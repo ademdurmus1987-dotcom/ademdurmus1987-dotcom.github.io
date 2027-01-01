@@ -19,8 +19,8 @@ AAPT2=$(tool aapt2) ZIPALIGN=$(tool zipalign) SIGNER=$(tool apksigner)
 SURUM=$(sed -n "s/^const V *= *'pandalingo2-v\([0-9]*\)'.*/\1/p" sw.js)
 grep -q "android:versionName=\"$SURUM-deneme\"" android/AndroidManifest.xml || { echo "AndroidManifest.xml sürümü sw.js ile aynı değil: $SURUM"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mkdir -p "$T"/{classes,res/drawable-nodpi,assets/pandalingo2,dex} "$OUT"
-cp icons/icon-192.png "$T/res/drawable-nodpi/panda.png"
+mkdir -p "$T"/{classes,assets/pandalingo2,dex} "$OUT"
+cp -R android/res "$T/res"
 cp -R index.html gizlilik.html app.css js icons art fonts ears audio manifest.webmanifest math "$T/assets/pandalingo2/"
 javac -nowarn -encoding UTF-8 --release 8 -cp "$PLATFORM" -d "$T/classes" android/MainActivity.java
 if test -n "$BT" && test -x "$BT/d8"; then "$BT/d8" --min-api 26 --lib "$PLATFORM" --output "$T/dex" $(find "$T/classes" -name '*.class')

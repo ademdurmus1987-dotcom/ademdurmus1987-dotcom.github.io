@@ -1,6 +1,6 @@
 # PandaLingo · Matematik bölümünü deneme ve sınama
 
-31 Aralık 2026 · v26 denemesi · canlıda değil. Adem hikâyeli haritayı beğenmedi; matematik soru bankasına dönüştü. İngilizcesi v25 ile aynıdır.
+1 Ocak 2027 · v26, 2026-12-31’de canlıya kondu; v27 yalnızca yeni uygulama simgesidir. Adem hikâyeli haritayı beğenmedi; matematik soru bankasına dönüştü. İngilizcesi v25 ile aynıdır.
 
 ## Ne değişti?
 
@@ -34,6 +34,7 @@
 `pandalingo2` klasöründe, üst dizinden `python3 -m http.server 8765` açıkken:
 
 ```sh
+node tools/test/simge.cjs                # uygulama simgesi (çizim: tools/simge/yap.cjs)
 node tools/test/banka.cjs                # içerik ve MEB sınırları (tarayıcısız)
 node tools/test/banka-dokun.cjs 0 4      # her seviye, internetsiz, yalnızca dokunarak (parça, parça sayısı; HAREKET=1 geçişler açık)
 node tools/test/banka-akis.cjs           # yarım test, düzeltme, ödül, bozuk kayıt, iki sayfa, veli paneli
@@ -47,7 +48,7 @@ Eski motorun testleri (`matematik-akis`, `matematik-dokun`, `matematik-tara`, `m
 
 ## Android deneme paketi
 
-`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme26b`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
+`android/build.sh` Ubuntu paketleriyle derler: `aapt aapt2 apksigner zipalign dalvik-exchange libandroid-23-java` ve bir JDK. `OUT`, `KEYSTORE`, `PASS` ve `PLATFORM` (android.jar, SDK 35) ortam değişkenleri gerekir. İmza anahtarı ve parola depoya konmaz. Paket adı `tr.pandalingo.ikiders.deneme27a`: eski denemelerin yanına ayrı uygulama olarak kurulur ve onların kaydını görmez. Anahtar saklanmadığı için sonraki paket üstüne kurulamaz; önce veli panelinden yedek alınmalıdır. Ağ izni yoktur.
 
 ## Denenmeyen
 
